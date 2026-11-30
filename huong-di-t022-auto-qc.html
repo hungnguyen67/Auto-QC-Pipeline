@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>T022 – Hướng đi cho Pre-submission Auto-QC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --ink:#15263A; --muted:#566578; --line:#C5CDD6;
+  --accent:#1F5FBF;
+  --error:#C8321F; --error-bg:#FBE4E0;
+  --warn:#9A6200;  --warn-bg:#FCEFD2;
+  --pass:#1E7F4F;  --pass-bg:#DDF2E6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
+  --r-sm:4px; --r-md:8px;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#101A26; --surface:#182534; --ink:#E6ECF2; --muted:#9AA8B8; --line:#33455A;
+    --accent:#7DB0FF;
+    --error:#FF7A66; --error-bg:#3A1D1A;
+    --warn:#F2B544;  --warn-bg:#392C12;
+    --pass:#5FD08F;  --pass-bg:#16332A;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:16px;line-height:1.55}
+main{max-width:1080px;margin:0 auto;padding:var(--s6) var(--s5) 64px}
+h1{font-size:clamp(1.9rem,4.6vw,3.1rem);line-height:1.12;font-weight:700;letter-spacing:-.02em;margin:0 0 var(--s4);max-width:17em}
+h2{font-size:1.4rem;line-height:1.25;font-weight:700;margin:56px 0 var(--s2)}
+h3{font-size:1rem;font-weight:600;margin:var(--s5) 0 var(--s2)}
+h3 .badge{margin-right:6px;vertical-align:2px}
+p{margin:0 0 var(--s3);max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+.note{color:var(--muted);font-size:.9rem}
+ul,ol{margin:0 0 var(--s3);padding-left:1.2em;max-width:72ch}
+li{margin-bottom:6px}
+
+/* cổng tín hiệu ở đầu trang */
+.signal{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:var(--s5);
+  background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden}
+.signal div{padding:var(--s4) var(--s4) var(--s4) 44px;position:relative;border-left:1.5px solid var(--ink)}
+.signal div:first-child{border-left:0}
+.signal div::before{content:"";position:absolute;left:16px;top:21px;width:16px;height:16px;border-radius:50%;background:var(--c)}
+.signal strong{display:block;font-weight:600}
+.signal span{color:var(--muted);font-size:.92rem}
+@media (max-width:680px){.signal{grid-template-columns:1fr}.signal div{border-left:0;border-top:1.5px solid var(--ink)}.signal div:first-child{border-top:0}}
+
+/* khung sơ đồ */
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s3);overflow-x:auto;margin:var(--s3) 0}
+.diagram svg{display:block;min-width:960px;width:100%;height:auto;font-family:inherit}
+svg .lane{fill:none;stroke:var(--line);stroke-width:1}
+svg .lane-name{font-size:13px;font-weight:600;fill:var(--muted)}
+svg .node{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+svg .node-qc{fill:var(--bg);stroke:var(--accent);stroke-width:1.5}
+svg .node-err{fill:var(--error-bg);stroke:var(--error);stroke-width:1.5}
+svg .node-pass{fill:var(--pass-bg);stroke:var(--pass);stroke-width:1.5}
+svg .t{font-size:12.5px;fill:var(--ink);text-anchor:middle}
+svg .lbl{font-size:11.5px;fill:var(--muted)}
+svg .edge{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .dash{stroke-dasharray:5 4}
+svg .dot{fill:var(--ink)}
+svg marker path{fill:var(--ink)}
+
+/* pipeline thành phần */
+.pipe{display:grid;grid-template-columns:135px 20px 140px 20px 130px 20px minmax(290px,1fr) 20px 125px 20px 150px;align-items:center;min-width:1130px}
+.pipe .arrow{height:1.5px;background:var(--ink);position:relative}
+.pipe .arrow::after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid var(--ink);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.box{border:1.5px solid var(--ink);border-radius:var(--r-sm);padding:var(--s3);font-size:.86rem;background:var(--surface)}
+.box b{display:block;font-weight:600;font-size:.92rem}
+.box small{color:var(--muted);font-size:.8rem;display:block;margin-top:2px}
+.stereo{color:var(--muted);font-size:.76rem;display:block}
+.engine{border:1.5px solid var(--accent);border-radius:var(--r-md);padding:var(--s3);background:var(--bg)}
+.engine > .stereo{margin-bottom:var(--s2)}
+.tier{display:grid;grid-template-columns:1fr auto;gap:2px var(--s3);align-items:start;margin-top:var(--s2)}
+.tier:first-of-type{margin-top:0}
+.tier.road{border-style:dashed}
+.stack{display:grid;gap:var(--s2)}
+
+/* badge */
+.badge{display:inline-block;font-size:.74rem;font-weight:600;line-height:1;padding:5px 8px;border-radius:var(--r-sm);white-space:nowrap}
+.b-error{background:var(--error-bg);color:var(--error)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-pass{background:var(--pass-bg);color:var(--pass)}
+
+/* bảng */
+.tbl{overflow-x:auto;margin:var(--s3) 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--surface)}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border:1px solid var(--line)}
+th{font-weight:600;background:var(--bg)}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86em}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+
+/* mẫu màn hình */
+.screen{border:1.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden;background:var(--surface);margin:var(--s3) 0}
+.banner{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;justify-content:space-between;padding:var(--s3) var(--s4);background:var(--error-bg);color:var(--error);font-weight:600;border-bottom:1.5px solid var(--ink)}
+.btn{font:inherit;font-weight:600;font-size:.9rem;padding:8px 14px;border-radius:var(--r-sm);border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--bg)}
+.btn:focus-visible,.row:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.split{display:grid;grid-template-columns:minmax(260px,360px) 1fr}
+@media (max-width:760px){.split{grid-template-columns:1fr}}
+.rows{border-right:1px solid var(--line)}
+.row{display:grid;grid-template-columns:auto 1fr;gap:2px var(--s3);padding:var(--s3) var(--s4);border-bottom:1px solid var(--line);font-size:.9rem}
+.row .badge{align-self:start}
+.row small{grid-column:2;color:var(--muted);font-size:.8rem}
+.row.sel{background:var(--bg);box-shadow:inset 3px 0 0 var(--accent)}
+.row.done{color:var(--muted);text-decoration:line-through}
+.view{padding:var(--s4)}
+.view svg{width:100%;height:auto;display:block;border-radius:var(--r-sm)}
+.view .road{fill:var(--line)}
+.view .okbox{fill:none;stroke:var(--pass);stroke-width:2}
+.view .badbox{fill:none;stroke:var(--error);stroke-width:2.5}
+.view .edgeline{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 4}
+.view text{font-size:12px;fill:var(--ink);font-family:inherit}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--s5)}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4) var(--s5)}
+.panel h3{margin-top:0}
+ol.prio{counter-reset:p;list-style:none;padding:0;max-width:none}
+ol.prio li{counter-increment:p;display:grid;grid-template-columns:36px 1fr;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line);margin:0}
+ol.prio li::before{content:counter(p);font-weight:700;font-size:1.2rem;color:var(--accent)}
+ol.prio b{font-weight:600}
+ol.prio span{display:block;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Máy kiểm quy tắc, người kiểm ý nghĩa: AutoQC chạy trước khi bấm Finish the job</h1>
+<p class="lede">Hướng đi cho nhóm T022, đề tài N2-04A. Bản này đã đối chiếu với <code>PROJECT_REQUIREMENTS.md</code> và <code>PROJECT_CONTEXT.md</code> của nhóm: giữ nguyên kiến trúc rule-based và nguyên tắc chỉ đọc, bổ sung phần câu chuyện, UI và số liệu để bài trình bày đủ sức thuyết phục.</p>
+
+<div class="signal" role="list" aria-label="Ba quyết định của cổng theo đặc tả">
+  <div role="listitem" style="--c:var(--error)"><strong>REWORK</strong><span>Còn ít nhất 1 ERROR. Sửa tay trên CVAT rồi quét lại.</span></div>
+  <div role="listitem" style="--c:var(--warn)"><strong>HOLD</strong><span>Không còn ERROR, nhưng từ 10% frame trở lên có WARNING chưa xem.</span></div>
+  <div role="listitem" style="--c:var(--pass)"><strong>RELEASE</strong><span>Đủ điều kiện Finish the job, WARNING còn lại chuyển cho Reviewer.</span></div>
+</div>
+
+<h2>Logic cốt lõi</h2>
+<ul>
+  <li><b>Vấn đề:</b> job bị <code>rejected</code> vì lỗi cấu trúc và hình học mà máy kiểm được trong vài giây.</li>
+  <li><b>Người dùng thật:</b> chính nhóm đang gán nhãn trên CVAT <code>cohort-5a</code>, nên có dữ liệu thật và baseline thật.</li>
+  <li><b>Giải pháp:</b> Export job, chạy AutoQC ngoại tuyến, xem lỗi trên ảnh, sửa tay trên CVAT, quét lại đến khi RELEASE.</li>
+  <li><b>Ràng buộc:</b> công cụ chỉ đọc, không sửa nhãn, không upload annotation lên CVAT (quy tắc bắt buộc của Cohort 5A).</li>
+  <li><b>Chứng minh:</b> Recall, Precision, thời gian QC và số vòng <code>rejected</code> đo trên job thật của nhóm.</li>
+</ul>
+
+<h2>Đối chiếu với đặc tả của nhóm</h2>
+<p class="note">Bản đặc tả đã xử lý phần lớn điểm yếu của bản tổng quan ban đầu. Bảng dưới ghi lại những gì đã ổn để không tốn thêm công.</p>
+
+<h3><span class="badge b-pass">Đã giải quyết</span> So với bản tổng quan ban đầu</h3>
+<div class="tbl"><table>
+  <tr><th>Điểm yếu trước đây</th><th>Đặc tả xử lý thế nào</th><th>Đánh giá</th></tr>
+  <tr><td>Ngưỡng box nhỏ 20 px áp cho mọi class</td><td>Ngưỡng chung 8 px, ngưỡng riêng cho <code>traffic light</code> và <code>traffic sign</code>, nhiễu ≤ 2 px mới là ERROR</td><td>Tốt</td></tr>
+  <tr><td>Box trùng chỉ dựa vào IoU</td><td>Thêm khoảng cách tâm, tỷ lệ diện tích, <code>occluded</code>, <code>track_id</code></td><td>Tốt, khớp guideline cho phép box chồng nhau</td></tr>
+  <tr><td>Thiết kế cổng không nhất quán</td><td>Ba trạng thái RELEASE, HOLD, REWORK kèm mã thoát CLI</td><td>Tốt, còn thiếu cách đánh dấu WARNING đã xem</td></tr>
+  <tr><td>Đầu ra chỉ có JSON</td><td>Có Streamlit với overlay, bộ lọc, zoom vùng lỗi</td><td>Tốt, nhưng xếp P1 ở tuần 3</td></tr>
+  <tr><td>Số liệu mượn từ lab</td><td>Có kế hoạch Pilot 100–200 ảnh, đo Recall, Precision, F1, thời gian</td><td>Tốt, cần tách tập chỉnh ngưỡng và tập đo</td></tr>
+  <tr><td>Luật mask lệch box thiếu dữ liệu ghép cặp</td><td>Đã ghi nhận ở rủi ro R1, có tiêu chí kép IoU và độ lệch cạnh</td><td>Đạt, cần xác minh dữ liệu ngay ngày đầu</td></tr>
+</table></div>
+
+<h3><span class="badge b-pass">Ưu điểm</span> Nên giữ và nhấn mạnh khi trình bày</h3>
+<div class="tbl"><table>
+  <tr><th>Ưu điểm</th><th>Lý do</th><th>Cách tận dụng</th></tr>
+  <tr><td>Gắn với quy trình thật</td><td>Luồng Export, AutoQC, mở Issue khớp vòng đời job của Cohort 5A</td><td>Kể chuyện bằng chính job của nhóm, không dùng kịch bản giả định</td></tr>
+  <tr><td>Rule bám guideline</td><td>Taxonomy 20 và 19 class, đúng loại shape, kiểm tra chéo <code>truncated</code>, không chồng lấn class</td><td>Mỗi lỗi trên UI ghi rõ điều khoản guideline bị vi phạm</td></tr>
+  <tr><td>Kỹ thuật hình học chắc</td><td>Đã lường bẫy bowtie, Bezier, offset mask RLE, <code>make_valid</code> thay <code>buffer(0)</code></td><td>Dành 1 slide “bẫy kỹ thuật đã xử lý” để thể hiện chiều sâu</td></tr>
+  <tr><td>Tái lập và truy vết</td><td>Kết quả tất định, có <code>config_sha256</code>, mỗi lỗi có frame và annotation ID</td><td>Demo trực tiếp, không cần video dự phòng</td></tr>
+  <tr><td>Kiểm thử hai chiều</td><td>Ma trận ca dương và ca âm khó cho từng nhóm rule</td><td>Đưa ca âm khó vào demo để chứng minh ít báo giả</td></tr>
+</table></div>
+
+<h3><span class="badge b-error">Nhược điểm</span> Khoảng trống còn lại trong đặc tả</h3>
+<div class="tbl"><table>
+  <tr><th>Nhược điểm</th><th>Lý do đây là vấn đề</th><th>Hướng xử lý</th></tr>
+  <tr><td>Phạm vi quá rộng cho 3 tuần</td><td>3 profile, 3 định dạng, hơn 20 mã lỗi, UI, Pilot với 4–5 người</td><td>Chọn một luồng chủ lực: profile <code>cvat_bbox_polygon_polyline</code> với CVAT XML. BDD100K chỉ phục vụ luật mask lệch box; COCO làm sau cùng</td></tr>
+  <tr><td>UI đến quá muộn</td><td>Streamlit là P1 ở tuần 3, trong khi độ hoàn thiện và UX quyết định ấn tượng lúc chấm</td><td>Dựng bản UI tối giản ngay cuối tuần 1 (nạp file, bảng lỗi, overlay), sau đó chỉ bồi thêm</td></tr>
+  <tr><td>Thiếu câu chuyện và kịch bản demo</td><td>Đặc tả thiên về kỹ thuật, chưa có nhân vật, tình huống, thông điệp chính</td><td>Dùng phần “Logic cốt lõi” và kịch bản demo ở cuối trang</td></tr>
+  <tr><td>Gán sai nghĩa nhóm Issue</td><td>5 nhóm <code>UNCERTAIN_*</code>, <code>ATTRIBUTE_CHECK</code>, <code>LOW_VISIBILITY</code> dùng để hỏi ca chưa rõ. Lỗi chắc chắn như sai tên class hay polygon tự cắt không phải ca “uncertain”</td><td>Thêm trường <code>qc_category</code> theo tiêu chí review: Taxonomy, Geometry, Attributes, Instance overlap. Chỉ gắn <code>cvat_issue_type</code> cho WARNING cần người phán đoán</td></tr>
+  <tr><td>HOLD chưa có lối ra</td><td>Cổng tính “WARNING chưa duyệt” nhưng UI chỉ đọc, không có thao tác duyệt</td><td>Cho đánh dấu “đã xem, giữ nguyên” kèm lý do, lưu vào file riêng cạnh báo cáo, không đụng dữ liệu gốc</td></tr>
+  <tr><td>Chưa có lớp thống kê theo job</td><td>Tiêu chí review có Consistency giữa các annotator, rule từng nhãn không thấy được</td><td>Thêm bảng so sánh giữa các job: số nhãn mỗi ảnh theo class, kích thước trung vị, tỷ lệ <code>occluded</code>. Vẫn là rule-based, không cần model</td></tr>
+  <tr><td>Baseline số vòng trả lại để ngỏ</td><td>Đặc tả ghi “nếu có baseline”, trong khi đây là chỉ số chính của đề bài</td><td>Ghi lại số lần <code>rejected</code> của các job tuần trước trên CVAT làm baseline ngay từ bây giờ</td></tr>
+</table></div>
+
+<h3><span class="badge b-warn">Rủi ro</span> Bổ sung cho R1–R6 trong đặc tả</h3>
+<div class="tbl"><table>
+  <tr><th>Rủi ro</th><th>Lý do</th><th>Mức ảnh hưởng</th><th>Phương án giảm</th></tr>
+  <tr><td>Chỉnh ngưỡng và đo trên cùng một tập</td><td>Tuần 2 tinh chỉnh ngưỡng trên tập mẫu, tuần 3 đo Pilot; nếu trùng ảnh thì Recall và Precision bị đẹp giả</td><td>Cao</td><td>Tách tập chỉnh ngưỡng và tập đo. Người giữ <code>MANIFEST.csv</code> của tập đo không tham gia chỉnh ngưỡng</td></tr>
+  <tr><td>Báo giả hàng loạt ở luật chồng lấn semantic</td><td>Khi vẽ polygon trên CVAT, các vùng thường đè nhau và phân xử bằng <code>z_order</code> lúc xuất mask</td><td>Cao</td><td>Raster theo <code>z_order</code> trước khi kiểm tra; xác nhận với BTC cách hiểu “không chồng lấn” cho polygon</td></tr>
+  <tr><td>Luật mask lệch box không có dữ liệu CVAT thật</td><td>Task 1 không có mask cho xe, Task 2 không có box và không phân biệt instance</td><td>Trung bình</td><td>Trình bày luật này trên BDD100K <code>ins_seg</code>; nói rõ giới hạn thay vì cố ghép Task 1 với Task 2</td></tr>
+  <tr><td>Streamlit giật khi thao tác</td><td>Mỗi lần bấm, Streamlit chạy lại toàn bộ script, kể cả QC Engine và vẽ overlay</td><td>Cao với tiêu chí UX</td><td>Cache kết quả QC, giữ lựa chọn trong <code>session_state</code>, gom thanh trượt ngưỡng vào form có nút Chạy QC</td></tr>
+  <tr><td>Ground truth Pilot do chính nhóm soi tay</td><td>Người soi biết rule của công cụ nên dễ thiên lệch, lỗi ngoài rule bị bỏ qua</td><td>Trung bình</td><td>Lấy thêm Issue thật mà Reviewer đã mở trên CVAT làm nguồn đối chiếu độc lập</td></tr>
+  <tr><td>Bị hỏi “không bắt được sai class, sót vật thể”</td><td>Rule-based không hiểu nội dung ảnh</td><td>Trung bình</td><td>Báo tỷ lệ lỗi thật mà công cụ phủ được trên tổng Issue; nêu lớp model đối chiếu là hướng sau MVP</td></tr>
+  <tr><td>Hết thời gian trước khi xong Pilot</td><td>Pilot nằm ở ngày 13–14, sát ngày diễn tập</td><td>Cao</td><td>Chạy Pilot nhỏ lần đầu ngay cuối tuần 2 trên job thật, tuần 3 chỉ mở rộng</td></tr>
+</table></div>
+
+<h3>Điều chỉnh so với đề xuất trước của trang này</h3>
+<ul>
+  <li><b>Bỏ nút Sửa tự động:</b> trái nguyên tắc chỉ đọc và quy tắc cấm upload annotation. Thay bằng “Xem trước bản sửa” (từ <code>compute_repair_preview</code>) và “Sao chép nội dung Issue”.</li>
+  <li><b>Bỏ tầng detector khỏi MVP:</b> đặc tả không huấn luyện hay dùng model. Chuyển thành một dòng roadmap sau MVP.</li>
+  <li><b>Thay tầng thống kê bằng bảng so sánh giữa các job:</b> đúng phạm vi rule-based, phục vụ Lead.</li>
+  <li><b>Cổng theo đặc tả:</b> dùng RELEASE, HOLD, REWORK thay cho hai mức chặn và gợi ý.</li>
+</ul>
+
+<h2>Luồng nghiệp vụ (UML Activity, chia làn theo vai)</h2>
+<p class="note">Vòng lặp “export lại, quét lại” nằm trọn ở làn Annotator. Hiện trạng thì vòng lặp đi qua Reviewer và Lead.</p>
+<div class="diagram">
+<svg viewBox="0 0 1070 430" role="img" aria-label="Sơ đồ activity: annotator gán nhãn trên CVAT, export job, AutoQC đọc và chạy rule, cổng trả REWORK hoặc HOLD thì annotator sửa tay trên CVAT rồi export lại, RELEASE thì chuyển validation">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></defs>
+  <rect class="lane" x="1" y="40" width="1068" height="120"/>
+  <rect class="lane" x="1" y="160" width="1068" height="140"/>
+  <rect class="lane" x="1" y="300" width="1068" height="120"/>
+  <line class="lane" x1="118" y1="40" x2="118" y2="420"/>
+  <text class="lane-name" x="14" y="104">Annotator</text>
+  <text class="lane-name" x="14" y="234">AutoQC</text>
+  <text class="lane-name" x="14" y="356">Reviewer</text>
+  <text class="lane-name" x="14" y="374">và Lead</text>
+
+  <circle class="dot" cx="138" cy="100" r="8"/>
+  <path class="edge" d="M146 100 H165" marker-end="url(#ah)"/>
+  <rect class="node" x="165" y="76" width="140" height="48" rx="8"/>
+  <text class="t" x="235" y="96">Gán nhãn<tspan x="235" dy="16">trên CVAT</tspan></text>
+  <path class="edge" d="M305 100 H335" marker-end="url(#ah)"/>
+  <rect class="node" x="335" y="76" width="140" height="48" rx="8"/>
+  <text class="t" x="405" y="96">Export job<tspan x="405" dy="16">CVAT XML 1.1</tspan></text>
+  <path class="edge" d="M405 124 V204" marker-end="url(#ah)"/>
+
+  <rect class="node-qc" x="335" y="204" width="140" height="52" rx="8"/>
+  <text class="t" x="405" y="226">Parser và<tspan x="405" dy="16">chuẩn hoá</tspan></text>
+  <path class="edge" d="M475 230 H505" marker-end="url(#ah)"/>
+  <rect class="node-qc" x="505" y="204" width="150" height="52" rx="8"/>
+  <text class="t" x="580" y="226">Chạy rule theo<tspan x="580" dy="16">profile và config</tspan></text>
+  <path class="edge" d="M655 230 H685" marker-end="url(#ah)"/>
+  <rect class="node-qc" x="685" y="204" width="150" height="52" rx="8"/>
+  <text class="t" x="760" y="226">Tổng hợp lỗi,<tspan x="760" dy="16">xuất CSV và JSON</tspan></text>
+  <path class="edge" d="M835 230 H845" marker-end="url(#ah)"/>
+  <path class="node" d="M905 196 L965 230 L905 264 L845 230 z"/>
+  <text class="t" x="905" y="234">Cổng QC</text>
+
+  <path class="edge" d="M905 196 V126" marker-end="url(#ah)"/>
+  <text class="lbl" x="913" y="176">REWORK, HOLD</text>
+  <rect class="node-err" x="815" y="74" width="180" height="52" rx="8"/>
+  <text class="t" x="905" y="96">Xem lỗi trên ảnh,<tspan x="905" dy="16">sửa tay trên CVAT</tspan></text>
+  <path class="edge" d="M815 100 H475" marker-end="url(#ah)"/>
+  <text class="lbl" x="645" y="92" text-anchor="middle">export lại, quét lại</text>
+
+  <path class="edge" d="M905 264 V334" marker-end="url(#ah)"/>
+  <text class="lbl" x="913" y="290">RELEASE, Finish the job</text>
+  <rect class="node-pass" x="815" y="334" width="180" height="52" rx="8"/>
+  <text class="t" x="905" y="356">Validation: review chéo,<tspan x="905" dy="16">Issue cho lỗi ngữ nghĩa</tspan></text>
+  <path class="edge" d="M995 360 H1028" marker-end="url(#ah)"/>
+  <circle class="node" cx="1040" cy="360" r="11"/><circle class="dot" cx="1040" cy="360" r="6"/>
+
+  <path class="edge dash" d="M710 256 V334" marker-end="url(#ah)"/>
+  <text class="lbl" x="718" y="290">báo cáo</text>
+  <rect class="node" x="625" y="334" width="170" height="52" rx="8"/>
+  <text class="t" x="710" y="356">Lead so sánh các job<tspan x="710" dy="16">theo rule, class</tspan></text>
+</svg>
+</div>
+
+<h2>Pipeline kỹ thuật (UML Component)</h2>
+<p class="note">Giữ đúng kiến trúc trong đặc tả. Phần viền đứt là bổ sung đề xuất. Thứ tự làm parser: CVAT XML trước, BDD100K sau, COCO cuối.</p>
+<div class="diagram">
+  <div class="pipe">
+    <div class="box"><span class="stereo">«artifact»</span><b>Ảnh và nhãn</b><small>Chỉ đọc, kiểm SHA-256 trước và sau</small></div>
+    <div class="arrow"></div>
+    <div class="stack">
+      <div class="box"><b>Parser CVAT XML</b><small>Sinh ID tất định, dịch offset mask</small></div>
+      <div class="box"><b>Parser BDD100K</b><small>Rời rạc hoá Bezier, đọc bitmask</small></div>
+      <div class="box"><b>Parser COCO</b><small>Đổi <code>xywh</code> sang <code>xyxy</code></small></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="box"><span class="stereo">«component»</span><b>Normalizer</b><small>Một cấu trúc chung, alias class chỉ dùng khi đối chiếu chéo</small></div>
+    <div class="arrow"></div>
+    <div class="engine">
+      <span class="stereo">«subsystem» QC Engine, mọi ngưỡng đọc từ <code>qc_config.yaml</code> theo profile</span>
+      <div class="box tier"><b>Taxonomy, shape, quy chuẩn ảnh</b><span class="badge b-error">ERROR</span><small>FR-00</small></div>
+      <div class="box tier"><b>BBox và thuộc tính</b><span class="badge b-error">ERROR</span><small>FR-01 đến FR-04: ngoài ảnh, quá nhỏ, trùng, thiếu thuộc tính, chéo <code>truncated</code></small></div>
+      <div class="box tier"><b>Polygon, polyline, mask</b><span class="badge b-error">ERROR</span><small>FR-05 đến FR-07: tự cắt, lane, mask lệch box, chồng lấn và hở pixel</small></div>
+      <div class="box tier road"><b>Thống kê so sánh giữa các job</b><span class="badge b-warn">WARNING</span><small>Bổ sung: số nhãn mỗi ảnh, kích thước trung vị, tỷ lệ thuộc tính</small></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="box"><span class="stereo">«component»</span><b>Cổng QC</b><small>RELEASE, HOLD, REWORK; mã thoát 0, 10, 20</small></div>
+    <div class="arrow"></div>
+    <div class="stack">
+      <div class="box"><b>Streamlit</b><small>KPI, bộ lọc, overlay</small></div>
+      <div class="box"><b><code>errors.csv</code>, <code>errors.json</code></b><small>Có frame và annotation ID</small></div>
+      <div class="box" style="border-style:dashed"><b>File đánh dấu đã xem</b><small>Bổ sung: lối ra cho HOLD</small></div>
+    </div>
+  </div>
+</div>
+
+<h2>Vòng đời một job trên CVAT (UML State)</h2>
+<p class="note">Chỉ số “số vòng bị trả lại / job” là số lần đi qua mũi tên phía trên. Công cụ chuyển vòng lặp xuống nhánh dưới, nơi không tốn công Reviewer và Lead.</p>
+<div class="diagram">
+<svg viewBox="0 0 1090 200" role="img" aria-label="Sơ đồ trạng thái job: annotation in progress, sửa tay trên CVAT, annotation completed, validation, acceptance completed">
+  <circle class="dot" cx="24" cy="70" r="8"/>
+  <path class="edge" d="M32 70 H50" marker-end="url(#ah)"/>
+  <rect class="node" x="50" y="50" width="170" height="40" rx="14"/><text class="t" x="135" y="75">annotation: in progress</text>
+  <path class="edge" d="M220 70 H340" marker-end="url(#ah)"/><text class="lbl" x="280" y="62" text-anchor="middle">AutoQC: RELEASE</text>
+  <rect class="node-pass" x="340" y="50" width="170" height="40" rx="14"/><text class="t" x="425" y="75">annotation: completed</text>
+  <path class="edge" d="M510 70 H620" marker-end="url(#ah)"/><text class="lbl" x="565" y="62" text-anchor="middle">Lead chuyển</text>
+  <rect class="node" x="620" y="50" width="150" height="40" rx="14"/><text class="t" x="695" y="75">validation</text>
+  <path class="edge" d="M770 70 H880" marker-end="url(#ah)"/><text class="lbl" x="825" y="62" text-anchor="middle">đạt</text>
+  <rect class="node-pass" x="880" y="50" width="170" height="40" rx="14"/><text class="t" x="965" y="75">acceptance: completed</text>
+  <path class="edge" d="M1050 70 H1061" marker-end="url(#ah)"/>
+  <circle class="node" cx="1074" cy="70" r="11"/><circle class="dot" cx="1074" cy="70" r="6"/>
+
+  <path class="edge" d="M695 50 V22 H135 V50" marker-end="url(#ah)"/>
+  <text class="lbl" x="415" y="15" text-anchor="middle">rejected: Reviewer mở Issue, Lead trả về (vòng tốn kém, cần giảm)</text>
+
+  <path class="edge" d="M135 90 V160 H195" marker-end="url(#ah)"/><text class="lbl" x="143" y="130">REWORK, HOLD</text>
+  <rect class="node-err" x="195" y="140" width="170" height="40" rx="14"/><text class="t" x="280" y="165">Sửa tay trên CVAT</text>
+  <path class="edge" d="M365 160 H425 V90" marker-end="url(#ah)"/><text class="lbl" x="433" y="130">export lại, đạt cổng (vòng rẻ, tại máy)</text>
+</svg>
+</div>
+
+<h2>Design system cho UI Streamlit</h2>
+<p class="note">Bộ tối thiểu để giao diện nhất quán. Màu mức độ chỉ dùng cho mức độ. Token màu khai báo một lần trong <code>.streamlit/config.toml</code> và một file CSS nhỏ; overlay OpenCV dùng cùng bảng màu.</p>
+
+<h3>Token</h3>
+<div class="tbl"><table>
+  <tr><th>Nhóm</th><th>Token</th><th>Giá trị</th><th>Dùng cho</th></tr>
+  <tr><td rowspan="4">Màu</td><td><code>--error</code></td><td><span class="sw" style="background:var(--error)"></span>đỏ tín hiệu</td><td>ERROR, REWORK, khung nhãn lỗi và dấu cộng tại điểm tự cắt</td></tr>
+  <tr><td><code>--warn</code></td><td><span class="sw" style="background:var(--warn)"></span>hổ phách</td><td>WARNING, HOLD</td></tr>
+  <tr><td><code>--pass</code></td><td><span class="sw" style="background:var(--pass)"></span>xanh lục</td><td>RELEASE, khung <code>mask_bbox</code> đối chiếu</td></tr>
+  <tr><td><code>--accent</code></td><td><span class="sw" style="background:var(--accent)"></span>xanh bản vẽ</td><td>Dòng đang chọn, focus bàn phím</td></tr>
+  <tr><td>Màu class</td><td><code>color_map_hex</code></td><td>19 màu trong config</td><td>Chỉ dùng cho lớp phủ semantic, độ trong 40%</td></tr>
+  <tr><td>Chữ</td><td><code>text-sm / md / lg</code></td><td>13 / 16 / 22 px, đậm 400 và 600</td><td>Một họ chữ có dấu tiếng Việt tốt</td></tr>
+  <tr><td>Khoảng cách</td><td><code>--s1 … --s6</code></td><td>4, 8, 12, 16, 24, 40 px</td><td>Không dùng giá trị lẻ ngoài thang</td></tr>
+</table></div>
+
+<h3>Thành phần và trạng thái</h3>
+<div class="tbl"><table>
+  <tr><th>Thành phần</th><th>Biến thể</th><th>Trạng thái</th><th>Quy tắc</th></tr>
+  <tr><td>Nhãn mức độ</td><td><span class="badge b-error">ERROR</span> <span class="badge b-warn">WARNING</span></td><td>Tĩnh</td><td>Luôn có chữ, không chỉ dựa vào màu</td></tr>
+  <tr><td>Thanh cổng</td><td><span class="badge b-error">REWORK</span> <span class="badge b-warn">HOLD</span> <span class="badge b-pass">RELEASE</span></td><td>Chưa chạy, đang quét, có kết quả</td><td>Ghim trên cùng; nêu số ERROR còn lại và việc cần làm tiếp</td></tr>
+  <tr><td>Dòng lỗi</td><td>ERROR, WARNING</td><td>Mặc định, đang chọn, đã xem và giữ nguyên (chỉ WARNING)</td><td>Câu mô tả bằng lời annotator, kèm mã lỗi và ID; bấm là hiện ảnh</td></tr>
+  <tr><td>Khung xem ảnh</td><td>Toàn frame, zoom vùng lỗi</td><td>Chỉ nhãn lỗi, tất cả nhãn, xem trước bản sửa</td><td>Nhãn lỗi nét đậm, nhãn khác nét mảnh; không bao giờ ghi đè file gốc</td></tr>
+  <tr><td>Nút Sao chép nội dung Issue</td><td>Một lỗi, cả frame</td><td>Mặc định, đã sao chép</td><td>Nội dung gồm frame, ID, mô tả, điều khoản guideline; người dùng tự dán vào CVAT</td></tr>
+</table></div>
+
+<h3>Màn hình chính ghép từ các thành phần trên</h3>
+<div class="screen">
+  <div class="banner"><span>REWORK: còn 3 ERROR, sửa trên CVAT rồi export lại</span><button class="btn" type="button">Sao chép nội dung Issue</button></div>
+  <div class="split">
+    <div class="rows">
+      <div class="row sel" tabindex="0"><span class="badge b-error">ERROR</span><span>Box vượt mép phải ảnh 22 px</span><small>BBOX_OUT_OF_BOUNDS, car, G01_B001.jpg::shape_12</small></div>
+      <div class="row" tabindex="0"><span class="badge b-error">ERROR</span><span>Vùng area/direct tự cắt tại (412, 288)</span><small>POLYGON_SELF_INTERSECTION, G01_B004.jpg::shape_3</small></div>
+      <div class="row" tabindex="0"><span class="badge b-error">ERROR</span><span>Tên class person không có trong task này, đúng là pedestrian</span><small>INVALID_CLASS_NAME, G01_B007.jpg::shape_9</small></div>
+      <div class="row" tabindex="0"><span class="badge b-warn">WARNING</span><span>Box chạm mép trái nhưng truncated đang tắt</span><small>TRUNCATED_BOUNDARY_MISMATCH, truck, G01_B009.jpg::shape_5</small></div>
+    </div>
+    <div class="view">
+      <svg viewBox="0 0 640 300" role="img" aria-label="Ảnh minh hoạ: một box xe hợp lệ nét mảnh và một box đỏ vượt mép phải ảnh">
+        <rect class="road" x="0" y="0" width="560" height="300"/>
+        <line class="edgeline" x1="560" y1="0" x2="560" y2="300"/>
+        <text x="566" y="18">mép ảnh</text>
+        <rect class="okbox" x="90" y="150" width="130" height="80" style="stroke-width:1"/>
+        <text x="90" y="144">shape_11, car</text>
+        <rect class="badbox" x="420" y="130" width="180" height="110"/>
+        <text x="420" y="124">shape_12, car, tràn 22 px</text>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<h3>Để Streamlit chạy mượt</h3>
+<ul>
+  <li>Cache kết quả QC theo khoá (file nhãn, <code>config_sha256</code>); đổi bộ lọc không chạy lại engine.</li>
+  <li>Gom các thanh trượt ngưỡng vào một form, chỉ chạy lại khi bấm Chạy QC.</li>
+  <li>Giữ dòng đang chọn và bộ lọc trong <code>session_state</code> để không mất khi trang vẽ lại.</li>
+  <li>Chỉ vẽ overlay cho frame đang xem, không vẽ trước toàn bộ lô.</li>
+  <li>Trạng thái trống có hướng dẫn: chưa nạp file thì chỉ cách export từ CVAT; không có lỗi thì hiện RELEASE kèm bước tiếp theo.</li>
+</ul>
+
+<h2>Số liệu cần có khi trình bày</h2>
+<div class="tbl"><table>
+  <tr><th>Chỉ số</th><th>Mục tiêu trong đặc tả</th><th>Bổ sung để số liệu đứng vững</th></tr>
+  <tr><td>Recall trên lỗi quy tắc và hình học</td><td>≥ 95%</td><td>Đo trên tập chèn mù, tách khỏi tập chỉnh ngưỡng; báo riêng từng mã lỗi</td></tr>
+  <tr><td>Precision</td><td>≥ 90% với ERROR, ≥ 80% tính cả WARNING</td><td>Thêm số báo giả trên các ca âm khó và trên job thật chưa chèn lỗi</td></tr>
+  <tr><td>Thời gian QC</td><td>Giảm ít nhất 5 lần</td><td>Bấm giờ cùng một lô, hai lượt, đổi người giữa hai lượt</td></tr>
+  <tr><td>Số vòng <code>rejected</code> / job</td><td>Giảm rõ rệt</td><td>Baseline lấy từ job các tuần trước; sau đó áp dụng AutoQC cho một tuần gán nhãn</td></tr>
+  <tr><td>Độ phủ lỗi thật</td><td>Chưa có</td><td>Trong tổng số Issue Reviewer đã mở, bao nhiêu phần trăm công cụ bắt được trước. Con số này trả lời câu hỏi về giới hạn rule-based</td></tr>
+  <tr><td>Tốc độ</td><td>100 ảnh dưới 10 giây</td><td>Hiển thị ngay trên thanh KPI lúc demo</td></tr>
+</table></div>
+
+<div class="two">
+  <div class="panel">
+    <h3>Điều chỉnh lộ trình 3 tuần</h3>
+    <ol class="prio">
+      <li><div><b>Tuần 1: luồng chủ lực chạy thông</b><span>CVAT XML, profile BBox và polygon, rule FR-00 đến FR-04, báo cáo, UI tối giản. Ghi baseline số vòng rejected.</span></div></li>
+      <li><div><b>Tuần 2: polygon, polyline, semantic và Pilot lần đầu</b><span>FR-05 đến FR-07, bộ lỗi chèn mù, tách tập chỉnh ngưỡng và tập đo, chạy thử trên job thật.</span></div></li>
+      <li><div><b>Tuần 3: hoàn thiện UI và số liệu</b><span>Áp design system, đánh dấu WARNING đã xem, bảng so sánh job, Pilot đầy đủ, diễn tập demo.</span></div></li>
+      <li><div><b>Nếu còn thời gian</b><span>Parser COCO, luật mask lệch box trên BDD100K <code>ins_seg</code>.</span></div></li>
+    </ol>
+  </div>
+  <div class="panel">
+    <h3>Ba điều cần tránh</h3>
+    <ul>
+      <li>Làm đều cả 3 profile và 3 định dạng rồi không cái nào trọn vẹn. Một luồng chạy mượt từ đầu đến cuối có giá trị hơn.</li>
+      <li>Để công cụ ghi vào dữ liệu gốc hoặc upload lên CVAT dưới bất kỳ hình thức nào.</li>
+      <li>Tuyên bố bắt được lỗi ngữ nghĩa. Nói rõ: máy kiểm quy tắc, người kiểm ý nghĩa.</li>
+    </ul>
+    <h3>Kịch bản demo 4 phút</h3>
+    <ul>
+      <li>30 giây: một job thật của nhóm bị <code>rejected</code> vì lỗi gì, tốn bao lâu.</li>
+      <li>2 phút: nạp file export, cổng báo REWORK, bấm từng lỗi xem overlay, sửa trên CVAT, export lại, RELEASE.</li>
+      <li>1 phút: bảng số Pilot và độ phủ lỗi thật.</li>
+      <li>30 giây: giới hạn hiện tại và hướng sau MVP (lớp model đối chiếu sót vật thể, sai class).</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Raw datasets & working artifacts (Read-only / Do not commit large raw files)
+data/raw/
+work/
+reports/
+outputs/
+*.zip
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/

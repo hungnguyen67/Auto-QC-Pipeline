@@ -1,0 +1,182 @@
+dataset:
+  profile: "cvat_bbox_polygon_polyline"  # cvat_bbox_polygon_polyline | cvat_semantic_seg | bdd100k
+  format: "cvat_xml"                     # cvat_xml | coco | bdd100k
+  expected_image_size: [1280, 720]
+  allowed_image_extensions: [".jpg", ".jpeg", ".png"]
+  verify_image_dimensions: true
+
+gate:
+  warn_ratio_hold: 0.10                  # >= 10% frame có WARNING chưa duyệt -> HOLD (exit code 10)
+
+class_alias_map:
+  pedestrian: "person"
+  motor: "motorcycle"
+  bike: "bicycle"
+  "traffic light": "traffic_light"
+  "traffic sign": "traffic_sign"
+
+profiles:
+  cvat_bbox_polygon_polyline:
+    allowed_shapes_by_class:
+      pedestrian: ["bbox"]
+      rider: ["bbox"]
+      car: ["bbox"]
+      truck: ["bbox"]
+      bus: ["bbox"]
+      train: ["bbox"]
+      motorcycle: ["bbox"]
+      bicycle: ["bbox"]
+      "traffic light": ["bbox"]
+      "traffic sign": ["bbox"]
+      "area/direct": ["polygon"]
+      "area/alternative": ["polygon"]
+      "lane/crosswalk": ["polyline"]
+      "lane/double white": ["polyline"]
+      "lane/double yellow": ["polyline"]
+      "lane/double other": ["polyline"]
+      "lane/road curb": ["polyline"]
+      "lane/single white": ["polyline"]
+      "lane/single yellow": ["polyline"]
+      "lane/single other": ["polyline"]
+    required_attributes:
+      frame_required: {}
+      by_shape:
+        bbox:
+          occluded: "bool"
+          truncated: "bool"
+      by_class: {}
+
+  cvat_semantic_seg:
+    allowed_shapes_by_class:
+      road: ["polygon", "mask"]
+      sidewalk: ["polygon", "mask"]
+      building: ["polygon", "mask"]
+      wall: ["polygon", "mask"]
+      fence: ["polygon", "mask"]
+      pole: ["polygon", "mask"]
+      traffic_light: ["polygon", "mask"]
+      traffic_sign: ["polygon", "mask"]
+      vegetation: ["polygon", "mask"]
+      terrain: ["polygon", "mask"]
+      sky: ["polygon", "mask"]
+      person: ["polygon", "mask"]
+      rider: ["polygon", "mask"]
+      car: ["polygon", "mask"]
+      truck: ["polygon", "mask"]
+      bus: ["polygon", "mask"]
+      train: ["polygon", "mask"]
+      motorcycle: ["polygon", "mask"]
+      bicycle: ["polygon", "mask"]
+    color_map_hex:
+      road: "#804080"
+      sidewalk: "#F423E8"
+      building: "#464646"
+      wall: "#66669C"
+      fence: "#BE9999"
+      pole: "#999999"
+      traffic_light: "#FAAA1E"
+      traffic_sign: "#DCDC00"
+      vegetation: "#6B8E23"
+      terrain: "#98FB98"
+      sky: "#4682B4"
+      person: "#DC143C"
+      rider: "#FF0000"
+      car: "#00008E"
+      truck: "#000046"
+      bus: "#003C64"
+      train: "#005064"
+      motorcycle: "#0000E6"
+      bicycle: "#770B20"
+    required_attributes:
+      frame_required: {}
+      by_shape: {}
+      by_class: {}
+
+  bdd100k:
+    allowed_shapes_by_class:
+      person: ["bbox", "polygon", "mask"]
+      rider: ["bbox", "polygon", "mask"]
+      car: ["bbox", "polygon", "mask"]
+      truck: ["bbox", "polygon", "mask"]
+      bus: ["bbox", "polygon", "mask"]
+      train: ["bbox", "polygon", "mask"]
+      motor: ["bbox", "polygon", "mask"]
+      bike: ["bbox", "polygon", "mask"]
+      "traffic light": ["bbox"]
+      "traffic sign": ["bbox"]
+      "drivable area": ["polygon"]
+      lane: ["polyline"]
+    required_attributes:
+      frame_required:
+        weather: ["rainy", "snowy", "clear", "overcast", "partly cloudy", "foggy", "undefined"]
+        scene: ["tunnel", "residential", "parking lot", "city street", "gas stations", "highway", "undefined"]
+        timeofday: ["daytime", "night", "dawn/dusk", "undefined"]
+      by_shape:
+        bbox:
+          occluded: "bool"
+          truncated: "bool"
+      by_class:
+        "traffic light":
+          trafficLightColor: ["red", "green", "yellow", "none"]
+        "drivable area":
+          areaType: ["direct", "alternative"]
+
+rules:
+  bbox_bounds:
+    enabled: true
+    tolerance_px: 1.0               # Vượt <= 1 px -> WARNING; > 1 px -> ERROR
+    boundary_touch_px: 2.0          # BBox cách biên <= 2 px mà truncated=False -> WARNING
+
+  bbox_tiny:
+    enabled: true
+    min_width_px: 8.0
+    min_height_px: 8.0
+    min_area_px2: 64.0
+    hard_noise_px: 2.0              # <= 2 px -> ERROR (nhiễu click chuột nhầm)
+    per_class_overrides:
+      "traffic light": { min_width_px: 4.0, min_height_px: 6.0, min_area_px2: 24.0 }
+      "traffic sign":  { min_width_px: 5.0, min_height_px: 5.0, min_area_px2: 25.0 }
+
+  bbox_duplicate:
+    enabled: true
+    iou_error_threshold: 0.90
+    iou_warning_threshold: 0.75
+    max_center_dist_ratio: 0.10     # Độ lệch tâm / đường chéo lớn nhất <= 0.10
+    min_area_ratio: 0.80            # min(area) / max(area) >= 0.80
+    ignore_if_distinct_track_id: true
+    downgrade_if_occluded: true     # Nếu có occluded=True, hạ xuống WARNING thay vì ERROR
+
+  polygon_validity:
+    enabled: true
+    bezier_samples_per_segment: 8
+    bounds_tolerance_px: 1.0
+    min_polygon_area_px2: 16.0      # Chỉ kiểm tra SAU bước make_valid!
+    flag_repeated_consecutive_vertices: true
+    compute_repair_preview: true    # shapely.make_valid(method="structure", keep_collapsed=False)
+
+  polyline_validity:
+    enabled: true
+    min_length_px: 5.0
+    max_segment_jump_ratio: 0.60    # Cảnh báo đoạn thẳng bất thường quá dài so với chiều rộng ảnh
+
+  semantic_seg_rules:
+    enabled: true
+    respect_z_order: true           # Rasterize theo z_order trước khi kiểm tra chồng lấn class
+    overlap_area_error_px2: 25.0    # Hai class khác nhau chồng lấn > 25 px² -> ERROR
+    unlabeled_ratio_warning: 0.05   # > 5% ảnh chưa gán nhãn -> WARNING
+    check_color_map: true
+
+  mask_bbox_alignment:
+    enabled: true
+    iou_error_threshold: 0.70
+    iou_warning_threshold: 0.85
+    max_edge_delta_px_error: 12.0   # Lệch cạnh > 12 px -> ERROR (bù nhược điểm IoU ở vật lớn)
+    max_edge_delta_px_warn: 5.0
+    small_object_area_px2: 1024.0   # Vật nhỏ <= 32x32 px: chỉ báo khi đồng thời lệch > 3 px
+    small_object_min_delta_px: 3.0
+
+  job_stats:
+    enabled: true
+    count_zscore_warning: 2.0
+    area_drift_ratio_warning: 0.50
+    attr_rate_delta_warning: 0.25
