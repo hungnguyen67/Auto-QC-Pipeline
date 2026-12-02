@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đặc tả Yêu cầu Dự án (Full Spec + Diagrams) — N2-04A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+<style>
+:root{
+  --bg:#EDF0F3; --surface:#FFFFFF; --ink:#15263A; --muted:#566578; --line:#C5CDD6;
+  --accent:#1F5FBF; --accent-bg:#E7F0FC;
+  --error:#C8321F; --error-bg:#FBE4E0;
+  --warn:#9A6200;  --warn-bg:#FCEFD2;
+  --pass:#1E7F4F;  --pass-bg:#DDF2E6;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:40px;
+  --r-sm:4px; --r-md:8px;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme:dark;
+    --bg:#101A26; --surface:#182534; --ink:#E6ECF2; --muted:#9AA8B8; --line:#33455A;
+    --accent:#7DB0FF; --accent-bg:#182D49;
+    --error:#FF7A66; --error-bg:#3A1D1A;
+    --warn:#F2B544;  --warn-bg:#392C12;
+    --pass:#5FD08F;  --pass-bg:#16332A;
+  }
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:15.5px;line-height:1.58}
+.layout{display:grid;grid-template-columns:260px 1fr;max-width:1360px;margin:0 auto;gap:24px;padding:24px 20px 72px}
+@media (max-width:980px){.layout{grid-template-columns:1fr}.sidebar{display:none}}
+.sidebar{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow-y:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;font-size:.84rem}
+.sidebar h4{margin:0 0 10px;font-size:.88rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sidebar ul{list-style:none;padding-left:10px;margin:0}
+.sidebar > .toc > ul{padding-left:0}
+.sidebar li{margin:4px 0}
+.sidebar a{text-decoration:none;color:var(--ink)}
+.sidebar a:hover{color:var(--accent);text-decoration:underline}
+main{min-width:0}
+h1{font-size:clamp(1.7rem,3.6vw,2.5rem);line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:0 0 var(--s2)}
+h2{font-size:1.36rem;line-height:1.25;font-weight:700;margin:44px 0 var(--s3);padding-bottom:8px;border-bottom:2px solid var(--line)}
+h3{font-size:1.06rem;font-weight:700;margin:var(--s5) 0 var(--s2);color:var(--accent)}
+p{margin:0 0 var(--s3)}
+ul,ol{margin:0 0 var(--s3);padding-left:1.35em}
+li{margin-bottom:5px}
+hr{border:0;border-top:1px solid var(--line);margin:28px 0}
+blockquote{margin:var(--s3) 0;padding:12px 16px;background:var(--accent-bg);border-left:4px solid var(--accent);border-radius:0 var(--r-sm) var(--r-sm) 0}
+blockquote p:last-child{margin-bottom:0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85em;background:var(--surface);padding:2px 5px;border-radius:3px;border:1px solid var(--line)}
+pre{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4);overflow-x:auto;font-size:.83rem;line-height:1.45}
+pre code{background:none;padding:0;border:0}
+.math-block{overflow-x:auto;margin:var(--s3) 0;padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm)}
+.signal{display:grid;grid-template-columns:repeat(3,1fr);margin:var(--s4) 0;
+  background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--r-md);overflow:hidden}
+.signal div{padding:var(--s4) var(--s4) var(--s4) 44px;position:relative;border-left:1.5px solid var(--ink)}
+.signal div:first-child{border-left:0}
+.signal div::before{content:"";position:absolute;left:16px;top:21px;width:14px;height:14px;border-radius:50%;background:var(--c)}
+.signal strong{display:block;font-weight:700}
+.signal span{color:var(--muted);font-size:.88rem}
+@media (max-width:720px){.signal{grid-template-columns:1fr}.signal div{border-left:0;border-top:1.5px solid var(--ink)}.signal div:first-child{border-top:0}}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:var(--s4);overflow-x:auto;margin:var(--s4) 0}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto;font-family:inherit}
+svg .node{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+svg .node-qc{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.5}
+svg .node-err{fill:var(--error-bg);stroke:var(--error);stroke-width:1.5}
+svg .node-pass{fill:var(--pass-bg);stroke:var(--pass);stroke-width:1.5}
+svg .t{font-size:12.5px;fill:var(--ink);text-anchor:middle}
+svg .tb{font-size:12.5px;font-weight:700;fill:var(--ink);text-anchor:middle}
+svg .lbl{font-size:11.5px;fill:var(--muted)}
+svg .edge{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .dash{stroke-dasharray:5 4}
+svg marker path{fill:var(--ink)}
+.pipe{display:grid;grid-template-columns:130px 20px 140px 20px 140px 20px minmax(270px,1fr) 20px 130px 20px 145px;align-items:center;min-width:1060px}
+.pipe .arrow{height:1.5px;background:var(--ink);position:relative}
+.pipe .arrow::after{content:"";position:absolute;right:-1px;top:-4px;border-left:8px solid var(--ink);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent}
+.box{border:1.5px solid var(--ink);border-radius:var(--r-sm);padding:var(--s3);font-size:.82rem;background:var(--surface)}
+.box b{display:block;font-weight:700;font-size:.88rem}
+.box small{color:var(--muted);font-size:.76rem;display:block;margin-top:3px}
+.stereo{color:var(--muted);font-size:.72rem;display:block;margin-bottom:2px}
+.engine{border:1.5px solid var(--accent);border-radius:var(--r-md);padding:var(--s3);background:var(--bg)}
+.tier{display:grid;grid-template-columns:1fr auto;gap:4px var(--s2);align-items:start;margin-top:var(--s2)}
+.tier:first-of-type{margin-top:0}
+.stack{display:grid;gap:var(--s2)}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;line-height:1;padding:5px 8px;border-radius:var(--r-sm);white-space:nowrap}
+.b-error{background:var(--error-bg);color:var(--error)}
+.b-warn{background:var(--warn-bg);color:var(--warn)}
+.tbl{overflow-x:auto;margin:var(--s3) 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem;background:var(--surface)}
+th,td{text-align:left;vertical-align:top;padding:9px 11px;border:1px solid var(--line)}
+th{font-weight:700;background:var(--bg)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h4>Mục lục Đặc tả</h4>
+    <div class="toc">
+<ul>
+<li><a href="#ac-ta-yeu-cau-du-an-project-requirements-specification">ĐẶC TẢ YÊU CẦU DỰ ÁN (PROJECT REQUIREMENTS SPECIFICATION)</a><ul>
+<li><a href="#he-thong-qc-tu-ong-cho-bounding-box-segmentation-2d-cvat-bdd100k">Hệ thống QC Tự động cho Bounding Box &amp; Segmentation 2D (CVAT &amp; BDD100K)</a></li>
+<li><a href="#1-tong-quan-muc-tieu-pham-vi-du-an">1. Tổng quan, Mục tiêu &amp; Phạm vi dự án</a><ul>
+<li><a href="#11-boi-canh-bai-toan">1.1 Bối cảnh &amp; Bài toán</a></li>
+<li><a href="#12-muc-tieu-mvp-trong-03-tuan">1.2 Mục tiêu MVP trong 03 tuần</a></li>
+<li><a href="#13-ranh-gioi-pham-vi-in-scope-vs-out-of-scope">1.3 Ranh giới Phạm vi (In-Scope vs. Out-of-Scope)</a></li>
+<li><a href="#14-thu-tu-uu-tien-trien-khai-bat-buoc">1.4 Thứ tự ưu tiên triển khai bắt buộc</a></li>
+</ul>
+</li>
+<li><a href="#2-phan-tich-ong-bo-tai-lieu-du-an-bdd100k-vs-cvat-cohort-5a">2. Phân tích &amp; Đồng bộ Tài liệu dự án (BDD100K vs. CVAT Cohort 5A)</a><ul>
+<li><a href="#21-bang-oi-chieu-ong-bo-3-profile-du-lieu">2.1 Bảng đối chiếu &amp; đồng bộ 3 Profile dữ liệu</a></li>
+<li><a href="#22-bang-mau-chuan-19-class-cho-semantic-segmentation-profile-b">2.2 Bảng màu chuẩn 19 Class cho Semantic Segmentation (Profile B)</a></li>
+<li><a href="#23-inh-dang-ky-thuat-can-parser-ho-tro">2.3 Định dạng kỹ thuật cần Parser hỗ trợ</a></li>
+<li><a href="#24-tich-hop-voi-quy-trinh-van-hanh-cvat-cohort-5a-huong-dan-annotate-cvat-v2pdf">2.4 Tích hợp với Quy trình vận hành CVAT Cohort 5A (huong-dan-annotate-cvat-v2.pdf)</a></li>
+</ul>
+</li>
+<li><a href="#3-kien-truc-he-thong-luong-du-lieu">3. Kiến trúc hệ thống &amp; Luồng dữ liệu</a><ul>
+<li><a href="#lietluong-xu-ly-6-buoc-chuan-hoa">liệtLuồng xử lý 6 bước chuẩn hóa</a></li>
+</ul>
+</li>
+<li><a href="#4-mo-hinh-du-lieu-chuan-hoa-hop-ong-cau-hinh">4. Mô hình dữ liệu chuẩn hóa &amp; Hợp đồng cấu hình</a><ul>
+<li><a href="#41-cau-truc-du-lieu-noi-bo-srcqc_enginemodelspy">4.1 Cấu trúc dữ liệu nội bộ (src/qc_engine/models.py)</a></li>
+<li><a href="#42-cau-hinh-nguong-profile-configsqc_configyaml">4.2 Cấu hình ngưỡng &amp; Profile (configs/qc_config.yaml)</a></li>
+</ul>
+</li>
+<li><a href="#5-ac-ta-chi-tiet-yeu-cau-chuc-nang-quy-tac-qc-fr-01-en-fr-11">5. Đặc tả chi tiết Yêu cầu Chức năng &amp; Quy tắc QC (FR-01 đến FR-11)</a><ul>
+<li><a href="#fr-00-kiem-tra-quy-chuan-anh-taxonomy-loai-shape-tu-2-guideline-cvat-v1">FR-00: Kiểm tra Quy chuẩn Ảnh, Taxonomy &amp; Loại Shape (Từ 2 Guideline CVAT V1)</a></li>
+<li><a href="#fr-01-bbox-ngoai-anh-toa-okich-thuoc-khong-hop-le-cot-loi-n2-04a">FR-01: BBox ngoài ảnh &amp; Tọa độ/Kích thước không hợp lệ (Cốt lõi N2-04A)</a></li>
+<li><a href="#fr-02-bbox-qua-nho-cot-loi-n2-04a">FR-02: BBox quá nhỏ (Cốt lõi N2-04A)</a></li>
+<li><a href="#fr-03-bbox-trung-lap-bat-thuong-cung-class-chong-canh-bao-sai-trong-giao-thong-ong-cot-loi-n2-04a-bbox-guideline">FR-03: BBox trùng lặp bất thường cùng Class — Chống cảnh báo sai trong giao thông đông (Cốt lõi N2-04A + BBox Guideline)</a></li>
+<li><a href="#fr-04-thieu-hoac-sai-thuoc-tinh-bat-buoc-kiem-tra-cheo-truncated-cot-loi-n2-04a-bbox-guideline">FR-04: Thiếu hoặc sai Thuộc tính bắt buộc &amp; Kiểm tra chéo truncated (Cốt lõi N2-04A + BBox Guideline)</a></li>
+<li><a href="#fr-05-polygon-tu-giao-cat-khong-hop-le-vuot-bien-polyline-vach-ke-uong-cot-loi-n2-04a-guideline-v1">FR-05: Polygon tự giao cắt, không hợp lệ, vượt biên &amp; Polyline vạch kẻ đường (Cốt lõi N2-04A + Guideline V1)</a></li>
+<li><a href="#fr-06-mask-polygon-lech-ang-ke-so-voi-bbox-tuong-ung-cot-loi-n2-04a">FR-06: Mask / Polygon lệch đáng kể so với BBox tương ứng (Cốt lõi N2-04A)</a></li>
+<li><a href="#fr-07-quy-tac-chuyen-biet-semantic-segmentation-tu-guideline-semantic-seg-v1">FR-07: Quy tắc chuyên biệt Semantic Segmentation (Từ Guideline Semantic Seg V1)</a></li>
+<li><a href="#fr-08-chuan-hoa-bao-cao-loi-xuat-csv-json-cot-loi-n2-04a">FR-08: Chuẩn hóa Báo cáo lỗi &amp; Xuất CSV / JSON (Cốt lõi N2-04A)</a></li>
+<li><a href="#fr-09-chay-dong-lenh-mot-buoc-cli-ma-thoat-cong-qc">FR-09: Chạy dòng lệnh một bước (CLI) &amp; Mã thoát cổng QC</a></li>
+<li><a href="#fr-10-giao-dien-demo-web-streamlit">FR-10: Giao diện Demo Web (Streamlit)</a></li>
+</ul>
+</li>
+<li><a href="#6-yeu-cau-phi-chuc-nang-nfrs">6. Yêu cầu Phi chức năng (NFRs)</a></li>
+<li><a href="#7-cau-truc-repository-phan-chia-hop-ong-4-vai-tro">7. Cấu trúc Repository &amp; Phân chia Hợp đồng 4 Vai trò</a><ul>
+<li><a href="#71-cau-truc-thu-muc-ma-nguon-e-xuat">7.1 Cấu trúc thư mục mã nguồn đề xuất</a></li>
+<li><a href="#72-phan-chia-cong-viec-hop-ong-giao-dien-giua-cac-vai-tro">7.2 Phân chia công việc &amp; Hợp đồng giao diện giữa các Vai trò</a></li>
+</ul>
+</li>
+<li><a href="#8-chien-luoc-kiem-thu-loi-gia-lap-anh-gia-pilot">8. Chiến lược Kiểm thử Lỗi giả lập &amp; Đánh giá Pilot</a><ul>
+<li><a href="#81-ma-tran-tao-loi-gia-lap-scriptsinject_synthetic_errorspy">8.1 Ma trận Tạo lỗi giả lập (scripts/inject_synthetic_errors.py)</a></li>
+<li><a href="#82-chi-so-anh-gia-pilot-tuan-3">8.2 Chỉ số đánh giá Pilot (Tuần 3)</a></li>
+</ul>
+</li>
+<li><a href="#9-ke-hoach-trien-khai-chi-tiet-03-tuan-tieu-chi-hoan-thanh-dod">9. Kế hoạch triển khai chi tiết 03 Tuần &amp; Tiêu chí Hoàn thành (DoD)</a><ul>
+<li><a href="#tuan-1-oc-du-lieu-chuan-hoa-schema-va-xay-dung-bbox-qc">TUẦN 1 — ĐỌC DỮ LIỆU, CHUẨN HÓA SCHEMA VÀ XÂY DỰNG BBOX QC</a></li>
+<li><a href="#tuan-2-segmentation-qc-bao-cao-loi-va-bo-test-loi-gia-lap">TUẦN 2 — SEGMENTATION QC, BÁO CÁO LỖI VÀ BỘ TEST LỖI GIẢ LẬP</a></li>
+<li><a href="#tuan-3-web-demo-streamlit-tich-hop-pilot-va-bao-cao">TUẦN 3 — WEB DEMO STREAMLIT, TÍCH HỢP, PILOT VÀ BÁO CÁO</a></li>
+</ul>
+</li>
+<li><a href="#10-quan-tri-rui-ro-phuong-an-du-phong">10. Quản trị Rủi ro &amp; Phương án Dự phòng</a></li>
+<li><a href="#11-cong-nghe-thu-vien-khuyen-nghi-requirementstxt">11. Công nghệ &amp; Thư viện khuyến nghị (requirements.txt)</a></li>
+</ul>
+</li>
+</ul>
+</div>
+
+  </aside>
+  <main>
+    <h1 id="ac-ta-yeu-cau-du-an-project-requirements-specification">ĐẶC TẢ YÊU CẦU DỰ ÁN (PROJECT REQUIREMENTS SPECIFICATION)</h1>
+<h2 id="he-thong-qc-tu-ong-cho-bounding-box-segmentation-2d-cvat-bdd100k">Hệ thống QC Tự động cho Bounding Box &amp; Segmentation 2D (CVAT &amp; BDD100K)</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Thông tin</th>
+<th style="text-align: left;">Chi tiết</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Mã đề tài</strong></td>
+<td style="text-align: left;"><code>N2-04A</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Lĩnh vực</strong></td>
+<td style="text-align: left;">Kiểm soát chất lượng dữ liệu thị giác máy tính (AutoQC / Data QA)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Nguồn dữ liệu &amp; Công cụ</strong></td>
+<td style="text-align: left;"><strong>BDD100K</strong> (<code>det_20</code>, <code>10K ins_seg</code>, Scalabel JSON/Bitmasks) &amp; <strong>CVAT Cohort 5A</strong> (<code>CVAT for Images 1.1 XML</code>, <code>COCO 1.0 JSON</code>, <code>Datumaro 1.0 JSON</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Thời lượng phát triển</strong></td>
+<td style="text-align: left;"><strong>03 Tuần</strong> (Hoàn thành MVP chạy End-to-End theo hướng Rule-Based)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Quy mô nhóm</strong></td>
+<td style="text-align: left;">4 vai trò kỹ thuật (Data &amp; Parser, BBox QC, Segmentation QC, UI &amp; Integration) + Testing chung <em>(tương thích đội 5 thành viên của Cohort 5A)</em></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tài liệu gốc trong dự án</strong></td>
+<td style="text-align: left;">1. <a href="file:///h:/Projects/BuildPhase/Ke_hoach_3_tuan_N2-04A_QC_BBox_Segmentation.docx">Ke_hoach_3_tuan_N2-04A_QC_BBox_Segmentation.docx</a>2. <a href="file:///h:/Projects/BuildPhase/BBox_Polygon_Polyline_Annotation_Guideline_V1.docx">BBox_Polygon_Polyline_Annotation_Guideline_V1.docx</a>3. <a href="file:///h:/Projects/BuildPhase/Semantic_Segmentation_Annotation_Guideline_V1.docx">Semantic_Segmentation_Annotation_Guideline_V1.docx</a>4. <a href="file:///h:/Projects/BuildPhase/huong-dan-annotate-cvat-v2.pdf">huong-dan-annotate-cvat-v2.pdf</a></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Notebook nghiên cứu (NotebookLM)</strong></td>
+<td style="text-align: left;"><a href="https://notebook.google.com/notebook/f9965d39-14dd-4328-ab26-7e9fc7f28fcd">N2-04A: CVAT &amp; BDD100K 2D BBox &amp; Segmentation AutoQC</a></td>
+</tr>
+</tbody>
+</table></div>
+
+<div class="signal">
+  <div style="--c:var(--error)"><strong>REWORK · Exit Code 20</strong><span>Còn ≥ 1 <code>ERROR</code>. Chặn nộp, sửa tay trên CVAT rồi export quét lại.</span></div>
+  <div style="--c:var(--warn)"><strong>HOLD · Exit Code 10</strong><span>0 <code>ERROR</code>, nhưng <code>≥ 10%</code> frame có <code>WARNING</code> chưa duyệt.</span></div>
+  <div style="--c:var(--pass)"><strong>RELEASE · Exit Code 0</strong><span>0 <code>ERROR</code> và <code>WARNING</code> tồn &lt; 10%. Đủ điều kiện bấm <em>Finish the job</em>.</span></div>
+</div>
+<hr />
+<h2 id="1-tong-quan-muc-tieu-pham-vi-du-an">1. Tổng quan, Mục tiêu &amp; Phạm vi dự án</h2>
+<h3 id="11-boi-canh-bai-toan">1.1 Bối cảnh &amp; Bài toán</h3>
+<p>Trong quy trình gán nhãn ảnh đường phố giao thông <code>1280 × 720</code> trên <strong>CVAT</strong> (Organization <code>cohort-5a</code>, gồm 2 nhóm task song song: <code>bbox + polygon + polyline</code> và <code>semantic segmentation</code>) và trên tập <strong>BDD100K</strong>, việc kiểm tra chất lượng (QC) hoàn toàn bằng mắt thường tốn nhiều thời gian, dễ bỏ sót lỗi hình học/schema và gây phát sinh nhiều vòng trả job (<code>rejected</code>).</p>
+<h3 id="12-muc-tieu-mvp-trong-03-tuan">1.2 Mục tiêu MVP trong 03 tuần</h3>
+<p>Xây dựng một hệ thống <strong>AutoQC dạng Rule-Based</strong> hoạt động theo nguyên tắc <strong>"máy kiểm quy tắc, người kiểm ý nghĩa"</strong> (không huấn luyện model AI mới trong phạm vi MVP) với đầy đủ 5 năng lực cốt lõi:</p>
+<ol>
+<li><strong>Nạp &amp; Chuẩn hóa dữ liệu an toàn (Read-only)</strong>: Đọc ảnh <code>.jpg</code> (<code>1280 × 720</code>) cùng file annotation xuất từ <strong>CVAT</strong> (<code>XML 1.1</code> / <code>COCO 1.0</code>) và <strong>BDD100K</strong> (<code>JSON</code> / <code>bitmask PNG</code>), tuyệt đối không chỉnh sửa dữ liệu gốc.</li>
+<li><strong>Kiểm tra tự động toàn diện bằng Rule-Based</strong>: Bao phủ đầy đủ <strong>6 nhóm quy tắc cốt lõi của đề N2-04A</strong> cộng với các quy tắc ràng buộc trực tiếp từ <strong>2 bộ Guideline CVAT V1</strong> (Taxonomy 20 class &amp; 19 class, đúng loại shape, Polyline vạch kẻ đường, kiểm tra chéo <code>truncated</code> chạm biên, chống chồng lấn class &amp; hở pixel trong Semantic Segmentation).</li>
+<li><strong>Truy vết lỗi chính xác &amp; Xuất báo cáo chuẩn</strong>: Mỗi phát hiện lỗi gắn đầy đủ <code>frame_id</code>, <code>annotation_id</code>, <code>class_name</code>, <code>error_type</code>, <code>severity</code>, <code>message</code>, <code>location</code> và gợi ý nhóm <code>cvat_issue_type</code>; xuất ra <strong>CSV</strong> và <strong>JSON</strong>.</li>
+<li><strong>Giao diện Web Demo trực quan (Streamlit)</strong>: Cho phép nạp dữ liệu, điều chỉnh ngưỡng cấu hình trực tiếp, xem tổng quan thống kê, lọc danh sách lỗi, click chọn lỗi để hiển thị ảnh kèm overlay BBox/Polygon/Polyline/Mask và vị trí cảnh báo, tải báo cáo CSV/JSON.</li>
+<li><strong>Kiểm thử &amp; Đánh giá Pilot định lượng</strong>: Xây dựng bộ kiểm thử tự động (<code>Pytest</code>) gồm nhãn hợp lệ và lỗi giả lập (<code>MANIFEST.csv</code>); chạy thử nghiệm Pilot đối chiếu kiểm tra thủ công để đo <strong>Recall</strong>, <strong>Precision</strong>, <strong>F1</strong>, <strong>Thời gian QC</strong> và <strong>Số vòng trả lại/job</strong>.</li>
+</ol>
+<h3 id="13-ranh-gioi-pham-vi-in-scope-vs-out-of-scope">1.3 Ranh giới Phạm vi (In-Scope vs. Out-of-Scope)</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Trong phạm vi (MVP — Bắt buộc)</th>
+<th style="text-align: left;">Ngoài phạm vi (Không làm trong 3 tuần)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">QC Engine chạy theo tập quy tắc (Rule-Based), dễ giải thích, tái lập 100%</td>
+<td style="text-align: left;">Huấn luyện hoặc tinh chỉnh model AI/Deep Learning mới</td>
+</tr>
+<tr>
+<td style="text-align: left;">Hỗ trợ 3 Profile dữ liệu: <code>cvat_bbox_polygon_polyline</code>, <code>cvat_semantic_seg</code>, <code>bdd100k</code></td>
+<td style="text-align: left;">Nền tảng quản trị QC doanh nghiệp đa người dùng, phân quyền RBAC, CSDL riêng</td>
+</tr>
+<tr>
+<td style="text-align: left;">6 nhóm rule cốt lõi N2-04A + các rule hình học/taxonomy trích xuất từ 2 Guideline CVAT</td>
+<td style="text-align: left;">QC 3D Cuboid, Point Cloud LiDAR hoặc Tracking video đa khung hình đầy đủ</td>
+</tr>
+<tr>
+<td style="text-align: left;">Toàn bộ ngưỡng và schema thuộc tính cấu hình ngoài qua <code>configs/qc_config.yaml</code></td>
+<td style="text-align: left;">Tự động upload đè annotation vào CVAT <em>(vi phạm Quy tắc #6 của Cohort 5A)</em></td>
+</tr>
+<tr>
+<td style="text-align: left;">Báo cáo lỗi chuẩn hóa <code>errors.csv</code> &amp; <code>errors.json</code> kèm <code>Frame ID</code> và <code>Annotation ID</code></td>
+<td style="text-align: left;">Xử lý toàn bộ 100.000 ảnh BDD100K trong bản chạy Pilot 3 tuần</td>
+</tr>
+<tr>
+<td style="text-align: left;">Giao diện demo Streamlit + bộ test Pytest lỗi giả lập + Báo cáo Pilot</td>
+<td style="text-align: left;">Triển khai Cloud / Kubernetes quy mô lớn</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="14-thu-tu-uu-tien-trien-khai-bat-buoc">1.4 Thứ tự ưu tiên triển khai bắt buộc</h3>
+<p>Nếu thời gian bị giới hạn trong quá trình phát triển 3 tuần, nhóm <strong>bắt buộc bảo vệ các hạng mục theo đúng thứ tự</strong>:</p>
+<ol>
+<li><strong>P0 — Đọc và chuẩn hóa dữ liệu</strong> (Parser BDD100K + CVAT XML/COCO, chốt schema <code>Frame ID</code> / <code>Annotation ID</code> ngay Tuần 1)</li>
+<li><strong>P0 — Hoàn thiện các quy tắc BBox &amp; Thuộc tính/Taxonomy</strong></li>
+<li><strong>P0 — Triển khai Polygon / Polyline / Mask QC</strong> trên dữ liệu phù hợp</li>
+<li><strong>P0 — Xuất báo cáo lỗi CSV/JSON có đầy đủ ID truy vết</strong></li>
+<li><strong>P1 — Xây dựng giao diện demo Streamlit &amp; Chạy đánh giá Pilot</strong></li>
+</ol>
+<hr />
+<h2 id="2-phan-tich-ong-bo-tai-lieu-du-an-bdd100k-vs-cvat-cohort-5a">2. Phân tích &amp; Đồng bộ Tài liệu dự án (BDD100K vs. CVAT Cohort 5A)</h2>
+<p>Qua đối chiếu 4 tài liệu gốc trong thư mục dự án, hệ thống phải xử lý <strong>những khác biệt thực tế rất quan trọng</strong> giữa BDD100K gốc và 2 bộ Guideline CVAT của Cohort 5A:</p>
+<h3 id="21-bang-oi-chieu-ong-bo-3-profile-du-lieu">2.1 Bảng đối chiếu &amp; đồng bộ 3 Profile dữ liệu</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Tiêu chí</th>
+<th style="text-align: left;">Profile A: <code>cvat_bbox_polygon_polyline</code> <em>(Guideline BBox/Poly V1)</em></th>
+<th style="text-align: left;">Profile B: <code>cvat_semantic_seg</code> <em>(Guideline Semantic Seg V1)</em></th>
+<th style="text-align: left;">Profile C: <code>bdd100k</code> <em>(BDD100K <code>det_20</code> + <code>10K ins_seg</code>)</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Thư mục &amp; Quy chuẩn ảnh</strong></td>
+<td style="text-align: left;"><code>images/</code>, <code>.jpg</code>, <code>1280 × 720</code> px <em>(VD: <code>G01_B001.jpg</code>)</em></td>
+<td style="text-align: left;"><code>segmentation/images/</code>, <code>.jpg</code>, <code>1280 × 720</code> px</td>
+<td style="text-align: left;"><code>images/</code>, <code>.jpg</code>, <code>1280 × 720</code> px</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Danh sách Class chuẩn</strong></td>
+<td style="text-align: left;"><strong>20 class chia 3 nhóm:</strong>• <strong>BBox (10)</strong>: <code>pedestrian</code>, <code>rider</code>, <code>car</code>, <code>truck</code>, <code>bus</code>, <code>train</code>, <code>motorcycle</code>, <code>bicycle</code>, <code>traffic light</code>, <code>traffic sign</code>• <strong>Polygon (2)</strong>: <code>area/direct</code>, <code>area/alternative</code>• <strong>Polyline (8)</strong>: <code>lane/crosswalk</code>, <code>lane/double white</code>, <code>lane/double yellow</code>, <code>lane/double other</code>, <code>lane/road curb</code>, <code>lane/single white</code>, <code>lane/single yellow</code>, <code>lane/single other</code></td>
+<td style="text-align: left;"><strong>19 class cố định</strong> <em>(kèm Color Map HEX/RGB)</em>:<code>road</code>, <code>sidewalk</code>, <code>building</code>, <code>wall</code>, <code>fence</code>, <code>pole</code>, <code>traffic_light</code>, <code>traffic_sign</code>, <code>vegetation</code>, <code>terrain</code>, <code>sky</code>, <code>person</code>, <code>rider</code>, <code>car</code>, <code>truck</code>, <code>bus</code>, <code>train</code>, <code>motorcycle</code>, <code>bicycle</code></td>
+<td style="text-align: left;">• <code>det_20</code> <strong>(10 class BBox)</strong>: <code>person</code>, <code>rider</code>, <code>car</code>, <code>truck</code>, <code>bus</code>, <code>train</code>, <code>motor</code>, <code>bike</code>, <code>traffic light</code>, <code>traffic sign</code>• <code>drivable area</code> (<code>poly2d</code> + <code>areaType</code>)• <code>lane</code> (<code>poly2d</code> + <code>laneTypes</code>)• <code>10K ins_seg</code>: <strong>40 class</strong> (một tập con có <code>instance_id</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Loại Shape bắt buộc</strong></td>
+<td style="text-align: left;">BBox → <code>rectangle</code>Drivable area → <code>polygon</code> (kín)Lane marking → <code>polyline</code> (hở)</td>
+<td style="text-align: left;"><code>polygon</code> hoặc <code>mask</code> (Brush/RLE) — bài toán <strong>Semantic</strong> (không phân biệt instance ID, không có BBox đi kèm)</td>
+<td style="text-align: left;"><code>box2d</code> (BBox), <code>poly2d</code> (<code>vertices</code>, <code>types</code>: <code>'L'</code>/<code>'C'</code>, <code>closed</code>), <code>ins_seg</code> RGBA PNG bitmask</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Thuộc tính bắt buộc</strong></td>
+<td style="text-align: left;"><code>occluded</code> (<code>bool</code>), <code>truncated</code> (<code>bool</code>) cho BBox</td>
+<td style="text-align: left;">Không bắt buộc attribute riêng; kiểm tra đúng 19 class &amp; color map</td>
+<td style="text-align: left;">Frame: <code>weather</code>, <code>scene</code>, <code>timeofday</code>Label: <code>occluded</code>, <code>truncated</code>, <code>trafficLightColor</code> (với <code>traffic light</code>), <code>areaType</code>, <code>laneDirection</code>/<code>laneStyle</code>/<code>laneTypes</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Bẫy đồng bộ tên Class</strong></td>
+<td style="text-align: left;">Dùng <strong><code>pedestrian</code></strong>, <strong><code>motorcycle</code></strong>, <strong><code>bicycle</code></strong>, <strong><code>traffic light</code></strong> (dấu cách)</td>
+<td style="text-align: left;">Dùng <strong><code>person</code></strong>, <strong><code>motorcycle</code></strong>, <strong><code>bicycle</code></strong>, <strong><code>traffic_light</code></strong> (gạch dưới <code>_</code>)</td>
+<td style="text-align: left;">Dùng <strong><code>person</code></strong>, <strong><code>motor</code></strong>, <strong><code>bike</code></strong>, <strong><code>traffic light</code></strong> (dấu cách)</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>IMPORTANT:</strong> &gt; <strong>Quy tắc bắt buộc về ánh xạ tên Class (<code>class_alias_map</code>)</strong>:</p>
+<ol>
+<li>Khi kiểm tra <strong>Taxonomy (<code>INVALID_CLASS_NAME</code>)</strong>, QC Engine <strong>PHẢI</strong> đối chiếu nguyên văn với danh sách class chuẩn của Profile đang chọn (không tự đổi tên vì Guideline cấm đổi tên class).</li>
+<li>Chỉ khi thực hiện <strong>đối chiếu chéo Mask ↔ BBox</strong> giữa dữ liệu Task 1 và Task 2 (hoặc giữa BDD100K và CVAT), Normalizer mới sử dụng bảng ánh xạ chuẩn hóa: <code>pedestrian ↔ person</code>, <code>motor ↔ motorcycle</code>, <code>bike ↔ bicycle</code>, <code>traffic light ↔ traffic_light</code>, <code>traffic sign ↔ traffic_sign</code>.</li>
+</ol>
+</blockquote>
+<h3 id="22-bang-mau-chuan-19-class-cho-semantic-segmentation-profile-b">2.2 Bảng màu chuẩn 19 Class cho Semantic Segmentation (<code>Profile B</code>)</h3>
+<p>Dùng để kiểm tra cấu hình label/mask CVAT và hiển thị nhất quán trên Streamlit:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Class</th>
+<th style="text-align: center;">HEX</th>
+<th style="text-align: center;">RGB</th>
+<th style="text-align: left;">Class</th>
+<th style="text-align: center;">HEX</th>
+<th style="text-align: center;">RGB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>road</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#804080"></span><code>#804080</code></td>
+<td style="text-align: center;"><code>128, 64, 128</code></td>
+<td style="text-align: left;"><code>sky</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#4682B4"></span><code>#4682B4</code></td>
+<td style="text-align: center;"><code>70, 130, 180</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>sidewalk</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#F423E8"></span><code>#F423E8</code></td>
+<td style="text-align: center;"><code>244, 35, 232</code></td>
+<td style="text-align: left;"><code>person</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#DC143C"></span><code>#DC143C</code></td>
+<td style="text-align: center;"><code>220, 20, 60</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>building</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#464646"></span><code>#464646</code></td>
+<td style="text-align: center;"><code>70, 70, 70</code></td>
+<td style="text-align: left;"><code>rider</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#FF0000"></span><code>#FF0000</code></td>
+<td style="text-align: center;"><code>255, 0, 0</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>wall</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#66669C"></span><code>#66669C</code></td>
+<td style="text-align: center;"><code>102, 102, 156</code></td>
+<td style="text-align: left;"><code>car</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#00008E"></span><code>#00008E</code></td>
+<td style="text-align: center;"><code>0, 0, 142</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>fence</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#BE9999"></span><code>#BE9999</code></td>
+<td style="text-align: center;"><code>190, 153, 153</code></td>
+<td style="text-align: left;"><code>truck</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#000046"></span><code>#000046</code></td>
+<td style="text-align: center;"><code>0, 0, 70</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pole</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#999999"></span><code>#999999</code></td>
+<td style="text-align: center;"><code>153, 153, 153</code></td>
+<td style="text-align: left;"><code>bus</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#003C64"></span><code>#003C64</code></td>
+<td style="text-align: center;"><code>0, 60, 100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>traffic_light</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#FAAA1E"></span><code>#FAAA1E</code></td>
+<td style="text-align: center;"><code>250, 170, 30</code></td>
+<td style="text-align: left;"><code>train</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#005064"></span><code>#005064</code></td>
+<td style="text-align: center;"><code>0, 80, 100</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>traffic_sign</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#DCDC00"></span><code>#DCDC00</code></td>
+<td style="text-align: center;"><code>220, 220, 0</code></td>
+<td style="text-align: left;"><code>motorcycle</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#0000E6"></span><code>#0000E6</code></td>
+<td style="text-align: center;"><code>0, 0, 230</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>vegetation</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#6B8E23"></span><code>#6B8E23</code></td>
+<td style="text-align: center;"><code>107, 142, 35</code></td>
+<td style="text-align: left;"><code>bicycle</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#770B20"></span><code>#770B20</code></td>
+<td style="text-align: center;"><code>119, 11, 32</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>terrain</code></td>
+<td style="text-align: center;"><span class="sw" style="background:#98FB98"></span><code>#98FB98</code></td>
+<td style="text-align: center;"><code>152, 251, 152</code></td>
+<td style="text-align: left;"></td>
+<td style="text-align: center;"></td>
+<td style="text-align: center;"></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23-inh-dang-ky-thuat-can-parser-ho-tro">2.3 Định dạng kỹ thuật cần Parser hỗ trợ</h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Định dạng</th>
+<th style="text-align: left;">Cách lưu Frame ID &amp; Kích thước</th>
+<th style="text-align: left;">Cách lưu BBox / Polygon / Polyline / Mask</th>
+<th style="text-align: left;">Lưu ý kỹ thuật sống còn (Từ nghiên cứu)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>CVAT for Images 1.1 (<code>.xml</code>)</strong></td>
+<td style="text-align: left;"><code>&lt;image id="..." name="..." width="..." height="..."&gt;</code></td>
+<td style="text-align: left;"><code>&lt;box xtl ytl xbr ybr&gt;</code>, <code>&lt;polygon points="x0,y0;..."&gt;</code>, <code>&lt;polyline points="..."&gt;</code>, <code>&lt;mask rle="..." left top width height&gt;</code>, <code>&lt;attribute name="..."&gt;</code></td>
+<td style="text-align: left;">1. Các shape ở chế độ ảnh <strong>không có thuộc tính <code>id</code> sẵn</strong> → Parser phải tạo <code>annotation_id</code> tất định dạng <code>f"{frame_id}::shape_{idx}"</code>.2. <code>&lt;mask&gt;</code> RLE nằm trong <strong>hệ tọa độ crop cục bộ <code>(left, top, width, height)</code></strong> → PHẢI cộng dịch <code>(+left, +top)</code> về hệ tọa độ ảnh gốc trước khi chạy QC!</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>COCO 1.0 (<code>.json</code>)</strong> <em>(xuất từ CVAT)</em></td>
+<td style="text-align: left;"><code>images[]</code>: <code>id</code>, <code>file_name</code>, <code>width</code>, <code>height</code></td>
+<td style="text-align: left;"><code>bbox: [x, y, w, h]</code>; <code>segmentation</code>: polygon <code>[[x0,y0,...]]</code> (<code>iscrowd=0</code>) hoặc RLE <code>{counts, size}</code> (<code>iscrowd=1</code>); <code>attributes: {}</code></td>
+<td style="text-align: left;">Chuyển <code>[x, y, w, h]</code> → <code>[x, y, x+w, y+h]</code>; kiểm tra <code>w &lt;= 0</code> hoặc <code>h &lt;= 0</code> trước khi chuyển.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BDD100K (<code>.json</code> + <code>.png</code>)</strong></td>
+<td style="text-align: left;"><code>name</code> (filename), mặc định <code>1280 × 720</code></td>
+<td style="text-align: left;"><code>box2d: {x1,y1,x2,y2}</code>; <code>poly2d: [{vertices, types, closed}]</code>; <code>ins_seg</code> bitmask 4 kênh RGBA (<code>R</code>: category, <code>G</code>: attr, <code>B+A</code>: instance_id)</td>
+<td style="text-align: left;">1. Tập <strong>100K <code>det_20</code></strong> không chứa instance mask; mask chỉ có ở tập <strong>10K <code>ins_seg</code></strong>.2. <code>poly2d.types</code> chứa ký tự <code>'C'</code> (đường cong Bezier bậc 3) → PHẢI rời rạc hóa (tessellate) đường cong Bezier trước khi đưa vào Shapely.3. Kiểm tra thực nghiệm thứ tự byte <code>B</code> &amp; <code>A</code> trên file bitmask mẫu ngay Tuần 1.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="24-tich-hop-voi-quy-trinh-van-hanh-cvat-cohort-5a-huong-dan-annotate-cvat-v2pdf">2.4 Tích hợp với Quy trình vận hành CVAT Cohort 5A (<code>huong-dan-annotate-cvat-v2.pdf</code>)</h3>
+<ul>
+<li><strong>Cấu trúc vận hành thực tế</strong>: Organization = <code>cohort-5a</code>; đội 5 thành viên (xoay vòng <strong>Lead</strong>, tất cả đều làm <strong>Annotator</strong>, <strong>Reviewer</strong> phải là người khác Lead và khác Annotator của job đó).</li>
+<li><strong>Vòng đời Job</strong>: <code>annotation (in progress → completed)</code> → <code>validation</code> (Reviewer kiểm tra chéo, dùng <strong>Open an issue</strong> ngay trên frame/object nếu sai → Lead trả về <code>annotation / rejected</code> để sửa) → <code>acceptance (completed)</code> → BTC chốt &amp; export.</li>
+<li><strong>Tuân thủ Quy tắc bắt buộc #6</strong>: <strong>Không bao giờ</strong> upload file annotation có sẵn vào job trên CVAT. Công cụ AutoQC đóng vai trò <strong>công cụ kiểm tra ngoại tuyến (Export → AutoQC → Đối chiếu &amp; Tạo CVAT Issue thủ công)</strong> giúp:</li>
+<li><strong>Annotator</strong> tự kiểm trước khi bấm <em>Finish the job</em> (thay thế phần kiểm tra thủ công lặp lại ở checklist "check 02 lần").</li>
+<li><strong>Reviewer</strong> nhận danh sách lỗi kèm <code>Frame ID</code>, <code>Annotation ID</code>, tọa độ và phân loại sẵn vào <strong>5 nhóm Issue chuẩn của Cohort 5A</strong>: <code>UNCERTAIN_CLASS</code>, <code>UNCERTAIN_BOUNDARY</code>, <code>UNCERTAIN_SCOPE</code>, <code>ATTRIBUTE_CHECK</code>, <code>LOW_VISIBILITY</code>.</li>
+</ul>
+<hr />
+
+<div class="diagram">
+  <svg viewBox="0 0 960 220" role="img" aria-label="Vong doi job tren CVAT Cohort 5A">
+    <defs><marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z"/></marker></defs>
+    <rect class="node" x="20" y="35" width="170" height="52" rx="8"/>
+    <text class="tb" x="105" y="57">annotation</text><text class="lbl" x="105" y="75" text-anchor="middle">in progress → completed</text>
+    <path class="edge" d="M190 61 L295 61" marker-end="url(#arr1)"/>
+    <text class="lbl" x="242" y="52" text-anchor="middle">AutoQC: RELEASE</text>
+    <rect class="node" x="298" y="35" width="190" height="52" rx="8"/>
+    <text class="tb" x="393" y="57">validation</text><text class="lbl" x="393" y="75" text-anchor="middle">Reviewer chéo kiểm tra</text>
+    <path class="edge" d="M488 61 L595 61" marker-end="url(#arr1)"/>
+    <text class="lbl" x="541" y="52" text-anchor="middle">Đạt</text>
+    <rect class="node-pass" x="598" y="35" width="165" height="52" rx="8"/>
+    <text class="tb" x="680" y="57">acceptance</text><text class="lbl" x="680" y="75" text-anchor="middle">completed (BTC chốt)</text>
+    <path class="edge" d="M393 35 L393 12 L105 12 L105 33" marker-end="url(#arr1)"/>
+    <text class="lbl" x="250" y="25" text-anchor="middle" style="fill:var(--error)">rejected: Reviewer mở Issue, Lead trả về (vòng tốn kém)</text>
+    <path class="edge dash" d="M105 87 L105 152 L285 152" marker-end="url(#arr1)"/>
+    <text class="lbl" x="195" y="142" text-anchor="middle">Export XML → AutoQC</text>
+    <rect class="node-err" x="288" y="128" width="210" height="50" rx="8"/>
+    <text class="tb" x="393" y="150">REWORK / HOLD</text><text class="lbl" x="393" y="168" text-anchor="middle">Chặn trước khi Finish the job</text>
+    <path class="edge dash" d="M498 153 L605 153" marker-end="url(#arr1)"/>
+    <rect class="node-qc" x="608" y="128" width="210" height="50" rx="8"/>
+    <text class="tb" x="713" y="150">Sửa tay trên CVAT</text><text class="lbl" x="713" y="168" text-anchor="middle">Export lại → Quét lại (vòng rẻ)</text>
+  </svg>
+</div>
+
+<h2 id="3-kien-truc-he-thong-luong-du-lieu">3. Kiến trúc hệ thống &amp; Luồng dữ liệu</h2>
+
+<div class="diagram">
+  <div class="pipe">
+    <div class="box"><span class="stereo">«artifact»</span><b>Ảnh &amp; Nhãn gốc</b><small>Read-Only (SHA-256)<br>1280×720 .jpg + XML/JSON</small></div>
+    <div class="arrow"></div>
+    <div class="stack">
+      <div class="box"><span class="stereo">«parser»</span><b>CVAT XML 1.1</b><small>Sinh ID + offset mask</small></div>
+      <div class="box"><span class="stereo">«parser»</span><b>BDD100K</b><small>Bezier 'C' + bitmask</small></div>
+      <div class="box"><span class="stereo">«parser»</span><b>COCO 1.0</b><small>xywh → xyxy</small></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="box"><span class="stereo">«component»</span><b>Canonical Normalizer</b><small>WxH, alias_map, ghép cặp ID, bool attrs</small></div>
+    <div class="arrow"></div>
+    <div class="engine">
+      <span class="stereo">«subsystem» QC Engine (configs/qc_config.yaml)</span>
+      <div class="tier"><div class="box"><b>FR-00 · Taxonomy &amp; Shape</b><small>Class chuẩn, loại shape, color map</small></div><span class="badge b-error">ERROR</span></div>
+      <div class="tier"><div class="box"><b>FR-01..04 · BBox &amp; Thuộc tính</b><small>Ngoài ảnh, quá nhỏ, trùng IoU+tâm, truncated</small></div><span class="badge b-error">ERROR/WARN</span></div>
+      <div class="tier"><div class="box"><b>FR-05..07 · Poly, Lane &amp; Mask</b><small>Tự cắt Shapely, Mask lệch Box, SemSeg</small></div><span class="badge b-error">ERROR/WARN</span></div>
+    </div>
+    <div class="arrow"></div>
+    <div class="box"><span class="stereo">«component»</span><b>Tổng hợp &amp; Gate</b><small>RELEASE / HOLD / REWORK<br>Exit 0 / 10 / 20</small></div>
+    <div class="arrow"></div>
+    <div class="stack">
+      <div class="box"><b>errors.csv / .json</b><small>Kèm frame_id &amp; ann_id</small></div>
+      <div class="box"><b>Streamlit Web UI</b><small>KPI, Bộ lọc, Overlay ảnh</small></div>
+    </div>
+  </div>
+</div>
+
+<h3 id="lietluong-xu-ly-6-buoc-chuan-hoa">liệtLuồng xử lý 6 bước chuẩn hóa</h3>
+<ol>
+<li><strong>Input (Bất biến)</strong>: Chỉ đọc, hỗ trợ đường dẫn Windows/Linux và đuôi ảnh không phân biệt hoa/thường (<code>.jpg</code>/<code>.JPG</code>).</li>
+<li><strong>Parser</strong>: Tự động nhận diện hoặc nhận tham số <code>--format {cvat_xml, coco, bdd100k}</code> và <code>--profile {cvat_bbox_polygon_polyline, cvat_semantic_seg, bdd100k}</code>. Đọc kích thước ảnh thực tế từ header file ảnh để đối chiếu với metadata.</li>
+<li><strong>Normalize</strong>: Đưa toàn bộ BBox về <code>[x_min, y_min, x_max, y_max]</code>; giữ nguyên <code>raw_class_name</code> để kiểm tra Taxonomy và tạo <code>canonical_class_name</code> (qua alias map) khi đối chiếu chéo; chuẩn hóa tên thuộc tính về chữ thường &amp; kiểu <code>bool</code>; rời rạc hóa đường cong Bezier <code>'C'</code>; cộng dịch <code>(+left, +top)</code> cho CVAT <code>&lt;mask&gt;</code>; ghép cặp <code>(bbox, polygon/mask)</code> cùng <code>annotation_id</code>/<code>group_id</code>.</li>
+<li><strong>QC Engine</strong>: Chạy độc lập từng nhóm quy tắc — một annotation lỗi cú pháp hoặc <code>NaN</code> không bao giờ làm crash cả lô; kết quả được sắp xếp tất định theo <code>(frame_id, annotation_id, error_type)</code>.</li>
+<li><strong>Error Report &amp; Gate</strong>: Xuất <code>errors.csv</code> (bảng phẳng qua Pandas) và <code>errors.json</code> (kèm block <code>summary</code>, <code>config_sha256</code> và quyết định cổng <code>RELEASE</code> / <code>HOLD</code> / <code>REWORK</code>).</li>
+<li><strong>Web UI / Export (Streamlit)</strong>: Gọi trực tiếp QC Engine, hiển thị số liệu tổng quan, biểu đồ lỗi, bảng lọc tương tác, ảnh overlay OpenCV phóng to vùng lỗi và nút tải CSV/JSON.</li>
+</ol>
+<hr />
+<h2 id="4-mo-hinh-du-lieu-chuan-hoa-hop-ong-cau-hinh">4. Mô hình dữ liệu chuẩn hóa &amp; Hợp đồng cấu hình</h2>
+<h3 id="41-cau-truc-du-lieu-noi-bo-srcqc_enginemodelspy">4.1 Cấu trúc dữ liệu nội bộ (<code>src/qc_engine/models.py</code>)</h3>
+<pre><code class="language-python">from dataclasses import dataclass, field
+from typing import Any, Literal, Optional
+import numpy as np
+
+Severity = Literal[&quot;ERROR&quot;, &quot;WARNING&quot;]
+ShapeType = Literal[&quot;bbox&quot;, &quot;polygon&quot;, &quot;polyline&quot;, &quot;mask&quot;]
+
+@dataclass(frozen=True)
+class BBox:
+    x_min: float
+    y_min: float
+    x_max: float
+    y_max: float
+
+    @property
+    def width(self) -&gt; float:
+        return self.x_max - self.x_min
+
+    @property
+    def height(self) -&gt; float:
+        return self.y_max - self.y_min
+
+    @property
+    def area(self) -&gt; float:
+        return max(0.0, self.width) * max(0.0, self.height)
+
+@dataclass
+class PolygonGeometry:
+    exterior: list[tuple[float, float]]           # Các đỉnh [(x, y), ...] sau khi rời rạc hóa Bezier
+    holes: list[list[tuple[float, float]]] = field(default_factory=list)
+    closed: bool = True                           # True = Polygon (Drivable/Seg), False = Polyline (Lane)
+    has_bezier: bool = False
+
+@dataclass
+class MaskGeometry:
+    mask: Optional[np.ndarray] = None             # Mảng nhị phân 2D (bool/uint8)
+    origin_xy: tuple[int, int] = (0, 0)           # Dịch chuyển (left, top) cho CVAT cropped RLE
+    full_size_wh: tuple[int, int] = (0, 0)        # Kích thước (W, H) ảnh gốc
+
+@dataclass
+class AnnotationRecord:
+    frame_id: str
+    annotation_id: str                            # ID gốc hoặc ID sinh tất định
+    class_name: str                               # Tên class gốc đúng như file annotation
+    shape_type: ShapeType                         # &quot;bbox&quot; | &quot;polygon&quot; | &quot;polyline&quot; | &quot;mask&quot;
+    bbox: Optional[BBox] = None
+    polygons: list[PolygonGeometry] = field(default_factory=list)
+    mask: Optional[MaskGeometry] = None
+    attributes: dict[str, Any] = field(default_factory=dict)
+    track_id: Optional[str] = None
+    group_id: Optional[str] = None
+    z_order: Optional[int] = None
+    color_hex: Optional[str] = None               # Dùng kiểm tra Color Map (Semantic Seg)
+    source_format: str = &quot;cvat_xml&quot;
+
+@dataclass
+class FrameRecord:
+    frame_id: str
+    image_path: Optional[str]
+    width: int
+    height: int
+    frame_attributes: dict[str, Any] = field(default_factory=dict)
+    annotations: list[AnnotationRecord] = field(default_factory=list)
+
+@dataclass
+class ErrorRecord:
+    frame_id: str
+    annotation_id: str                            # ID đối tượng lỗi (hoặc &quot;FRAME&quot; nếu lỗi cấp khung hình)
+    class_name: str
+    error_type: str                               # Mã lỗi chuẩn (xem Mục 5)
+    severity: Severity                            # &quot;ERROR&quot; | &quot;WARNING&quot;
+    message: str                                  # Mô tả chi tiết kèm giá trị đo được
+    location: dict[str, Any]                      # {&quot;bbox&quot;: [...], &quot;mask_bbox&quot;: [...], &quot;point&quot;: [x,y]}
+    related_annotation_id: Optional[str] = None   # ID đối tượng thứ 2 (lỗi trùng lặp / chồng lấn)
+    cvat_issue_type: Optional[str] = None         # Ánh xạ nhóm Issue Cohort 5A (VD: ATTRIBUTE_CHECK)
+    metrics: dict[str, Any] = field(default_factory=dict)
+</code></pre>
+<h3 id="42-cau-hinh-nguong-profile-configsqc_configyaml">4.2 Cấu hình ngưỡng &amp; Profile (<code>configs/qc_config.yaml</code>)</h3>
+<p><strong>Cấm tuyệt đối</strong> ghi cứng (hardcode) ngưỡng số hoặc danh sách class trong mã nguồn rule:</p>
+<pre><code class="language-yaml">dataset:
+  profile: &quot;cvat_bbox_polygon_polyline&quot;  # cvat_bbox_polygon_polyline | cvat_semantic_seg | bdd100k
+  format: &quot;cvat_xml&quot;                     # cvat_xml | coco | bdd100k
+  expected_image_size: [1280, 720]
+  allowed_image_extensions: [&quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.png&quot;]
+  verify_image_dimensions: true
+
+gate:
+  warn_ratio_hold: 0.10                  # &gt;= 10% frame có WARNING chưa duyệt -&gt; HOLD (mã thoát 10)
+
+class_alias_map:
+  pedestrian: &quot;person&quot;
+  motor: &quot;motorcycle&quot;
+  bike: &quot;bicycle&quot;
+  &quot;traffic light&quot;: &quot;traffic_light&quot;
+  &quot;traffic sign&quot;: &quot;traffic_sign&quot;
+
+profiles:
+  cvat_bbox_polygon_polyline:
+    allowed_shapes_by_class:
+      pedestrian: [&quot;bbox&quot;]
+      rider: [&quot;bbox&quot;]
+      car: [&quot;bbox&quot;]
+      truck: [&quot;bbox&quot;]
+      bus: [&quot;bbox&quot;]
+      train: [&quot;bbox&quot;]
+      motorcycle: [&quot;bbox&quot;]
+      bicycle: [&quot;bbox&quot;]
+      &quot;traffic light&quot;: [&quot;bbox&quot;]
+      &quot;traffic sign&quot;: [&quot;bbox&quot;]
+      &quot;area/direct&quot;: [&quot;polygon&quot;]
+      &quot;area/alternative&quot;: [&quot;polygon&quot;]
+      &quot;lane/crosswalk&quot;: [&quot;polyline&quot;]
+      &quot;lane/double white&quot;: [&quot;polyline&quot;]
+      &quot;lane/double yellow&quot;: [&quot;polyline&quot;]
+      &quot;lane/double other&quot;: [&quot;polyline&quot;]
+      &quot;lane/road curb&quot;: [&quot;polyline&quot;]
+      &quot;lane/single white&quot;: [&quot;polyline&quot;]
+      &quot;lane/single yellow&quot;: [&quot;polyline&quot;]
+      &quot;lane/single other&quot;: [&quot;polyline&quot;]
+    required_attributes:
+      frame_required: {}
+      by_shape:
+        bbox:
+          occluded: &quot;bool&quot;
+          truncated: &quot;bool&quot;
+      by_class: {}
+
+  cvat_semantic_seg:
+    allowed_shapes_by_class:
+      road: [&quot;polygon&quot;, &quot;mask&quot;]
+      sidewalk: [&quot;polygon&quot;, &quot;mask&quot;]
+      building: [&quot;polygon&quot;, &quot;mask&quot;]
+      wall: [&quot;polygon&quot;, &quot;mask&quot;]
+      fence: [&quot;polygon&quot;, &quot;mask&quot;]
+      pole: [&quot;polygon&quot;, &quot;mask&quot;]
+      traffic_light: [&quot;polygon&quot;, &quot;mask&quot;]
+      traffic_sign: [&quot;polygon&quot;, &quot;mask&quot;]
+      vegetation: [&quot;polygon&quot;, &quot;mask&quot;]
+      terrain: [&quot;polygon&quot;, &quot;mask&quot;]
+      sky: [&quot;polygon&quot;, &quot;mask&quot;]
+      person: [&quot;polygon&quot;, &quot;mask&quot;]
+      rider: [&quot;polygon&quot;, &quot;mask&quot;]
+      car: [&quot;polygon&quot;, &quot;mask&quot;]
+      truck: [&quot;polygon&quot;, &quot;mask&quot;]
+      bus: [&quot;polygon&quot;, &quot;mask&quot;]
+      train: [&quot;polygon&quot;, &quot;mask&quot;]
+      motorcycle: [&quot;polygon&quot;, &quot;mask&quot;]
+      bicycle: [&quot;polygon&quot;, &quot;mask&quot;]
+    color_map_hex:
+      road: &quot;#804080&quot;
+      sidewalk: &quot;#F423E8&quot;
+      building: &quot;#464646&quot;
+      wall: &quot;#66669C&quot;
+      fence: &quot;#BE9999&quot;
+      pole: &quot;#999999&quot;
+      traffic_light: &quot;#FAAA1E&quot;
+      traffic_sign: &quot;#DCDC00&quot;
+      vegetation: &quot;#6B8E23&quot;
+      terrain: &quot;#98FB98&quot;
+      sky: &quot;#4682B4&quot;
+      person: &quot;#DC143C&quot;
+      rider: &quot;#FF0000&quot;
+      car: &quot;#00008E&quot;
+      truck: &quot;#000046&quot;
+      bus: &quot;#003C64&quot;
+      train: &quot;#005064&quot;
+      motorcycle: &quot;#0000E6&quot;
+      bicycle: &quot;#770B20&quot;
+    required_attributes:
+      frame_required: {}
+      by_shape: {}
+      by_class: {}
+
+  bdd100k:
+    allowed_shapes_by_class:
+      person: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      rider: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      car: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      truck: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      bus: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      train: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      motor: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      bike: [&quot;bbox&quot;, &quot;polygon&quot;, &quot;mask&quot;]
+      &quot;traffic light&quot;: [&quot;bbox&quot;]
+      &quot;traffic sign&quot;: [&quot;bbox&quot;]
+      &quot;drivable area&quot;: [&quot;polygon&quot;]
+      lane: [&quot;polyline&quot;]
+    required_attributes:
+      frame_required:
+        weather: [&quot;rainy&quot;, &quot;snowy&quot;, &quot;clear&quot;, &quot;overcast&quot;, &quot;partly cloudy&quot;, &quot;foggy&quot;, &quot;undefined&quot;]
+        scene: [&quot;tunnel&quot;, &quot;residential&quot;, &quot;parking lot&quot;, &quot;city street&quot;, &quot;gas stations&quot;, &quot;highway&quot;, &quot;undefined&quot;]
+        timeofday: [&quot;daytime&quot;, &quot;night&quot;, &quot;dawn/dusk&quot;, &quot;undefined&quot;]
+      by_shape:
+        bbox:
+          occluded: &quot;bool&quot;
+          truncated: &quot;bool&quot;
+      by_class:
+        &quot;traffic light&quot;:
+          trafficLightColor: [&quot;red&quot;, &quot;green&quot;, &quot;yellow&quot;, &quot;none&quot;]
+        &quot;drivable area&quot;:
+          areaType: [&quot;direct&quot;, &quot;alternative&quot;]
+
+rules:
+  bbox_bounds:
+    enabled: true
+    tolerance_px: 1.0               # Vượt &lt;= 1 px -&gt; WARNING; &gt; 1 px -&gt; ERROR
+    boundary_touch_px: 2.0          # BBox cách biên &lt;= 2 px mà truncated=False -&gt; WARNING
+
+  bbox_tiny:
+    enabled: true
+    min_width_px: 8.0
+    min_height_px: 8.0
+    min_area_px2: 64.0
+    hard_noise_px: 2.0              # &lt;= 2 px -&gt; ERROR (nhiễu click chuột nhầm)
+    per_class_overrides:
+      &quot;traffic light&quot;: { min_width_px: 4.0, min_height_px: 6.0, min_area_px2: 24.0 }
+      &quot;traffic sign&quot;:  { min_width_px: 5.0, min_height_px: 5.0, min_area_px2: 25.0 }
+
+  bbox_duplicate:
+    enabled: true
+    iou_error_threshold: 0.90
+    iou_warning_threshold: 0.75
+    max_center_dist_ratio: 0.10     # Độ lệch tâm / đường chéo lớn nhất &lt;= 0.10
+    min_area_ratio: 0.80            # min(area) / max(area) &gt;= 0.80
+    ignore_if_distinct_track_id: true
+    downgrade_if_occluded: true     # Nếu có occluded=True, hạ xuống WARNING thay vì ERROR
+
+  polygon_validity:
+    enabled: true
+    bezier_samples_per_segment: 8
+    bounds_tolerance_px: 1.0
+    min_polygon_area_px2: 16.0      # Chỉ kiểm tra SAU bước make_valid!
+    flag_repeated_consecutive_vertices: true
+    compute_repair_preview: true    # shapely.make_valid(method=&quot;structure&quot;, keep_collapsed=False)
+
+  polyline_validity:
+    enabled: true
+    min_length_px: 5.0
+    max_segment_jump_ratio: 0.60    # Cảnh báo đoạn thẳng bất thường quá dài so với chiều rộng ảnh
+
+  semantic_seg_rules:
+    enabled: true
+    overlap_area_error_px2: 25.0    # Hai class khác nhau chồng lấn &gt; 25 px² -&gt; ERROR
+    unlabeled_ratio_warning: 0.05   # &gt; 5% ảnh chưa gán nhãn -&gt; WARNING
+    check_color_map: true
+
+  mask_bbox_alignment:
+    enabled: true
+    iou_error_threshold: 0.70
+    iou_warning_threshold: 0.85
+    max_edge_delta_px_error: 12.0   # Lệch cạnh &gt; 12 px -&gt; ERROR (bù nhược điểm IoU ở vật lớn)
+    max_edge_delta_px_warn: 5.0
+    small_object_area_px2: 1024.0   # Vật nhỏ &lt;= 32x32 px: chỉ báo khi đồng thời lệch &gt; 3 px
+    small_object_min_delta_px: 3.0
+</code></pre>
+<hr />
+<h2 id="5-ac-ta-chi-tiet-yeu-cau-chuc-nang-quy-tac-qc-fr-01-en-fr-11">5. Đặc tả chi tiết Yêu cầu Chức năng &amp; Quy tắc QC (FR-01 đến FR-11)</h2>
+<h3 id="fr-00-kiem-tra-quy-chuan-anh-taxonomy-loai-shape-tu-2-guideline-cvat-v1">FR-00: Kiểm tra Quy chuẩn Ảnh, Taxonomy &amp; Loại Shape (Từ 2 Guideline CVAT V1)</h3>
+<ul>
+<li><strong>Mã lỗi</strong>:</li>
+<li><code>IMAGE_SPEC_MISMATCH</code> (<code>WARNING</code> / <code>ERROR</code>): Ảnh hỏng không mở được (<code>ERROR</code>), sai kích thước so với <code>1280 × 720</code> hoặc lệch kích thước khai báo trong XML/JSON (<code>ERROR</code>), hoặc sai định dạng ảnh (<code>WARNING</code>).</li>
+<li><code>INVALID_CLASS_NAME</code> (<code>ERROR</code>, <code>cvat_issue_type="UNCERTAIN_SCOPE"</code>): Tên class không thuộc danh sách chuẩn của Profile đang chạy (VD: tự tạo class, sai chính tả, ghi <code>person</code> trong bài <code>cvat_bbox_polygon_polyline</code> vốn quy định <code>pedestrian</code>).</li>
+<li><code>INVALID_SHAPE_FOR_CLASS</code> (<code>ERROR</code>): Gán sai loại shape theo Taxonomy (VD: <code>car</code> vẽ bằng <code>polygon</code>, <code>area/direct</code> vẽ bằng <code>bbox</code>, <code>lane/single white</code> vẽ bằng <code>polygon</code> khép kín).</li>
+<li><code>COLOR_MAP_MISMATCH</code> (<code>WARNING</code>): Trong Profile Semantic Seg, màu label CVAT không khớp bảng màu 19 class chuẩn.</li>
+</ul>
+<h3 id="fr-01-bbox-ngoai-anh-toa-okich-thuoc-khong-hop-le-cot-loi-n2-04a">FR-01: BBox ngoài ảnh &amp; Tọa độ/Kích thước không hợp lệ <em>(Cốt lõi N2-04A)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>:</li>
+<li><code>BBOX_INVALID_COORDS</code> (<code>ERROR</code>): Tọa độ chứa <code>NaN</code>/<code>Inf</code>, không phải số, hoặc <code>x_min &gt;= x_max</code> / <code>y_min &gt;= y_max</code> (box bị đảo ngược hoặc chiều rộng/cao <code>&lt;= 0</code>).</li>
+<li><code>BBOX_OUT_OF_BOUNDS</code> (<code>ERROR</code> hoặc <code>WARNING</code>): Box vượt ngoài khung <code>[0, W] × [0, H]</code>.</li>
+<li><strong>Thuật toán</strong>:
+  1. Kiểm tra hữu hạn (<code>math.isfinite</code>) và <code>x_min &lt; x_max</code>, <code>y_min &lt; y_max</code>.
+  2. Tính độ tràn biên:
+     <div class="math-block">$$
+     \text{overshoot} = \max(0, -x_{\min}, -y_{\min}, x_{\max} - W, y_{\max} - H)
+     $$</div>
+  3. Nếu <code>overshoot &gt; tolerance_px</code> → <code>ERROR</code>; nếu <code>0 &lt; overshoot &lt;= tolerance_px</code> → <code>WARNING</code> (lệch dấu phẩy động dưới 1 pixel khi export từ CVAT).</li>
+</ul>
+<h3 id="fr-02-bbox-qua-nho-cot-loi-n2-04a">FR-02: BBox quá nhỏ <em>(Cốt lõi N2-04A)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>: <code>BBOX_TOO_SMALL</code> (<code>ERROR</code> nếu là nhiễu click chuột; <code>WARNING</code> nếu dưới ngưỡng cấu hình; <code>cvat_issue_type="LOW_VISIBILITY"</code>).</li>
+<li><strong>Thuật toán</strong>:
+  1. Bỏ qua nếu đã dính <code>BBOX_INVALID_COORDS</code>.
+  2. Lấy bộ ngưỡng <code>(min_w, min_h, min_area)</code> từ <code>per_class_overrides</code> (nếu có, VD: <code>traffic light</code>, <code>traffic sign</code>) hoặc ngưỡng chung.
+  3. Nếu <code>width &lt;= hard_noise_px</code> hoặc <code>height &lt;= hard_noise_px</code> (1–2 px) → <code>ERROR</code>.
+  4. Ngược lại nếu <code>width &lt; min_w</code> hoặc <code>height &lt; min_h</code> hoặc <code>area &lt; min_area</code> → <code>WARNING</code>.</li>
+</ul>
+<h3 id="fr-03-bbox-trung-lap-bat-thuong-cung-class-chong-canh-bao-sai-trong-giao-thong-ong-cot-loi-n2-04a-bbox-guideline">FR-03: BBox trùng lặp bất thường cùng Class — Chống cảnh báo sai trong giao thông đông <em>(Cốt lõi N2-04A + BBox Guideline)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>: <code>BBOX_DUPLICATE_SAME_CLASS</code> (<code>ERROR</code> / <code>WARNING</code>), <code>DUPLICATE_TRACK_ID_IN_FRAME</code> (<code>ERROR</code>).</li>
+<li><strong>Nguyên tắc bắt buộc</strong>: BBox Guideline khẳng định <em>các BBox được phép chồng lấn khi đối tượng nằm gần hoặc che khuất nhau</em>, và kế hoạch N2-04A cấm kết luận trùng lặp chỉ dựa vào IoU cao.</li>
+<li><strong>Thuật toán</strong>:
+  1. Nhóm các BBox hợp lệ trong cùng frame theo <code>class_name</code>. Xét từng cặp <code>(A, B)</code>:
+  2. <strong>Kiểm tra <code>track_id</code></strong>: Nếu cả hai có <code>track_id</code> và <code>A.track_id == B.track_id</code> → <code>DUPLICATE_TRACK_ID_IN_FRAME</code> (<code>ERROR</code>). Nếu <code>track_id</code> khác nhau và bật <code>ignore_if_distinct_track_id</code> → bỏ qua.
+  3. Tính <strong>IoU</strong> và <strong>2 điều kiện hình học bổ sung</strong>:
+     <div class="math-block">$$
+     \text{IoU}(A, B) = \frac{\text{Area}(A \cap B)}{\text{Area}(A \cup B)}, \quad d_{\text{norm}} = \frac{\sqrt{(c_{x,A}-c_{x,B})^2 + (c_{y,A}-c_{y,B})^2}}{\max(\text{diag}_A, \text{diag}_B)}, \quad r_{\text{area}} = \frac{\min(\text{Area}_A, \text{Area}_B)}{\max(\text{Area}_A, \text{Area}_B)}
+     $$</div>
+  4. <strong>Quy tắc phân loại</strong>:<ul>
+<li>Nếu <code>IoU &gt;= iou_error_threshold</code> VÀ <code>d_norm &lt;= max_center_dist_ratio</code> VÀ <code>r_area &gt;= min_area_ratio</code>:</li>
+<li>Nếu <code>downgrade_if_occluded=True</code> và một trong hai box có <code>occluded == True</code> (hoặc khác <code>z_order</code>) → hạ xuống <code>WARNING</code> (<code>UNCERTAIN_BOUNDARY</code>); ngược lại → <code>ERROR</code>.</li>
+<li>Nếu <code>IoU &gt;= iou_warning_threshold</code> VÀ thỏa điều kiện nới lỏng (<code>1.5 × d_norm</code>, <code>0.85 × r_area</code>) → <code>WARNING</code> để Reviewer xem mắt.</li>
+<li>Ghi rõ <code>related_annotation_id = B.annotation_id</code> và lưu <code>{iou, center_dist_ratio, area_ratio}</code> vào <code>metrics</code>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="fr-04-thieu-hoac-sai-thuoc-tinh-bat-buoc-kiem-tra-cheo-truncated-cot-loi-n2-04a-bbox-guideline">FR-04: Thiếu hoặc sai Thuộc tính bắt buộc &amp; Kiểm tra chéo <code>truncated</code> <em>(Cốt lõi N2-04A + BBox Guideline)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>:</li>
+<li><code>MISSING_REQUIRED_ATTRIBUTE</code> (<code>ERROR</code>, <code>cvat_issue_type="ATTRIBUTE_CHECK"</code>)</li>
+<li><code>INVALID_ATTRIBUTE_VALUE</code> (<code>ERROR</code>, <code>cvat_issue_type="ATTRIBUTE_CHECK"</code>)</li>
+<li><code>TRUNCATED_BOUNDARY_MISMATCH</code> (<code>WARNING</code>, <code>cvat_issue_type="ATTRIBUTE_CHECK"</code>)</li>
+<li><strong>Thuật toán</strong>:
+  1. Kiểm tra thuộc tính bắt buộc theo đúng Profile (<code>frame_required</code>, <code>by_shape</code>, <code>by_class</code>). Phân biệt rõ khóa bị thiếu / giá trị <code>None</code> / rỗng <code>""</code> (<code>ERROR</code>) với giá trị hợp lệ theo schema như <code>"undefined"</code> / <code>"none"</code> (không báo lỗi mặc định).
+  2. <strong>Kiểm tra chéo <code>truncated</code> từ BBox Guideline</strong>: Với BBox hợp lệ có thuộc tính <code>truncated</code>, nếu bất kỳ cạnh nào áp sát biên ảnh (<code>x_min &lt;= boundary_touch_px</code> hoặc <code>y_min &lt;= boundary_touch_px</code> hoặc <code>x_max &gt;= W - boundary_touch_px</code> hoặc <code>y_max &gt;= H - boundary_touch_px</code>) mà <code>truncated == False</code> → phát cảnh báo <code>TRUNCATED_BOUNDARY_MISMATCH</code> (<code>WARNING</code>) để Reviewer xác minh xem vật có bị cắt bởi mép khung hình không.</li>
+</ul>
+<h3 id="fr-05-polygon-tu-giao-cat-khong-hop-le-vuot-bien-polyline-vach-ke-uong-cot-loi-n2-04a-guideline-v1">FR-05: Polygon tự giao cắt, không hợp lệ, vượt biên &amp; Polyline vạch kẻ đường <em>(Cốt lõi N2-04A + Guideline V1)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>:</li>
+<li><code>POLYGON_INVALID_COORDS</code> (<code>ERROR</code>): Chứa đỉnh <code>NaN</code>/<code>Inf</code>.</li>
+<li><code>POLYGON_TOO_FEW_VERTICES</code> (<code>ERROR</code>): <code>&lt; 3</code> đỉnh phân biệt đối với Polygon kín (<code>area/*</code> hoặc Semantic Seg).</li>
+<li><code>POLYGON_SELF_INTERSECTION</code> (<code>ERROR</code>, <code>cvat_issue_type="UNCERTAIN_BOUNDARY"</code>): Vi phạm chuẩn OGC Simple Features (<code>not geom.is_valid</code>, VD: hình nơ bowtie, tự cắt cạnh, lỗ nằm ngoài vỏ).</li>
+<li><code>POLYGON_ZERO_AREA</code> (<code>ERROR</code>): Diện tích <strong>sau khi sửa thử</strong> <code>&lt;= 0</code> hoặc <code>&lt; min_polygon_area_px2</code>.</li>
+<li><code>GEOMETRY_OUT_OF_BOUNDS</code> (<code>ERROR</code> / <code>WARNING</code>): Đỉnh polygon hoặc polyline vượt ngoài <code>[0, W] × [0, H]</code> quá <code>bounds_tolerance_px</code>.</li>
+<li><code>POLYGON_REPEATED_VERTICES</code> (<code>WARNING</code>): Có các đỉnh liên tiếp trùng hệt nhau.</li>
+<li><code>POLYLINE_INVALID</code> (<code>ERROR</code> / <code>WARNING</code>): Dành cho <code>lane/*</code> — polyline bị đóng kín (<code>closed=True</code>), <code>&lt; 2</code> đỉnh phân biệt, tổng độ dài <code>&lt; min_length_px</code>, hoặc có đoạn nối thẳng quá dài bất thường (dấu hiệu nối tắt qua vùng mất vạch).</li>
+<li><strong>Kỹ thuật Shapely 2.x bắt buộc tuân thủ (tránh bẫy hình học)</strong>:
+  1. <strong>Lọc <code>NaN</code>/<code>Inf</code> và <code>&lt; 3</code> đỉnh TRƯỚC khi gọi Shapely</strong> (<code>make_valid</code> sẽ văng <code>GEOSException</code> nếu gặp <code>NaN</code>/<code>Inf</code>).
+  2. <strong>Xử lý đường cong Bezier BDD100K</strong>: Nếu <code>poly2d.types</code> có <code>'C'</code>, phải rời rạc hóa đường cong Bezier thành các đoạn thẳng trước khi tạo <code>shapely.Polygon</code>.
+  3. <strong>Trích xuất tọa độ điểm tự cắt</strong>: Gọi <code>shapely.validation.explain_validity(geom)</code> (VD: <code>"Self-intersection[412.5 288.0]"</code>), tách tọa độ <code>(x, y)</code> lưu vào <code>location["point"]</code> để Streamlit vẽ dấu chữ thập đỏ chính xác tại điểm tự cắt!
+  4. <strong>Tránh bẫy hình nơ (Bowtie) &amp; cấm dùng <code>buffer(0)</code></strong>: Hình nơ đối xứng có 2 cánh ngược chiều nên <code>geom.area == 0</code> trên hình lỗi — <strong>KHÔNG ĐƯỢC</strong> kiểm tra <code>area == 0</code> trước khi sửa thử; <strong>KHÔNG DÙNG</strong> <code>geom.buffer(0)</code> (vì nó âm thầm xóa mất 1 cánh hình nơ hoặc xóa lỗ). Dùng <code>shapely.make_valid(geom, method="structure", keep_collapsed=False)</code> (Shapely ≥ 2.1) chỉ để đo diện tích thật &amp; xem trước sửa lỗi, tuyệt đối không ghi đè dữ liệu gốc.</li>
+</ul>
+<h3 id="fr-06-mask-polygon-lech-ang-ke-so-voi-bbox-tuong-ung-cot-loi-n2-04a">FR-06: Mask / Polygon lệch đáng kể so với BBox tương ứng <em>(Cốt lõi N2-04A)</em></h3>
+<ul>
+<li><strong>Mã lỗi</strong>:</li>
+<li><code>MASK_EMPTY</code> (<code>ERROR</code>): Mask đi kèm BBox có 0 pixel foreground (hoặc polygon rỗng).</li>
+<li><code>MASK_BBOX_MISALIGNED</code> (<code>ERROR</code> / <code>WARNING</code>, <code>cvat_issue_type="UNCERTAIN_BOUNDARY"</code>): BBox bao quanh mask/polygon lệch đáng kể so với BBox annotation cùng <code>annotation_id</code>.</li>
+<li>
+<p><strong>Thuật toán</strong>:
+  1. <strong>Đồng bộ hệ tọa độ &amp; Hợp nhất đa mảnh</strong>: Đảm bảo Mask và BBox cùng hệ tọa độ ảnh gốc <code>(0..W, 0..H)</code> (đã cộng <code>(+left, +top)</code> nếu là CVAT <code>&lt;mask&gt;</code>). Nếu đối tượng bị vật cản chia cắt thành nhiều mảnh polygon/mask cùng <code>annotation_id</code>/<code>group_id</code>, phải lấy <strong>hợp nhất (<code>unary_union</code>) tất cả các mảnh</strong> để tính <code>bbox_mask</code> tổng của đối tượng!
+  2. <strong>Tính <code>bbox_mask</code></strong>:</p>
+<ul>
+<li>Từ binary mask <code>M</code>: <code>ys, xs = np.where(M &gt; 0)</code> → nếu rỗng báo <code>MASK_EMPTY</code>; ngược lại <code>bbox_mask = BBox(xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)</code>.</li>
+<li>
+<p>Từ polygon: <code>(minx, miny, maxx, maxy) = shapely.unary_union(polys).bounds</code>.
+  3. <strong>Tiêu chí kép (IoU + Độ lệch cạnh pixel <code>Δ_max</code>)</strong> để khắc phục thiên lệch kích thước của IoU:
+ <div class="math-block">$$
+     \Delta_{\max} = \max(|x_{\min}^m - x_{\min}^b|,\; |y_{\min}^m - y_{\min}^b|,\; |x_{\max}^m - x_{\max}^b|,\; |y_{\max}^m - y_{\max}^b|)
+     $$</div></p>
+</li>
+<li>
+<p><strong>Vật nhỏ (<code>area &lt;= 1024 px²</code>)</strong>: Chỉ báo lỗi khi vừa không đạt <code>IoU</code> <strong>VÀ</strong> <code>Δ_max &gt; small_object_min_delta_px</code> (tránh nhiễu raster 1–2 px gây báo động giả).</p>
+</li>
+<li><strong>Vật vừa/lớn</strong>: <code>IoU &lt; iou_error_threshold</code> HOẶC <code>Δ_max &gt; max_edge_delta_px_error</code> → <code>ERROR</code>; nằm giữa ngưỡng <code>error</code> và <code>warning</code> → <code>WARNING</code>.
+  4. Lưu cả <code>bbox</code> (nhãn) và <code>mask_bbox</code> (suy từ mask) vào <code>location</code> để Streamlit vẽ chồng 2 khung khác màu cho Reviewer đối chiếu trực quan.
+  5. <em>(Phạm vi áp dụng)</em>: Tự động chạy trên tập có cặp BBox + Mask/Polygon (<code>bdd100k</code> 10K <code>ins_seg</code>, CVAT export kết hợp) hoặc chế độ đối chiếu chéo Task 1 ↔ Task 2; tự động bỏ qua an toàn nếu chạy đơn lẻ trên file <code>cvat_semantic_seg</code> không có BBox.</li>
+</ul>
+</li>
+</ul>
+
+<div class="diagram">
+  <svg viewBox="0 0 980 265" role="img" aria-label="Minh hoa 4 nhom rule hinh hoc FR-01, FR-03, FR-05, FR-06">
+    <g transform="translate(10,10)"><rect class="node" x="0" y="0" width="225" height="245" rx="6"/><text class="tb" x="112" y="24">FR-01: BBox Ngoài Ảnh</text><rect x="20" y="42" width="160" height="115" fill="none" stroke="var(--muted)" stroke-dasharray="4 3" stroke-width="1.5"/><rect x="115" y="72" width="90" height="62" fill="var(--error-bg)" stroke="var(--error)" stroke-width="2"/><text class="lbl" x="192" y="65" text-anchor="middle" style="fill:var(--error);font-weight:700">+22 px</text><text class="t" x="112" y="185">overshoot &gt; 1.0 px → ERROR</text><text class="lbl" x="112" y="205" text-anchor="middle">0 &lt; overshoot ≤ 1.0 → WARNING</text><text class="lbl" x="112" y="225" text-anchor="middle">(Lọc sai số float khi export)</text></g>
+    <g transform="translate(255,10)"><rect class="node" x="0" y="0" width="225" height="245" rx="6"/><text class="tb" x="112" y="24">FR-03: Trùng BBox (Tổ hợp)</text><rect x="45" y="52" width="115" height="78" fill="none" stroke="var(--ink)" stroke-width="1.8"/><rect x="52" y="57" width="115" height="78" fill="var(--error-bg)" fill-opacity="0.45" stroke="var(--error)" stroke-width="2" stroke-dasharray="4 2"/><text class="t" x="112" y="165">IoU ≥ 0.90 + d_norm ≤ 0.10</text><text class="t" x="112" y="185">+ r_area ≥ 0.80 → ERROR</text><text class="lbl" x="112" y="208" text-anchor="middle">Khác track_id → Bỏ qua</text><text class="lbl" x="112" y="225" text-anchor="middle">occluded=True → Hạ WARNING</text></g>
+    <g transform="translate(500,10)"><rect class="node" x="0" y="0" width="225" height="245" rx="6"/><text class="tb" x="112" y="24">FR-05: Polygon Tự Cắt</text><polygon points="45,52 180,140 180,52 45,140" fill="var(--error-bg)" fill-opacity="0.6" stroke="var(--error)" stroke-width="2"/><line x1="104" y1="88" x2="121" y2="104" stroke="var(--error)" stroke-width="3"/><line x1="121" y1="88" x2="104" y2="104" stroke="var(--error)" stroke-width="3"/><text class="lbl" x="112" y="160" text-anchor="middle" style="fill:var(--error)">explain_validity → điểm + đỏ</text><text class="t" x="112" y="185">Cấm dùng buffer(0)!</text><text class="lbl" x="112" y="205" text-anchor="middle">Dùng make_valid(structure)</text><text class="lbl" x="112" y="225" text-anchor="middle">Lọc NaN &amp; &lt;3 đỉnh trước Shapely</text></g>
+    <g transform="translate(745,10)"><rect class="node" x="0" y="0" width="225" height="245" rx="6"/><text class="tb" x="112" y="24">FR-06: Mask Lệch BBox</text><rect x="35" y="52" width="115" height="78" fill="none" stroke="var(--error)" stroke-width="2.2"/><rect x="65" y="57" width="120" height="73" fill="var(--pass-bg)" fill-opacity="0.55" stroke="var(--pass)" stroke-width="2" stroke-dasharray="4 3"/><text class="t" x="112" y="165">IoU &lt; 0.70 OR Δ_max &gt; 12 px</text><text class="lbl" x="112" y="188" text-anchor="middle">Hợp nhất đa mảnh (unary_union)</text><text class="lbl" x="112" y="206" text-anchor="middle">Cộng (+left, +top) CVAT RLE</text><text class="lbl" x="112" y="225" text-anchor="middle">Vật ≤32² px: cần thêm Δ &gt; 3 px</text></g>
+  </svg>
+</div>
+
+<h3 id="fr-07-quy-tac-chuyen-biet-semantic-segmentation-tu-guideline-semantic-seg-v1">FR-07: Quy tắc chuyên biệt Semantic Segmentation <em>(Từ Guideline Semantic Seg V1)</em></h3>
+<p>Kích hoạt khi chạy Profile <code>cvat_semantic_seg</code>:</p>
+<ul>
+<li><code>SEMSEG_CLASS_OVERLAP</code> (<code>ERROR</code>): Phát hiện 2 vùng thuộc <strong>2 class khác nhau</strong> chồng lấn nhau có diện tích <code>&gt; overlap_area_error_px2</code> (vi phạm quy tắc <strong>KHÔNG CHỒNG LẤN</strong>).</li>
+<li><code>INSTANCE_OVERLAP_OR_DUPLICATE</code> (<code>WARNING</code> / <code>ERROR</code>): Phát hiện 2 polygon cùng class trong cùng frame chồng lấn hoặc trùng lặp bất thường (đáp ứng tiêu chí <strong>Instance Overlap</strong> của Reviewer).</li>
+<li><code>SEMSEG_UNLABELED_GAPS</code> (<code>WARNING</code>): Tính tỷ lệ diện tích pixel chưa được gán class trên khung hình <code>1280 × 720</code>; cảnh báo nếu vượt <code>unlabeled_ratio_warning</code> hoặc xuất hiện lỗ hổng nhỏ kẹt giữa các vùng đã gán nhãn rõ (quy tắc <strong>KHÔNG ĐỂ SÓT PIXEL</strong>).</li>
+</ul>
+<h3 id="fr-08-chuan-hoa-bao-cao-loi-xuat-csv-json-cot-loi-n2-04a">FR-08: Chuẩn hóa Báo cáo lỗi &amp; Xuất CSV / JSON <em>(Cốt lõi N2-04A)</em></h3>
+<ul>
+<li><strong>File <code>errors.csv</code></strong> (UTF-8-SIG mở đẹp trên Excel):
+  <code>frame_id, annotation_id, related_annotation_id, class_name, error_type, severity, cvat_issue_type, message, loc_x_min, loc_y_min, loc_x_max, loc_y_max, loc_point_x, loc_point_y, metrics_json</code></li>
+<li><strong>File <code>errors.json</code></strong>:
+  <code>json
+  {
+    "schema_version": "1.0.0",
+    "generated_at_utc": "2026-12-10T10:00:00Z",
+    "profile": "cvat_bbox_polygon_polyline",
+    "dataset_format": "cvat_xml",
+    "config_sha256": "a1b2c3d4...",
+    "summary": {
+      "total_frames": 100,
+      "total_annotations": 1840,
+      "frames_with_errors": 19,
+      "total_findings": 31,
+      "error_count": 14,
+      "warning_count": 17,
+      "by_error_type": {
+        "BBOX_OUT_OF_BOUNDS": 4,
+        "BBOX_TOO_SMALL": 7,
+        "BBOX_DUPLICATE_SAME_CLASS": 3,
+        "MISSING_REQUIRED_ATTRIBUTE": 5,
+        "POLYGON_SELF_INTERSECTION": 4,
+        "MASK_BBOX_MISALIGNED": 8
+      },
+      "execution_time_sec": 1.42,
+      "gate_decision": "REWORK"
+    },
+    "errors": [
+      {
+        "frame_id": "G01_B001.jpg",
+        "annotation_id": "G01_B001.jpg::shape_12",
+        "related_annotation_id": null,
+        "class_name": "car",
+        "error_type": "MASK_BBOX_MISALIGNED",
+        "severity": "ERROR",
+        "cvat_issue_type": "UNCERTAIN_BOUNDARY",
+        "message": "BBox bao quanh mask lệch BBox annotation (IoU=0.58 &lt; 0.70, max_delta=19.4px)",
+        "location": {
+          "bbox": [410.0, 320.0, 560.0, 440.0],
+          "mask_bbox": [429.4, 322.0, 560.0, 438.0],
+          "point": null
+        },
+        "metrics": { "iou": 0.581, "max_edge_delta_px": 19.4 }
+      }
+    ]
+  }</code></li>
+</ul>
+<h3 id="fr-09-chay-dong-lenh-mot-buoc-cli-ma-thoat-cong-qc">FR-09: Chạy dòng lệnh một bước (CLI) &amp; Mã thoát cổng QC</h3>
+<ul>
+<li>Lệnh chuẩn:
+  <code>python -m qc_engine.cli --input &lt;duong_dan_nhan&gt; --images &lt;thu_muc_anh&gt; --format &lt;cvat_xml|coco|bdd100k&gt; --profile &lt;cvat_bbox_polygon_polyline|cvat_semantic_seg|bdd100k&gt; --config configs/qc_config.yaml --out reports/</code></li>
+<li><strong>Mã thoát (Exit Code)</strong> phục vụ tự động hóa &amp; kiểm tra nhanh:</li>
+<li><code>0</code> (<code>RELEASE</code>): <code>0</code> lỗi <code>ERROR</code> và tỷ lệ frame có <code>WARNING</code> <code>&lt; warn_ratio_hold</code></li>
+<li><code>10</code> (<code>HOLD</code>): <code>0</code> lỗi <code>ERROR</code> nhưng tỷ lệ frame có <code>WARNING</code> <code>&gt;= warn_ratio_hold</code></li>
+<li><code>20</code> (<code>REWORK</code>): Còn <code>&gt;= 1</code> lỗi <code>ERROR</code></li>
+<li><code>1</code> (<code>RUNTIME_ERROR</code>): Sai tham số hoặc không đọc được file đầu vào</li>
+</ul>
+<h3 id="fr-10-giao-dien-demo-web-streamlit">FR-10: Giao diện Demo Web (Streamlit)</h3>
+<ol>
+<li><strong>Thanh bên (Sidebar)</strong>: Chọn <code>Profile</code>, chọn định dạng (<code>CVAT XML 1.1</code>, <code>COCO 1.0</code>, <code>BDD100K JSON</code>), upload file annotation hoặc trỏ thư mục cục bộ + thư mục ảnh; thanh trượt chỉnh trực tiếp các ngưỡng QC lấy mặc định từ <code>qc_config.yaml</code> + nút <strong>Chạy QC</strong>.</li>
+<li><strong>Bảng tổng quan (Dashboard KPI)</strong>: Hiển thị <code>Tổng số Frame</code>, <code>Tổng số Annotation</code>, <code>Tổng lỗi phát hiện</code>, <code>Số ERROR (Chặn)</code>, <code>Số WARNING (Cảnh báo)</code>, <code>Thời gian chạy (giây)</code>, <code>Quyết định cổng (RELEASE/HOLD/REWORK)</code> và biểu đồ cột phân bố lỗi theo <code>error_type</code> &amp; <code>class_name</code>.</li>
+<li><strong>Bảng danh sách lỗi có bộ lọc</strong>: Lọc theo <code>severity</code>, <code>error_type</code>, <code>class_name</code>, <code>cvat_issue_type</code>, tìm kiếm theo <code>frame_id</code> hoặc <code>annotation_id</code>.</li>
+<li><strong>Trình xem ảnh &amp; Overlay lỗi trực quan</strong>: Click chọn một dòng lỗi sẽ hiển thị ngay ảnh tương ứng có vẽ overlay OpenCV:
+   - <strong>Màu đỏ</strong>: BBox lỗi / cạnh Polygon tự cắt + <strong>dấu <code>+</code> đỏ</strong> tại tọa độ điểm tự cắt <code>location["point"]</code>.
+   - <strong>Màu xanh lục / cyan</strong>: Lớp phủ bán trong suốt của Mask/Polygon (theo đúng Color Map 19 class nếu là Semantic Seg) + khung <code>mask_bbox</code> (khi lỗi lệch Mask–BBox) hoặc BBox trùng lặp <code>related_annotation_id</code>.
+   - <strong>Tùy chọn hiển thị</strong>: Bật/tắt chế độ xem toàn bộ nhãn trong frame vs. chỉ nổi bật nhãn lỗi; bật/tắt khung phóng to (zoom crop) quanh vùng lỗi + nút copy nhanh nội dung gợi ý tạo <strong>CVAT Issue</strong>.</li>
+<li><strong>Xuất báo cáo</strong>: Nút <strong>Tải CSV</strong> và <strong>Tải JSON</strong> (hỗ trợ tải toàn bộ hoặc theo bộ lọc đang chọn).</li>
+</ol>
+<hr />
+<h2 id="6-yeu-cau-phi-chuc-nang-nfrs">6. Yêu cầu Phi chức năng (NFRs)</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Hạng mục</th>
+<th style="text-align: left;">Yêu cầu cụ thể</th>
+<th style="text-align: left;">Cách xác minh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Bất biến dữ liệu gốc</strong></td>
+<td style="text-align: left;">Tuyệt đối không ghi đè hay chỉnh sửa thư mục dữ liệu thô (<code>data/raw/</code>).</td>
+<td style="text-align: left;">Test tự động so sánh SHA-256 trước và sau khi chạy QC.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tính tái lập (Determinism)</strong></td>
+<td style="text-align: left;">Chạy 2 lần trên cùng đầu vào và cấu hình phải ra <code>errors.csv</code> giống hệt từng byte (trừ timestamp trong JSON).</td>
+<td style="text-align: left;">Bài test E2E chạy lặp 2 lần trong <code>pytest</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Hiệu năng</strong></td>
+<td style="text-align: left;">Xử lý <code>≥ 100</code> ảnh <code>1280 × 720</code> (<code>~1.500–2.000</code> annotation) trong <code>&lt; 10 giây</code> trên CPU laptop thường (không cần GPU).</td>
+<td style="text-align: left;">Đo thời gian thực tế trong Báo cáo Pilot Tuần 3.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Chống sập (Fault Tolerance)</strong></td>
+<td style="text-align: left;">Dòng JSON hỏng, thiếu file ảnh, tọa độ <code>NaN</code>, hoặc polygon 2 điểm phải phát ra <code>ErrorRecord</code>/log rõ ràng, không làm văng exception dừng cả lô.</td>
+<td style="text-align: left;">Bộ test đầu vào lỗi (malformed input) trong <code>pytest</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Đa nền tảng</strong></td>
+<td style="text-align: left;">Chạy mượt trên <strong>Windows (PowerShell)</strong> và <strong>Linux/macOS</strong> (<code>pathlib.Path</code>, UTF-8 tường minh, nhận diện đuôi <code>.jpg</code>/<code>.JPG</code>).</td>
+<td style="text-align: left;">Chạy <code>pytest</code> và Streamlit trên máy các thành viên.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Không ghi cứng ngưỡng</strong></td>
+<td style="text-align: left;">100% ngưỡng &amp; danh sách class đọc từ <code>configs/qc_config.yaml</code>.</td>
+<td style="text-align: left;">Unit test thay đổi ngưỡng YAML và kiểm chứng kết quả đổi tương ứng.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Vệ sinh Git &amp; Bảo mật</strong></td>
+<td style="text-align: left;">Không commit bộ ảnh raw lớn, file <code>.env</code>, <code>.venv/</code>, <code>work/</code>.</td>
+<td style="text-align: left;">Kiểm tra <code>.gitignore</code> và review PR.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="7-cau-truc-repository-phan-chia-hop-ong-4-vai-tro">7. Cấu trúc Repository &amp; Phân chia Hợp đồng 4 Vai trò</h2>
+<h3 id="71-cau-truc-thu-muc-ma-nguon-e-xuat">7.1 Cấu trúc thư mục mã nguồn đề xuất</h3>
+<pre><code class="language-text">BuildPhase/
+├── PROJECT_CONTEXT.md              # Ngữ cảnh nhanh &amp; quy tắc kỹ thuật cốt lõi
+├── PROJECT_REQUIREMENTS.md         # Tài liệu đặc tả nguồn (File này)
+├── README.md                       # Hướng dẫn cài đặt, chạy CLI, Streamlit &amp; Demo
+├── requirements.txt                # Danh sách thư viện Python cố định phiên bản
+├── configs/
+│   └── qc_config.yaml              # Cấu hình 3 Profile, Color Map &amp; toàn bộ ngưỡng QC
+├── src/
+│   └── qc_engine/
+│       ├── __init__.py
+│       ├── models.py               # FrameRecord, AnnotationRecord, ErrorRecord
+│       ├── config.py               # Bộ nạp &amp; kiểm tra cấu hình YAML
+│       ├── parsers/                # [Người 1 – Data &amp; Parser]
+│       │   ├── base.py
+│       │   ├── cvat_xml_parser.py  # CVAT XML 1.1 (box, polygon, polyline, cropped RLE mask)
+│       │   ├── coco_parser.py      # COCO 1.0 JSON (box, polygon, RLE)
+│       │   ├── bdd100k_parser.py   # BDD100K det_20 JSON + poly2d Bezier + ins_seg bitmask
+│       │   └── normalizer.py       # Chuẩn hóa tọa độ, alias map, ghép cặp ID
+│       ├── rules/
+│       │   ├── base.py             # Interface chung BaseRule
+│       │   ├── taxonomy_rules.py   # [Người 1/2] Class chuẩn, Shape hợp lệ, Image spec
+│       │   ├── bbox_rules.py       # [Người 2 – BBox QC] Ngoài ảnh, tọa độ, nhỏ, trùng lặp
+│       │   ├── attribute_rules.py  # [Người 2 – BBox QC] Thuộc tính bắt buộc &amp; chéo truncated
+│       │   ├── polygon_rules.py    # [Người 3 – Seg QC] Shapely polygon, tự cắt, polyline lane
+│       │   ├── mask_bbox_rules.py  # [Người 3 – Seg QC] Mask/Polygon lệch BBox (IoU + delta)
+│       │   └── semseg_rules.py     # [Người 3 – Seg QC] Chồng lấn class, hở pixel, color map
+│       ├── engine.py               # [Người 4] Bộ điều phối chạy rule &amp; đánh giá Gate
+│       ├── reporter.py             # [Người 4] Xuất errors.csv &amp; errors.json + thống kê
+│       ├── visualizer.py           # [Người 4] Vẽ overlay OpenCV (chạy được cả headless)
+│       └── cli.py                  # [Người 4] Giao diện dòng lệnh 1 bước
+├── app/
+│   └── streamlit_app.py            # [Người 4] Giao diện Web Demo tương tác
+├── scripts/
+│   ├── inject_synthetic_errors.py  # [Cả nhóm] Tạo bộ lỗi giả lập + MANIFEST.csv
+│   └── evaluate_pilot.py           # [Cả nhóm] Đo Recall, Precision, F1, thời gian QC
+├── tests/
+│   ├── fixtures/                   # Mẫu sạch &amp; mẫu lỗi giả lập nhỏ (được commit Git)
+│   ├── test_parsers.py
+│   ├── test_bbox_rules.py
+│   ├── test_attribute_rules.py
+│   ├── test_polygon_rules.py
+│   ├── test_mask_bbox_rules.py
+│   ├── test_semseg_rules.py
+│   └── test_e2e_pipeline.py
+└── docs/
+    ├── PILOT_REPORT.md             # Báo cáo đánh giá Pilot Tuần 3
+    └── DEMO_GUIDE.md               # Kịch bản demo &amp; hướng dẫn sử dụng
+</code></pre>
+<h3 id="72-phan-chia-cong-viec-hop-ong-giao-dien-giua-cac-vai-tro">7.2 Phân chia công việc &amp; Hợp đồng giao diện giữa các Vai trò</h3>
+<p><em>(Phù hợp cả nhóm 4 vai trò theo kế hoạch N2-04A và đội 5 thành viên Cohort 5A — thành viên thứ 5 có thể phụ trách chung mảng QA/Synthetic Injection/Pilot &amp; Hỗ trợ Parser hoặc Segmentation QC)</em>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Vai trò</th>
+<th style="text-align: left;">Module phụ trách</th>
+<th style="text-align: left;">Đầu vào bắt buộc</th>
+<th style="text-align: left;">Đầu ra cam kết</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Người 1 – Data &amp; Parser</strong></td>
+<td style="text-align: left;"><code>models.py</code>, <code>config.py</code>, <code>parsers/*</code>, chuẩn bị tập dữ liệu MVP</td>
+<td style="text-align: left;">Thư mục ảnh + file annotation (<code>CVAT XML</code> / <code>COCO</code> / <code>BDD100K</code>) + <code>qc_config.yaml</code></td>
+<td style="text-align: left;"><code>list[FrameRecord]</code> đã chuẩn hóa tọa độ, kích thước <code>(W, H)</code>, <code>frame_id</code>/<code>annotation_id</code>, rời rạc hóa Bezier, dịch offset CVAT mask</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Người 2 – BBox QC</strong></td>
+<td style="text-align: left;"><code>rules/taxonomy_rules.py</code>, <code>rules/bbox_rules.py</code>, <code>rules/attribute_rules.py</code></td>
+<td style="text-align: left;"><code>FrameRecord</code> + <code>QCConfig</code></td>
+<td style="text-align: left;"><code>list[ErrorRecord]</code> cho nhóm Taxonomy, Shape, BBox ngoài ảnh/tọa độ sai/quá nhỏ/trùng lặp cùng class, thiếu thuộc tính &amp; chéo <code>truncated</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Người 3 – Segmentation QC</strong></td>
+<td style="text-align: left;"><code>rules/polygon_rules.py</code>, <code>rules/mask_bbox_rules.py</code>, <code>rules/semseg_rules.py</code></td>
+<td style="text-align: left;"><code>FrameRecord</code> + <code>QCConfig</code></td>
+<td style="text-align: left;"><code>list[ErrorRecord]</code> cho Polygon tự cắt/không hợp lệ/ngoài ảnh, Polyline vạch đường, Mask lệch BBox (IoU + delta), Chồng lấn class &amp; Hở pixel Semantic Seg</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Người 4 – UI &amp; Integration</strong></td>
+<td style="text-align: left;"><code>engine.py</code>, <code>reporter.py</code>, <code>visualizer.py</code>, <code>cli.py</code>, <code>app/streamlit_app.py</code></td>
+<td style="text-align: left;"><code>list[FrameRecord]</code> + các rule + <code>QCConfig</code></td>
+<td style="text-align: left;">CLI chạy 1 lệnh, báo cáo <code>errors.csv</code>/<code>errors.json</code> tái lập 100%, Web Demo Streamlit hiển thị overlay rõ nét &amp; tải báo cáo</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Cả nhóm – Testing &amp; Pilot</strong></td>
+<td style="text-align: left;"><code>scripts/inject_synthetic_errors.py</code>, <code>scripts/evaluate_pilot.py</code>, <code>tests/*</code>, <code>docs/PILOT_REPORT.md</code></td>
+<td style="text-align: left;">Tập mẫu sạch + QC Engine hoàn chỉnh</td>
+<td style="text-align: left;">Bộ test <code>Pytest</code> xanh 100%, bộ lỗi giả lập <code>MANIFEST.csv</code>, bảng số liệu Pilot (Recall, Precision, F1, Thời gian QC) &amp; Slide Demo</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-chien-luoc-kiem-thu-loi-gia-lap-anh-gia-pilot">8. Chiến lược Kiểm thử Lỗi giả lập &amp; Đánh giá Pilot</h2>
+<h3 id="81-ma-tran-tao-loi-gia-lap-scriptsinject_synthetic_errorspy">8.1 Ma trận Tạo lỗi giả lập (<code>scripts/inject_synthetic_errors.py</code>)</h3>
+<p>Mọi quy tắc phải được kiểm chứng đồng thời trên <strong>ca dương (lỗi cố ý chèn vào, ghi nhận trong <code>MANIFEST.csv</code>)</strong> và <strong>ca âm khó (nhãn hợp lệ dễ gây nhầm lẫn)</strong>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Nhóm Quy tắc</th>
+<th style="text-align: left;">Ca dương — Lỗi giả lập (BẮT BUỘC PHÁT HIỆN)</th>
+<th style="text-align: left;">Ca âm — Nhãn hợp lệ khó (KHÔNG ĐƯỢC BÁO NHẦM)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Taxonomy &amp; Shape</strong></td>
+<td style="text-align: left;">Class <code>person</code> trong Profile BBox (<code>pedestrian</code>); <code>car</code> vẽ bằng <code>polygon</code>; <code>lane/single white</code> vẽ <code>polygon</code> kín</td>
+<td style="text-align: left;">Đủ 20 class đúng shape ở Profile A; đủ 19 class đúng màu ở Profile B</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BBox Biên &amp; Tọa độ</strong></td>
+<td style="text-align: left;"><code>x_min = -15</code>; <code>x_max = W + 20</code>; đảo <code>x_min &gt; x_max</code>; <code>width = 0</code>; tọa độ <code>NaN</code></td>
+<td style="text-align: left;">Box chạm đúng mép <code>(0, 0, W, H)</code>; lệch sub-pixel <code>0.3 px</code> (chỉ WARNING)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BBox Quá nhỏ</strong></td>
+<td style="text-align: left;">Box nhiễu <code>1.5 × 2.0 px</code> (<code>ERROR</code>); box <code>car</code> <code>5 × 5 px</code> (<code>WARNING</code>)</td>
+<td style="text-align: left;"><code>traffic light</code> <code>6 × 10 px</code> hợp lệ theo ngưỡng riêng class; <code>car</code> <code>14 × 12 px</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>BBox Trùng lặp</strong></td>
+<td style="text-align: left;">Copy-paste box <code>car</code> lệch 1–2 px (<code>IoU = 0.96</code>, <code>d_norm = 0.02</code>, <code>r_area = 0.97</code>); trùng <code>track_id</code> cùng frame</td>
+<td style="text-align: left;">2 xe nối đuôi nhau (<code>IoU = 0.65</code>, lệch tâm); xe che nhau có <code>occluded=True</code>; <code>rider</code> chồng trên <code>motorcycle</code> (khác class)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Thuộc tính &amp; <code>truncated</code></strong></td>
+<td style="text-align: left;">Thiếu <code>occluded</code>; <code>traffic light</code> thiếu <code>trafficLightColor</code> (BDD100K); BBox chạm mép trái nhưng <code>truncated=False</code> (<code>WARNING</code>)</td>
+<td style="text-align: left;"><code>car</code> không có <code>trafficLightColor</code>; <code>weather="undefined"</code> (BDD100K); BBox giữa ảnh <code>truncated=False</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Polygon &amp; Polyline</strong></td>
+<td style="text-align: left;">Polygon hình nơ (bowtie); tự cắt số 8; <code>&lt; 3</code> đỉnh; đỉnh vượt <code>x = W + 25</code>; <code>NaN</code>; Polyline <code>lane/*</code> chỉ có 1 đỉnh</td>
+<td style="text-align: left;">Polygon chữ L lõm hợp lệ; Polygon có lỗ bên trong hợp lệ; Polyline <code>lane/*</code> hở bám cong hợp lệ</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Mask ↔ BBox &amp; SemSeg</strong></td>
+<td style="text-align: left;">Mask lệch BBox <code>25 px</code> (<code>IoU = 0.52</code>); Mask co còn 40% BBox; Mask rỗng toàn số 0; 2 vùng <code>road</code> và <code>sidewalk</code> đè nhau <code>120 px²</code></td>
+<td style="text-align: left;">Mask khít BBox (<code>IoU = 0.96</code>); xe bị cột điện chia 2 mảnh polygon nhưng hợp nhất khớp BBox tổng; vật nhỏ <code>20 × 20 px</code> lệch 1 px</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="82-chi-so-anh-gia-pilot-tuan-3">8.2 Chỉ số đánh giá Pilot (Tuần 3)</h3>
+<p>Chạy AutoQC trên tập Pilot (100–200 ảnh thực tế + CVAT export của đội) và đối chiếu với kết quả kiểm tra thủ công của nhóm:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Chỉ số</th>
+<th style="text-align: left;">Công thức / Cách đo</th>
+<th style="text-align: left;">Mục tiêu MVP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Tỷ lệ phát hiện lỗi (Recall)</strong></td>
+<td style="text-align: left;">$\text{TP} / (\text{TP} + \text{FN})$ trên tổng số lỗi thật đã xác nhận</td>
+<td style="text-align: left;"><code>≥ 95%</code> với nhóm lỗi quy tắc/hình học</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Tỷ lệ cảnh báo đúng (Precision)</strong></td>
+<td style="text-align: left;">$\text{TP} / (\text{TP} + \text{FP})$ trên tổng số cảnh báo công cụ tạo ra</td>
+<td style="text-align: left;"><code>≥ 90%</code> với <code>ERROR</code> (<code>≥ 80%</code> tính cả <code>WARNING</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Điểm F1</strong></td>
+<td style="text-align: left;">$2 \cdot \text{Precision} \cdot \text{Recall} / (\text{Precision} + \text{Recall})$</td>
+<td style="text-align: left;">Báo cáo tổng và tách riêng từng <code>error_type</code></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Thời gian QC</strong></td>
+<td style="text-align: left;">So sánh <code>Số phút kiểm tra thủ công</code> vs. <code>Thời gian chạy AutoQC + Số phút Reviewer duyệt lỗi lọc sẵn</code> trên cùng lô ảnh</td>
+<td style="text-align: left;">Giảm tối thiểu <code>≥ 5 lần</code> thời gian kiểm tra</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Số vòng bị trả lại/job</strong></td>
+<td style="text-align: left;">So sánh số vòng job bị chuyển <code>rejected</code> trước và sau khi áp dụng AutoQC trước lúc Submit <em>(nếu có baseline thực tế từ CVAT Cohort 5A; nếu không có baseline thì ghi rõ và ước lượng dựa trên số lỗi ERROR chặn trước khi nộp)</em></td>
+<td style="text-align: left;">Giảm rõ rệt lỗi cấu trúc/hình học bị trả lại</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="9-ke-hoach-trien-khai-chi-tiet-03-tuan-tieu-chi-hoan-thanh-dod">9. Kế hoạch triển khai chi tiết 03 Tuần &amp; Tiêu chí Hoàn thành (DoD)</h2>
+<h3 id="tuan-1-oc-du-lieu-chuan-hoa-schema-va-xay-dung-bbox-qc">TUẦN 1 — ĐỌC DỮ LIỆU, CHUẨN HÓA SCHEMA VÀ XÂY DỰNG BBOX QC</h3>
+<ul>
+<li><strong>Ngày 1–2 (Khảo sát &amp; Chốt hợp đồng — Cả nhóm)</strong>:</li>
+<li>Khảo sát thực tế cấu trúc file <strong>BDD100K</strong> (<code>det_20</code> vs. <code>10K ins_seg</code>) và file export mẫu từ <strong>CVAT Cohort 5A</strong> (<code>CVAT XML 1.1</code> / <code>COCO 1.0</code> của cả 2 task).</li>
+<li>Chốt tập dữ liệu MVP nhỏ (100–200 ảnh <code>1280 × 720</code>) để kịp tiến độ 3 tuần.</li>
+<li>Chốt cứng <code>src/qc_engine/models.py</code> và <code>configs/qc_config.yaml</code> (đủ 3 Profile) trên GitHub.</li>
+<li><strong>Ngày 3–4 (Xây dựng Parser &amp; BBox QC)</strong>:</li>
+<li><strong>Người 1</strong>: Hoàn thiện <code>cvat_xml_parser.py</code>, <code>coco_parser.py</code>, <code>bdd100k_parser.py</code>, <code>normalizer.py</code> + <code>test_parsers.py</code>.</li>
+<li><strong>Người 2</strong>: Hoàn thiện <code>taxonomy_rules.py</code>, <code>bbox_rules.py</code> (ngoài ảnh, tọa độ sai, quá nhỏ, trùng lặp cùng class có điều kiện phụ) và <code>attribute_rules.py</code> (<code>occluded</code>, <code>truncated</code> + kiểm tra chéo chạm biên) + unit tests.</li>
+<li><strong>Người 3</strong>: Thử nghiệm rời rạc hóa Bezier, Shapely <code>explain_validity</code> và đọc mask/bitmask trên mẫu thật.</li>
+<li><strong>Người 4</strong>: Dựng khung <code>engine.py</code> và <code>cli.py</code>.</li>
+<li><strong>Ngày 5 (Mốc kiểm tra cuối Tuần 1 — DoD Tuần 1)</strong>:</li>
+<li>Chạy được CLI đọc cả mẫu BDD100K và CVAT XML, phát hiện đúng toàn bộ lỗi Taxonomy/BBox/Thuộc tính kèm <code>Frame ID</code> &amp; <code>Annotation ID</code>.</li>
+<li><code>pytest tests/test_parsers.py tests/test_bbox_rules.py tests/test_attribute_rules.py</code> đạt 100% PASS.</li>
+</ul>
+<h3 id="tuan-2-segmentation-qc-bao-cao-loi-va-bo-test-loi-gia-lap">TUẦN 2 — SEGMENTATION QC, BÁO CÁO LỖI VÀ BỘ TEST LỖI GIẢ LẬP</h3>
+<ul>
+<li><strong>Ngày 6–7 (Segmentation QC &amp; Bộ xuất báo cáo)</strong>:</li>
+<li><strong>Người 3</strong>: Hoàn thiện <code>polygon_rules.py</code> (Shapely tự cắt, bowtie-safe, ngoài ảnh, polyline <code>lane/*</code>), <code>mask_bbox_rules.py</code> (ghép cặp &amp; hợp nhất đa mảnh, IoU + độ lệch cạnh <code>Δ_max</code>) và <code>semseg_rules.py</code> (chồng lấn class, hở pixel, color map).</li>
+<li><strong>Người 4</strong>: Hoàn thiện <code>reporter.py</code> (xuất <code>errors.csv</code> &amp; <code>errors.json</code> chuẩn hóa + quyết định Gate) và <code>visualizer.py</code> (vẽ ảnh overlay BBox/Polygon/Polyline/Mask/Điểm tự cắt).</li>
+<li><strong>Ngày 8–9 (Tạo lỗi giả lập &amp; Hiệu chỉnh ngưỡng — Cả nhóm)</strong>:</li>
+<li>Xây dựng <code>scripts/inject_synthetic_errors.py</code> sinh đầy đủ các ca dương &amp; ca âm ở Mục 8.1 kèm <code>MANIFEST.csv</code>.</li>
+<li>Viết và chạy toàn bộ <code>test_polygon_rules.py</code>, <code>test_mask_bbox_rules.py</code>, <code>test_semseg_rules.py</code>, <code>test_e2e_pipeline.py</code>.</li>
+<li>Tinh chỉnh ngưỡng trong <code>configs/qc_config.yaml</code> trên tập mẫu để giảm thiểu cảnh báo giả (FP) trên xe chồng lấn và đèn giao thông nhỏ.</li>
+<li><strong>Ngày 10 (Mốc kiểm tra cuối Tuần 2 — DoD Tuần 2)</strong>:</li>
+<li>Toàn bộ luồng từ <code>Input → Parser → Normalize → QC Engine (đủ 6+ nhóm rule) → CSV/JSON Report</code> chạy ổn định bằng 1 lệnh duy nhất, tái lập 100% và toàn bộ <code>pytest</code> xanh 100%.</li>
+</ul>
+<h3 id="tuan-3-web-demo-streamlit-tich-hop-pilot-va-bao-cao">TUẦN 3 — WEB DEMO STREAMLIT, TÍCH HỢP, PILOT VÀ BÁO CÁO</h3>
+<ul>
+<li><strong>Ngày 11–12 (Web Demo &amp; Tích hợp CVAT — Người 4 chủ trì, cả nhóm hỗ trợ)</strong>:</li>
+<li>Hoàn thiện <code>app/streamlit_app.py</code>: nạp dữ liệu, chỉnh ngưỡng trực tiếp, KPI tổng quan, biểu đồ lỗi, bảng lọc tương tác, trình xem ảnh overlay + zoom vùng lỗi, gợi ý nội dung tạo CVAT Issue, nút tải CSV/JSON.</li>
+<li>Kiểm thử luồng thực tế: Export job từ CVAT Cohort 5A → Chạy AutoQC trên Streamlit → Đối chiếu mở Issue trên CVAT.</li>
+<li><strong>Ngày 13–14 (Chạy Pilot &amp; Đo chỉ số — Cả nhóm)</strong>:</li>
+<li>Thực hiện 1 lượt kiểm tra thủ công làm chuẩn đối chiếu trên lô ảnh Pilot (ghi lại chính xác thời gian &amp; số lỗi thật).</li>
+<li>Chạy AutoQC qua <code>scripts/evaluate_pilot.py</code>, rà soát từng TP/FP/FN, tổng hợp kết quả vào <code>docs/PILOT_REPORT.md</code>.</li>
+<li><strong>Ngày 15 (Hoàn thiện tài liệu &amp; Diễn tập Demo — Cả nhóm)</strong>:</li>
+<li>Hoàn thiện <code>README.md</code>, <code>docs/DEMO_GUIDE.md</code> và slide thuyết trình.</li>
+<li>Kiểm tra sạch từ đầu trên môi trường mới (<code>git clone</code> → <code>pip install -r requirements.txt</code> → <code>pytest</code> → chạy CLI → chạy <code>streamlit run app/streamlit_app.py</code>).</li>
+<li><strong>DoD Tuần 3</strong>: Đủ 6 đầu ra bắt buộc của đề N2-04A: Mã nguồn Parser &amp; QC Engine, bộ rule BBox &amp; Segmentation hoạt động, báo cáo CSV/JSON có ID, giao diện demo trực quan, bộ test hợp lệ + lỗi giả lập, và Báo cáo Pilot định lượng.</li>
+</ul>
+<hr />
+
+<div class="diagram">
+  <svg viewBox="0 0 960 190" role="img" aria-label="Lo trinh 3 tuan phat trien">
+    <defs><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,1 L9,5 L0,9 z"/></marker></defs>
+    <rect class="node-qc" x="15" y="15" width="290" height="160" rx="8"/><text class="tb" x="160" y="42">TUẦN 1 · Ngày 1–5</text><text class="t" x="160" y="70">Parser (CVAT/BDD/COCO) + Models</text><text class="t" x="160" y="92">FR-00..FR-04 (Taxonomy, BBox, Attrs)</text><text class="t" x="160" y="114">Khung engine.py &amp; cli.py</text><text class="lbl" x="160" y="150" text-anchor="middle" style="fill:var(--accent);font-weight:700">DoD Tuần 1: Pytest Parser + BBox 100%</text>
+    <path class="edge" d="M305 95 L335 95" marker-end="url(#arr2)"/>
+    <rect class="node" x="338" y="15" width="290" height="160" rx="8"/><text class="tb" x="483" y="42">TUẦN 2 · Ngày 6–10</text><text class="t" x="483" y="70">FR-05..FR-07 (Poly, Mask, SemSeg)</text><text class="t" x="483" y="92">reporter.py + visualizer.py</text><text class="t" x="483" y="114">inject_synthetic_errors.py + MANIFEST</text><text class="lbl" x="483" y="150" text-anchor="middle" style="font-weight:700">DoD Tuần 2: E2E 1 lệnh + Pytest 100%</text>
+    <path class="edge" d="M628 95 L658 95" marker-end="url(#arr2)"/>
+    <rect class="node-pass" x="661" y="15" width="284" height="160" rx="8"/><text class="tb" x="803" y="42">TUẦN 3 · Ngày 11–15</text><text class="t" x="803" y="70">Streamlit Web Demo + Đối chiếu CVAT</text><text class="t" x="803" y="92">Chạy Pilot 100–200 ảnh (evaluate_pilot)</text><text class="t" x="803" y="114">Hoàn thiện Docs &amp; Diễn tập Demo</text><text class="lbl" x="803" y="150" text-anchor="middle" style="fill:var(--pass);font-weight:700">DoD Tuần 3: Đủ 6 đầu ra bắt buộc</text>
+  </svg>
+</div>
+
+<h2 id="10-quan-tri-rui-ro-phuong-an-du-phong">10. Quản trị Rủi ro &amp; Phương án Dự phòng</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Mã</th>
+<th style="text-align: left;">Rủi ro</th>
+<th style="text-align: center;">Mức độ</th>
+<th style="text-align: left;">Biện pháp kiểm soát &amp; Dự phòng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>R1</strong></td>
+<td style="text-align: left;">Tập BDD100K 100K (<code>det_20</code>) không có instance mask; Task 2 Semantic Seg của Cohort 5A không có BBox đi kèm</td>
+<td style="text-align: center;">Cao</td>
+<td style="text-align: left;">Xác minh dữ liệu ngay Ngày 1. Với rule <em>Mask lệch BBox</em>, sử dụng giao tập <code>10K ins_seg</code> + <code>det_20</code> hoặc bộ mẫu kiểm soát xuất từ CVAT có đủ cặp BBox + Polygon/Mask; ghi rõ giới hạn này trong báo cáo &amp; demo.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>R2</strong></td>
+<td style="text-align: left;">Lệch tên class giữa BDD100K (<code>person</code>/<code>motor</code>/<code>bike</code>), Task 1 (<code>pedestrian</code>/<code>traffic light</code>) và Task 2 (<code>person</code>/<code>traffic_light</code>)</td>
+<td style="text-align: center;">Cao</td>
+<td style="text-align: left;">Tách riêng 3 Profile trong <code>configs/qc_config.yaml</code> để kiểm tra Taxonomy chính xác tuyệt đối, đồng thời dùng <code>class_alias_map</code> khi đối chiếu chéo Mask ↔ BBox.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>R3</strong></td>
+<td style="text-align: left;">Cảnh báo giả (FP) quá cao ở lỗi trùng lặp BBox trên ảnh đường phố đông xe</td>
+<td style="text-align: center;">Cao</td>
+<td style="text-align: left;">Bắt buộc dùng tổ hợp <code>IoU</code> + <code>khoảng cách tâm</code> + <code>tỷ lệ diện tích</code> + <code>occluded</code>/<code>track_id</code> và hiệu chỉnh ngưỡng trên ảnh thực tế ở Tuần 2.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>R4</strong></td>
+<td style="text-align: left;">Lỗi lệch hệ tọa độ khi đọc CVAT XML <code>&lt;mask&gt;</code> RLE hoặc đường cong Bezier <code>'C'</code> của BDD100K</td>
+<td style="text-align: center;">Trung bình</td>
+<td style="text-align: left;">Cộng dịch <code>(+left, +top)</code> ngay tại tầng Parser cho CVAT <code>&lt;mask&gt;</code>; rời rạc hóa Bezier trước khi tạo Shapely <code>Polygon</code>; có unit test riêng cho cả 2 trường hợp.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>R5</strong></td>
+<td style="text-align: left;">Shapely <code>buffer(0)</code> làm biến mất cánh hình nơ (bowtie) hoặc <code>make_valid</code> crash khi gặp <code>NaN</code></td>
+<td style="text-align: center;">Trung bình</td>
+<td style="text-align: left;">Lọc <code>NaN</code>/<code>Inf</code> và <code>&lt; 3</code> đỉnh trước khi dựng hình; chỉ đo diện tích sau <code>make_valid(method="structure", keep_collapsed=False)</code>.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>R6</strong></td>
+<td style="text-align: left;">Sa đà làm đẹp giao diện Web khiến chậm tiến độ lõi QC Engine hoặc Pilot</td>
+<td style="text-align: center;">Trung bình</td>
+<td style="text-align: left;">Tuân thủ nghiêm thứ tự ưu tiên Mục 1.4: khóa ổn định Parser + QC Engine + Báo cáo CSV/JSON xong hẳn ở Tuần 2 rồi mới tập trung Streamlit ở Tuần 3.</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="11-cong-nghe-thu-vien-khuyen-nghi-requirementstxt">11. Công nghệ &amp; Thư viện khuyến nghị (<code>requirements.txt</code>)</h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th style="text-align: left;">Thư viện</th>
+<th style="text-align: left;">Vai trò trong dự án</th>
+<th style="text-align: center;">Phiên bản tối thiểu</th>
+<th style="text-align: center;">Mức độ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><code>python</code></td>
+<td style="text-align: left;">Ngôn ngữ lập trình chính</td>
+<td style="text-align: center;"><code>&gt;= 3.10</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>numpy</code></td>
+<td style="text-align: left;">Xử lý mảng tọa độ, tính IoU, thao tác mask nhị phân</td>
+<td style="text-align: center;"><code>&gt;= 1.26</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>opencv-python-headless</code></td>
+<td style="text-align: left;">Đọc ảnh, xử lý mask, vẽ overlay lỗi</td>
+<td style="text-align: center;"><code>&gt;= 4.9</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>shapely</code></td>
+<td style="text-align: left;">Kiểm tra Polygon hợp lệ, tự giao cắt (<code>explain_validity</code>, <code>make_valid</code>)</td>
+<td style="text-align: center;"><code>&gt;= 2.1</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pillow</code></td>
+<td style="text-align: left;">Giải mã an toàn bitmask RGBA PNG &amp; đọc kích thước ảnh</td>
+<td style="text-align: center;"><code>&gt;= 10.0</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pandas</code></td>
+<td style="text-align: left;">Tổng hợp bảng thống kê, lọc lỗi và xuất CSV/JSON</td>
+<td style="text-align: center;"><code>&gt;= 2.2</code></td>
+<td style="text-align: center;">Nên dùng</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pyyaml</code></td>
+<td style="text-align: left;">Nạp và kiểm tra cấu hình <code>configs/qc_config.yaml</code></td>
+<td style="text-align: center;"><code>&gt;= 6.0</code></td>
+<td style="text-align: center;">Bắt buộc</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>streamlit</code></td>
+<td style="text-align: left;">Giao diện Web Demo tương tác Tuần 3</td>
+<td style="text-align: center;"><code>&gt;= 1.35</code></td>
+<td style="text-align: center;">Khuyến nghị</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pytest</code></td>
+<td style="text-align: left;">Kiểm thử đơn vị, lỗi giả lập và E2E</td>
+<td style="text-align: center;"><code>&gt;= 8.0</code></td>
+<td style="text-align: center;">Nên dùng</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>pycocotools</code> <em>(tùy chọn)</em></td>
+<td style="text-align: left;">Giải mã COCO RLE nén (có thể dự phòng bằng bộ giải mã NumPy thuần)</td>
+<td style="text-align: center;"><code>&gt;= 2.0.7</code></td>
+<td style="text-align: center;">Tùy chọn</td>
+</tr>
+</tbody>
+</table></div>
+  </main>
+</div>
+</body>
+</html>
