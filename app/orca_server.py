@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sys
 import tempfile
 import uuid
@@ -40,6 +41,7 @@ CONFIG_PATH = ROOT / "configs" / "qc_config.yaml"
 DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
 REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
 WEB_DIR = Path(__file__).resolve().parent / "web"
+ALLOWED_DATA_ROOTS = (ROOT / "tests" / "fixtures", ROOT / "private")
 MAX_SESSIONS = 16
 
 
@@ -74,6 +76,75 @@ _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
 app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+def _validate_allowed_dir(path_str: str) -> Optional[Path]:
+    """Validate that a server-side directory path is permitted and within ALLOWED_DATA_ROOTS."""
+    cleaned = path_str.strip()
+    if not cleaned:
+        return None
+    if os.environ.get("ORCA_UPLOAD_ONLY", "").strip() == "1":
+        raise HTTPException(
+            status_code=403,
+            detail="Server-side directory paths are disabled in ORCA_UPLOAD_ONLY mode",
+        )
+    try:
+        resolved = Path(cleaned).expanduser().resolve()
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=403,
+            detail="Directory path is outside allowed data roots",
+        ) from exc
+    if not any(resolved.is_relative_to(root.resolve()) for root in ALLOWED_DATA_ROOTS):
+        raise HTTPException(
+            status_code=403,
+            detail="Directory path is outside allowed data roots",
+        )
+    return resolved
+
+
+def _discover_presets() -> dict[str, dict[str, Any]]:
+    """Return available built-in and mentor demo presets whose annotation files exist on disk."""
+    mentor_root = ROOT / "private" / "mentor_test"
+    candidates = [
+        {
+            "id": "demo_a_sample",
+            "label": "Profile A · Built-in Demo Sample",
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "ann_path": DEMO_DIR / "annotations.xml",
+            "images_dir": DEMO_DIR / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "mentor_profile_a",
+            "label": "Profile A · Mentor Test (Urban)",
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "ann_path": mentor_root / "01_profile_a_cvat_urban" / "annotations.xml",
+            "images_dir": mentor_root / "01_profile_a_cvat_urban" / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "mentor_profile_b",
+            "label": "Profile B · Mentor Test (SemSeg)",
+            "profile": "cvat_semantic_seg",
+            "dataset_format": "cvat_xml",
+            "ann_path": mentor_root / "02_profile_b_semseg" / "annotations.xml",
+            "images_dir": mentor_root / "02_profile_b_semseg" / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "mentor_profile_c",
+            "label": "Profile C · Mentor Test (BDD100K + ins_seg)",
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "ann_path": mentor_root / "03_profile_c_bdd100k" / "annotations.json",
+            "images_dir": mentor_root / "03_profile_c_bdd100k" / "images",
+            "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
+        },
+    ]
+    return {c["id"]: c for c in candidates if c["ann_path"].is_file()}
 
 
 def _get_session(session_id: str) -> CachedSession:
@@ -324,11 +395,28 @@ def get_config() -> dict[str, Any]:
     }
 
 
+@app.get("/api/presets")
+def get_presets() -> dict[str, Any]:
+    """Return available demo presets without exposing server-side filesystem paths."""
+    presets = [
+        {
+            "id": pid,
+            "label": p["label"],
+            "profile": p["profile"],
+            "dataset_format": p["dataset_format"],
+            "has_ins_seg": bool(p["ins_seg_dir"] is not None and p["ins_seg_dir"].is_dir()),
+        }
+        for pid, p in _discover_presets().items()
+    ]
+    return {"presets": presets}
+
+
 @app.post("/api/run")
 async def post_run(
     profile: str = Form("cvat_bbox_polygon_polyline"),
     dataset_format: str = Form("cvat_xml"),
     use_demo: bool = Form(True),
+    preset_id: str = Form(""),
     images_dir: str = Form(""),
     ins_seg_dir: str = Form(""),
     tolerance_px: float = Form(1.0),
@@ -337,8 +425,79 @@ async def post_run(
     warn_ratio_hold_pct: float = Form(10.0),
     file: Optional[UploadFile] = File(default=None),
 ) -> dict[str, Any]:
-    """Execute Auto-QC on demo data or an uploaded annotation file and cache the session."""
+    """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
     base_cfg = load_config(CONFIG_PATH)
+    images_dir_warning: Optional[str] = None
+    cleaned_preset_id = preset_id.strip()
+    cleaned_images_dir = images_dir.strip()
+    cleaned_ins_seg_dir = ins_seg_dir.strip()
+    default_demo_img_dir = str(DEMO_DIR / "images")
+    source_name = ""
+
+    if cleaned_preset_id:
+        presets = _discover_presets()
+        preset = presets.get(cleaned_preset_id)
+        if preset is None:
+            raise HTTPException(status_code=404, detail=f"Unknown preset: {cleaned_preset_id}")
+        profile = preset["profile"]
+        dataset_format = preset["dataset_format"]
+        cleaned_images_dir = str(preset["images_dir"])
+        cleaned_ins_seg_dir = (
+            str(preset["ins_seg_dir"])
+            if preset["ins_seg_dir"] is not None and preset["ins_seg_dir"].is_dir()
+            else ""
+        )
+        ann_bytes = preset["ann_path"].read_bytes()
+        source_name = cleaned_preset_id
+    else:
+        if profile not in base_cfg.profiles:
+            raise HTTPException(status_code=400, detail=f"Unknown profile: {profile}")
+        if dataset_format not in {"cvat_xml", "bdd100k"}:
+            raise HTTPException(status_code=400, detail=f"Unsupported dataset_format: {dataset_format}")
+
+        if use_demo:
+            if dataset_format != "cvat_xml":
+                raise HTTPException(status_code=400, detail="Demo sample only supports cvat_xml format.")
+            demo_xml = DEMO_DIR / "annotations.xml"
+            if not demo_xml.is_file():
+                raise HTTPException(status_code=404, detail="Demo annotations.xml not found.")
+            if cleaned_images_dir and not (
+                cleaned_images_dir == default_demo_img_dir
+                or Path(cleaned_images_dir).expanduser().resolve() == (DEMO_DIR / "images").resolve()
+            ):
+                resolved_img = _validate_allowed_dir(cleaned_images_dir)
+                cleaned_images_dir = str(resolved_img) if resolved_img else ""
+            resolved_ins = _validate_allowed_dir(cleaned_ins_seg_dir)
+            cleaned_ins_seg_dir = str(resolved_ins) if resolved_ins else ""
+            ann_bytes = demo_xml.read_bytes()
+            source_name = "demo_sample"
+        else:
+            if file is None:
+                raise HTTPException(status_code=400, detail="Annotation file is required when use_demo is false.")
+            if cleaned_images_dir:
+                is_default_demo = cleaned_images_dir == default_demo_img_dir
+                if not is_default_demo:
+                    try:
+                        is_default_demo = (
+                            Path(cleaned_images_dir).expanduser().resolve()
+                            == (DEMO_DIR / "images").resolve()
+                        )
+                    except (OSError, ValueError):
+                        is_default_demo = False
+                if is_default_demo:
+                    images_dir_warning = (
+                        "Default demo_sample/images folder was skipped for custom upload to prevent false "
+                        "'Image file not found' errors. Provide your own images directory if needed."
+                    )
+                    cleaned_images_dir = ""
+                else:
+                    resolved_img = _validate_allowed_dir(cleaned_images_dir)
+                    cleaned_images_dir = str(resolved_img) if resolved_img else ""
+            resolved_ins = _validate_allowed_dir(cleaned_ins_seg_dir)
+            cleaned_ins_seg_dir = str(resolved_ins) if resolved_ins else ""
+            ann_bytes = await file.read()
+            source_name = file.filename or "upload"
+
     if profile not in base_cfg.profiles:
         raise HTTPException(status_code=400, detail=f"Unknown profile: {profile}")
     if dataset_format not in {"cvat_xml", "bdd100k"}:
@@ -353,31 +512,6 @@ async def post_run(
         warn_hold_ratio=warn_hold_ratio,
     )
 
-    images_dir_warning: Optional[str] = None
-    cleaned_images_dir = images_dir.strip()
-    default_demo_img_dir = str(DEMO_DIR / "images")
-
-    if use_demo:
-        if dataset_format != "cvat_xml":
-            raise HTTPException(status_code=400, detail="Demo sample only supports cvat_xml format.")
-        demo_xml = DEMO_DIR / "annotations.xml"
-        if not demo_xml.is_file():
-            raise HTTPException(status_code=404, detail="Demo annotations.xml not found.")
-        ann_bytes = demo_xml.read_bytes()
-    else:
-        if file is None:
-            raise HTTPException(status_code=400, detail="Annotation file is required when use_demo is false.")
-        ann_bytes = await file.read()
-        if cleaned_images_dir and (
-            cleaned_images_dir == default_demo_img_dir
-            or Path(cleaned_images_dir).resolve() == (DEMO_DIR / "images").resolve()
-        ):
-            images_dir_warning = (
-                "Default demo_sample/images folder was skipped for custom upload to prevent false "
-                "'Image file not found' errors. Provide your own images directory if needed."
-            )
-            cleaned_images_dir = ""
-
     try:
         frames = _parse_frames_from_bytes(
             ann_bytes=ann_bytes,
@@ -385,7 +519,7 @@ async def post_run(
             profile=profile,
             dataset_format=dataset_format,
             images_dir_str=cleaned_images_dir,
-            ins_seg_dir_str=ins_seg_dir.strip(),
+            ins_seg_dir_str=cleaned_ins_seg_dir,
         )
     except (ET.ParseError, json.JSONDecodeError, ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=400, detail=f"Invalid annotation file: {exc}") from exc
@@ -427,6 +561,7 @@ async def post_run(
 
     return {
         "session_id": session_id,
+        "source_name": source_name,
         "profile": profile,
         "dataset_format": dataset_format,
         "config_sha256": active_cfg.config_sha256,

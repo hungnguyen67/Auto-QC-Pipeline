@@ -379,3 +379,96 @@ def test_malformed_upload_returns_400(client: TestClient) -> None:
     )
     assert bad_json_resp.status_code == 400
     assert "Invalid annotation file" in bad_json_resp.json()["detail"]
+
+
+def test_path_outside_allowed_roots_returns_403(client: TestClient) -> None:
+    xml_bytes = _build_cvat_xml([{"name": "frame_001.jpg", "boxes": []}])
+    for bad_dir in ("C:/Windows", str(ROOT.parent), str(orca_server.DEMO_DIR / ".." / ".." / "..")):
+        resp = client.post(
+            "/api/run",
+            data={
+                "profile": "cvat_bbox_polygon_polyline",
+                "dataset_format": "cvat_xml",
+                "use_demo": "false",
+                "images_dir": bad_dir,
+            },
+            files={"file": ("test.xml", xml_bytes, "application/xml")},
+        )
+        assert resp.status_code == 403, f"Expected 403 for {bad_dir}, got {resp.status_code}"
+        assert "outside allowed data roots" in resp.json()["detail"]
+
+    ins_resp = client.post(
+        "/api/run",
+        data={
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "use_demo": "false",
+            "images_dir": "",
+            "ins_seg_dir": "C:/Windows",
+        },
+        files={"file": ("bdd.json", _build_bdd100k_json(), "application/json")},
+    )
+    assert ins_resp.status_code == 403
+    assert "outside allowed data roots" in ins_resp.json()["detail"]
+
+
+def test_upload_only_mode_blocks_images_dir_with_403(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ORCA_UPLOAD_ONLY", "1")
+    xml_bytes = _build_cvat_xml([{"name": "frame_001.jpg", "boxes": []}])
+    resp = client.post(
+        "/api/run",
+        data={
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "use_demo": "false",
+            "images_dir": str(ROOT / "tests" / "fixtures"),
+        },
+        files={"file": ("test.xml", xml_bytes, "application/xml")},
+    )
+    assert resp.status_code == 403
+    assert "ORCA_UPLOAD_ONLY" in resp.json()["detail"]
+
+
+def test_get_presets_returns_demo_a_sample_without_leaking_paths(client: TestClient) -> None:
+    resp = client.get("/api/presets")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert "presets" in data
+    presets = data["presets"]
+    ids = [p["id"] for p in presets]
+    assert "demo_a_sample" in ids
+    demo_preset = next(p for p in presets if p["id"] == "demo_a_sample")
+    assert demo_preset["profile"] == "cvat_bbox_polygon_polyline"
+    assert demo_preset["dataset_format"] == "cvat_xml"
+    assert demo_preset["has_ins_seg"] is False
+    assert set(demo_preset.keys()) == {"id", "label", "profile", "dataset_format", "has_ins_seg"}
+    raw_json = json.dumps(data)
+    assert str(ROOT) not in raw_json
+    assert str(ROOT).replace("\\", "/") not in raw_json
+
+
+def test_post_run_with_preset_id_demo_a_sample(client: TestClient) -> None:
+    resp = client.post(
+        "/api/run",
+        data={
+            "preset_id": "demo_a_sample",
+            "tolerance_px": "1.0",
+            "min_width_px": "8.0",
+            "iou_error_threshold": "0.90",
+            "warn_ratio_hold_pct": "10",
+        },
+    )
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["gate_decision"] == "REWORK"
+    assert data["profile"] == "cvat_bbox_polygon_polyline"
+    assert data["dataset_format"] == "cvat_xml"
+    assert len(data["errors"]) > 0
+
+    unknown_resp = client.post(
+        "/api/run",
+        data={"preset_id": "nonexistent_preset"},
+    )
+    assert unknown_resp.status_code == 404

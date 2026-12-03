@@ -61,6 +61,11 @@ def _encode_rle(mask: np.ndarray) -> str:
 def _isolate_orca_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     orca_server._SESSION_CACHE.clear()
     monkeypatch.setattr(orca_server, "REVIEWED_PATH", tmp_path / "reviewed_warnings.json")
+    monkeypatch.setattr(
+        orca_server,
+        "ALLOWED_DATA_ROOTS",
+        (*orca_server.ALLOWED_DATA_ROOTS, tmp_path, LEC_D10_IMAGES),
+    )
 
 
 def test_scenario_1_real_demo_sample_profile_a_cli_and_orca(tmp_path: Path) -> None:
