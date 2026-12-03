@@ -13,9 +13,9 @@ from qc_engine.rules import (
     BaseRule,
     BBoxRule,
     PolygonRule,
+    SemSegRule,
     TaxonomyRule,
 )
-from qc_engine.rules.semseg_rules import SemSegRule
 
 GateDecision = Literal["RELEASE", "HOLD", "REWORK"]
 

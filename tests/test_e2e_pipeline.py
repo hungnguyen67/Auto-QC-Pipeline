@@ -656,3 +656,65 @@ def test_e2e_profile_b_semantic_seg_pipeline(tmp_path: Path) -> None:
         if e["error_type"] == "SEMSEG_CLASS_OVERLAP"
     }
     assert "car" not in overlap_classes
+
+
+def test_streamlit_app_profile_b_semantic_seg() -> None:
+    """AppTest renders cvat_semantic_seg without exceptions and tab_stats handles non-bbox shapes."""
+    import importlib.util
+    import numpy as np
+    from streamlit.testing.v1 import AppTest
+    from qc_engine.models import AnnotationRecord, MaskGeometry, PolygonGeometry
+
+    at = AppTest.from_file("app/streamlit_app.py", default_timeout=15)
+    at.run()
+    assert not at.exception
+
+    at.sidebar.selectbox[0].select("cvat_semantic_seg").run()
+    assert not at.exception
+    assert len(at.tabs) == 3
+
+    spec = importlib.util.spec_from_file_location("streamlit_app", Path("app/streamlit_app.py"))
+    assert spec is not None and spec.loader is not None
+    streamlit_app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(streamlit_app)
+
+    poly_ann = AnnotationRecord(
+        frame_id="f0",
+        annotation_id="p1",
+        class_name="road",
+        shape_type="polygon",
+        polygons=[PolygonGeometry(exterior=[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)])],
+    )
+    mask_ann = AnnotationRecord(
+        frame_id="f0",
+        annotation_id="m1",
+        class_name="sidewalk",
+        shape_type="mask",
+        mask=MaskGeometry(mask=np.ones((4, 5), dtype=bool), origin_xy=(0, 0)),
+    )
+    empty_ann = AnnotationRecord(
+        frame_id="f0",
+        annotation_id="e1",
+        class_name="car",
+        shape_type="points",
+    )
+    assert streamlit_app._annotation_area_px2(poly_ann) == 100.0
+    assert streamlit_app._annotation_area_px2(mask_ann) == 20.0
+    assert pd.isna(streamlit_app._annotation_area_px2(empty_ann))
+
+    sdf = pd.DataFrame(
+        [
+            {"frame_id": "f0", "class_name": "road", "area_px2": streamlit_app._annotation_area_px2(poly_ann)},
+            {"frame_id": "f0", "class_name": "sidewalk", "area_px2": streamlit_app._annotation_area_px2(mask_ann)},
+            {"frame_id": "f0", "class_name": "car", "area_px2": streamlit_app._annotation_area_px2(empty_ann)},
+        ]
+    )
+    sdf["area_px2"] = pd.to_numeric(sdf["area_px2"], errors="coerce")
+    agg = sdf.groupby("class_name", as_index=False).agg(
+        so_luong=("frame_id", "count"),
+        dien_tich_trung_vi=("area_px2", "median"),
+    )
+    medians = dict(zip(agg["class_name"], agg["dien_tich_trung_vi"]))
+    assert medians["road"] == 100.0
+    assert medians["sidewalk"] == 20.0
+    assert pd.isna(medians["car"])

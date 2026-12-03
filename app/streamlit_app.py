@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import tempfile
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Optional
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -27,7 +29,7 @@ if str(SRC_DIR) not in sys.path:
 
 from qc_engine.config import QCConfig, load_config  # noqa: E402
 from qc_engine.engine import QCRunResult, run_qc  # noqa: E402
-from qc_engine.models import ErrorRecord, FrameRecord  # noqa: E402
+from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa: E402
 from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
 from qc_engine.parsers.normalizer import normalize_frames  # noqa: E402
 from qc_engine.reporter import write_reports  # noqa: E402
@@ -315,6 +317,29 @@ def _save_reviewed_file(reviewed: dict[str, dict[str, str]]) -> None:
         json.dumps({"reviewed": items}, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
+
+
+def _annotation_area_px2(ann: AnnotationRecord) -> float:
+    """Return annotation area in px^2 for stats aggregation, or NaN if unavailable."""
+    if ann.bbox is not None:
+        return float(ann.bbox.area)
+    if ann.mask is not None and ann.mask.mask is not None:
+        return float(np.count_nonzero(ann.mask.mask))
+    if ann.polygons:
+        total_area = 0.0
+        has_valid = False
+        for poly in ann.polygons:
+            pts = poly.exterior
+            if len(pts) >= 3 and all(math.isfinite(x) and math.isfinite(y) for x, y in pts):
+                s = sum(
+                    pts[i][0] * pts[(i + 1) % len(pts)][1]
+                    - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                    for i in range(len(pts))
+                )
+                total_area += abs(s) * 0.5
+                has_valid = True
+        return total_area if has_valid else float("nan")
+    return float("nan")
 
 
 def main() -> None:
@@ -632,7 +657,7 @@ def main() -> None:
         rows = []
         for fr in frames:
             for ann in fr.annotations:
-                area = ann.bbox.area if ann.bbox is not None else None
+                area = _annotation_area_px2(ann)
                 rows.append(
                     {
                         "frame_id": fr.frame_id,
@@ -644,6 +669,7 @@ def main() -> None:
                 )
         if rows:
             sdf = pd.DataFrame(rows)
+            sdf["area_px2"] = pd.to_numeric(sdf["area_px2"], errors="coerce")
             summary_tbl = (
                 sdf.groupby("class_name", as_index=False)
                 .agg(

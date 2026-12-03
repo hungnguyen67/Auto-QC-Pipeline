@@ -259,12 +259,12 @@ def test_semseg_unlabeled_gaps_warning_and_empty_frame(qc_config: QCConfig) -> N
 
 def test_semseg_non_finite_polygon_skipped_safely(qc_config: QCConfig) -> None:
     bad_poly = PolygonGeometry(
-        exterior=[(math.nan, 0.0), (10.0, math.inf), (20.0, 20.0), (0.0, 20.0)],
+        exterior=[(math.nan, 0.0), (10.0, 0.0), (20.0, 20.0), (0.0, 20.0)],
         closed=True,
     )
     ann = _make_poly_ann("bad", "road", [bad_poly])
     frame = _make_frame([ann], width=100, height=100)
 
     errors = SemSegRule().evaluate(frame, qc_config, PROFILE_B)
-    # Only 2 finite vertices -> skipped safely; frame remains unlabeled -> SEMSEG_UNLABELED_GAPS
+    # Any non-finite vertex skips the entire polygon; frame remains unlabeled -> SEMSEG_UNLABELED_GAPS
     assert [e.error_type for e in errors] == ["SEMSEG_UNLABELED_GAPS"]

@@ -177,6 +177,7 @@ def _compute_crop_bounds(
             target_ann.shape_type == "mask"
             and target_ann.mask is not None
             and target_ann.mask.mask is not None
+            and target_ann.mask.mask.ndim == 2
         ):
             mh, mw = target_ann.mask.mask.shape[:2]
             if mh > 0 and mw > 0:

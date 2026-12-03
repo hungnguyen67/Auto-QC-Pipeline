@@ -18,14 +18,12 @@ def _rasterize_polygon(ann: AnnotationRecord, h: int, w: int) -> Optional[np.nda
         return None
     canvas = np.zeros((h, w), dtype=np.uint8)
     for poly in ann.polygons:
-        pts = [
-            (x, y)
-            for x, y in poly.exterior
-            if math.isfinite(x) and math.isfinite(y)
-        ]
-        if len(pts) >= 3:
-            arr = np.round(np.array(pts, dtype=np.float64)).astype(np.int32)
-            cv2.fillPoly(canvas, [arr], 1)
+        if len(poly.exterior) < 3 or not all(
+            math.isfinite(x) and math.isfinite(y) for x, y in poly.exterior
+        ):
+            continue
+        arr = np.round(np.array(poly.exterior, dtype=np.float64)).astype(np.int32)
+        cv2.fillPoly(canvas, [arr], 1)
     if not np.any(canvas):
         return None
     return canvas > 0
