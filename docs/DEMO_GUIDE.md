@@ -19,12 +19,15 @@ Mặc định ứng dụng mở tại: `http://localhost:8501`
 ## 2. Cách thao tác trên Thanh bên (Sidebar)
 
 1. **Profile dữ liệu:**
-   - Chọn `cvat_bbox_polygon_polyline` (Profile A — luồng chủ lực gồm 20 class: 10 BBox, 2 Polygon `area/*`, 8 Polyline `lane/*`).
-2. **Nạp file CVAT XML 1.1:**
-   - Để trống nếu muốn xem nhanh bộ mẫu demo có sẵn (`tests/fixtures/demo_sample/annotations.xml`).
-   - Hoặc bấm **Browse files** để tải lên file `.xml` export từ CVAT (ví dụ: `D:\VINUNI\Level 2\Lec d10\data\v1_raw_cvat\annotations.xml`).
+   - `cvat_bbox_polygon_polyline` (**Profile A** — luồng chủ lực gồm 20 class: 10 BBox, 2 Polygon `area/*`, 8 Polyline `lane/*`).
+   - `cvat_semantic_seg` (**Profile B** — 19 class Semantic Segmentation, kiểm tra Color Map chuẩn, chồng lấn class theo `z_order` và hở pixel).
+   - `bdd100k` (**Profile C** — 12 class BDD100K `det_20`, `poly2d` đường cong Bezier `'C'`, thuộc tính frame `weather`/`scene`/`timeofday`, và kiểm tra lệch Mask ↔ BBox `10K ins_seg`).
+2. **Định dạng đầu vào (`cvat_xml` | `bdd100k`):**
+   - Chọn `cvat_xml` cho Profile A / Profile B (tải lên `.xml` hoặc để trống để dùng bộ mẫu demo `tests/fixtures/demo_sample/annotations.xml`).
+   - Chọn `bdd100k` cho Profile C (tải lên file `.json` nhãn BDD100K; có thể nhập thêm **Thư mục mask `10K ins_seg` PNG** nếu kiểm tra đối chiếu Mask ↔ BBox).
 3. **Thư mục ảnh cục bộ (tùy chọn):**
-   - Nhập đường dẫn thư mục chứa ảnh `.jpg`/`.png` tương ứng với file XML (ví dụ: `D:\VINUNI\Level 2\Lec d10\data\v1_raw_cvat\images`).
+   - Nhập đường dẫn thư mục chứa ảnh `.jpg`/`.png` tương ứng với file nhãn (ví dụ: `D:\VINUNI\Level 2\Lec d10\data\v1_raw_cvat\images`).
+   - *Lưu ý:* Nếu bạn upload file XML/JSON của bộ dữ liệu khác, hãy cập nhật hoặc xóa đường dẫn mặc định `tests/fixtures/demo_sample/images` để tránh báo nhầm `Image file not found`.
    - Hệ thống chỉ đọc kích thước ảnh và vẽ overlay lên bản sao trên RAM, **tuyệt đối không ghi đè file ảnh gốc**.
 4. **Điều chỉnh ngưỡng & Chạy QC:**
    - Có thể kéo các thanh trượt (`Dung sai tràn viền`, `Kích thước BBox tối thiểu`, `Ngưỡng IoU trùng lặp`, `Ngưỡng HOLD`) rồi bấm nút **Chạy QC** để chạy lại kiểm tra với ngưỡng mới.
@@ -61,6 +64,7 @@ Mặc định ứng dụng mở tại: `http://localhost:8501`
   - **Tải errors.json:** File JSON chuẩn hóa kèm `config_sha256`, `summary` và danh sách chi tiết `errors`.
 - **Trình xem ảnh & Overlay (bên phải):**
   - **Khung Đỏ / Vàng cam:** Nhãn đang bị báo lỗi.
+  - **Lớp phủ Mask bán trong suốt (40%):** Tô màu theo bảng màu chuẩn 19 class (`Profile B`) hoặc khung `mask_bbox` màu Cyan (`Profile C`) để đối chiếu độ lệch Mask ↔ BBox.
   - **Dấu chữ thập `+` màu Đỏ:** Tọa độ điểm tự giao cắt (`location["point"]`) trên Polygon lỗi.
   - **Viền Xanh lá (`Xem trước bản sửa`):** Kết quả sửa thử hình học bằng `shapely.make_valid` để đối chiếu trực quan.
   - **`Hiện tất cả nhãn`:** Bật/tắt các nhãn bình thường xung quanh (màu xám nhạt) để dễ quan sát ngữ cảnh.
@@ -78,6 +82,7 @@ Mặc định ứng dụng mở tại: `http://localhost:8501`
 
 Nếu muốn chạy kiểm tra hàng loạt không cần mở giao diện Web:
 
+**Profile A (`cvat_bbox_polygon_polyline` — CVAT XML 1.1):**
 ```powershell
 $env:PYTHONPATH = "src"
 python -m qc_engine.cli `
@@ -87,6 +92,31 @@ python -m qc_engine.cli `
   --profile cvat_bbox_polygon_polyline `
   --config configs/qc_config.yaml `
   --out reports/lec_d10_test
+```
+
+**Profile B (`cvat_semantic_seg` — CVAT XML 1.1):**
+```powershell
+$env:PYTHONPATH = "src"
+python -m qc_engine.cli `
+  --input "<duong_dan_semseg.xml>" `
+  --images "<thu_muc_anh>" `
+  --format cvat_xml `
+  --profile cvat_semantic_seg `
+  --config configs/qc_config.yaml `
+  --out reports/semseg_test
+```
+
+**Profile C (`bdd100k` — BDD100K JSON + tùy chọn `--ins-seg-dir`):**
+```powershell
+$env:PYTHONPATH = "src"
+python -m qc_engine.cli `
+  --input "<duong_dan_bdd100k.json>" `
+  --images "<thu_muc_anh>" `
+  --ins-seg-dir "<thu_muc_bitmask_rgba_png>" `
+  --format bdd100k `
+  --profile bdd100k `
+  --config configs/qc_config.yaml `
+  --out reports/bdd100k_test
 ```
 
 Mã thoát (Exit Code):
