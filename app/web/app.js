@@ -118,6 +118,99 @@ function updateGateAndTelemetry() {
     const shortSha = state.configSha256 ? state.configSha256.slice(0, 12) : "--";
     statusSha.textContent = `sha: ${shortSha}`;
   }
+
+  const navProb = $("nav-problems-pill");
+  if (navProb) navProb.textContent = String(state.errors.length);
+  const navWarn = $("nav-warnings-pill");
+  if (navWarn) navWarn.textContent = String(unreviewedWarnCount);
+
+  const ovEyebrow = $("ov-profile-eyebrow");
+  if (ovEyebrow && state.profile) {
+    ovEyebrow.textContent = `${state.profile} · ${state.datasetFormat || "cvat_xml"}`;
+  }
+  const ovTitle = $("ov-batch-title");
+  if (ovTitle) {
+    const srcText = ($("active-source-label")?.textContent || "").replace(/^Source:\s*/i, "").trim();
+    ovTitle.textContent = srcText || "Dataset Overview";
+  }
+
+  renderDecisionView(errCount, unreviewedWarnCount, totalFrames);
+}
+
+function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
+  const verdict = $("decision-verdict");
+  const summaryLine = $("decision-summary-line");
+  const warnMeta = $("decision-warn-meta");
+  const listEl = $("decision-warnings-list");
+
+  const decision = String(state.gateDecision || "IDLE").toUpperCase();
+  if (verdict) {
+    verdict.textContent = decision;
+    verdict.className = "decision-verdict";
+    if (decision === "REWORK") verdict.classList.add("is-rework");
+    else if (decision === "HOLD") verdict.classList.add("is-hold");
+    else if (decision === "RELEASE") verdict.classList.add("is-release");
+  }
+  if (summaryLine) {
+    summaryLine.textContent =
+      decision === "IDLE"
+        ? "Run QC to evaluate release readiness."
+        : `${totalFrames} frames · ${errCount} blocking errors · ${unreviewedWarnCount} open warnings`;
+  }
+  if (warnMeta) {
+    warnMeta.textContent = `${unreviewedWarnCount} open`;
+  }
+  if (!listEl) return;
+
+  const warnings = state.errors
+    .map((err, idx) => ({ err, idx }))
+    .filter(({ err }) => err.severity === "WARNING");
+
+  if (!warnings.length) {
+    listEl.innerHTML =
+      '<div class="empty-state empty-compact"><p class="empty-sub">No warnings pending review.</p></div>';
+    return;
+  }
+
+  listEl.innerHTML = warnings
+    .map(({ err, idx }) => {
+      const acked = Boolean(state.reviewedWarnings[warningKey(err)]);
+      return (
+        `<div class="decision-row">` +
+        `<span class="sev-pill sev-warning">${acked ? "ACK" : "WARN"}</span>` +
+        `<div class="decision-row-main">` +
+        `<span class="decision-row-title">${escapeHtml(err.error_type)} · ${escapeHtml(err.frame_id)}</span>` +
+        `<span class="decision-row-sub">${escapeHtml(err.class_name)} (${escapeHtml(err.annotation_id)}) — ${escapeHtml(err.message)}</span>` +
+        `</div>` +
+        `<div style="display:flex;gap:8px;align-items:center;">` +
+        `<button type="button" class="link-action" data-dec-inspect="${idx}">Inspect</button>` +
+        `<button type="button" class="${acked ? "btn-secondary-pill" : "btn-apple-primary"} btn-sm" data-dec-ack="${idx}" data-acked="${acked ? "1" : "0"}">${acked ? "Undo" : "Acknowledge"}</button>` +
+        `</div>` +
+        `</div>`
+      );
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-dec-inspect]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-dec-inspect"));
+      if (Number.isInteger(idx)) {
+        switchView("workbench");
+        selectError(idx, { scrollIntoView: true });
+      }
+    });
+  });
+
+  listEl.querySelectorAll("[data-dec-ack]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.getAttribute("data-dec-ack"));
+      const wasAcked = btn.getAttribute("data-acked") === "1";
+      if (Number.isInteger(idx)) {
+        state.selectedErrorIndex = idx;
+        await submitWarningReview(!wasAcked);
+      }
+    });
+  });
 }
 
 function updateStatusProblemPos() {
@@ -495,7 +588,7 @@ function formatIssuePayload(err, mode) {
   }
 
   const lines = [
-    `[ORCA QC] ${err.severity} - ${err.error_type}`,
+    `[Auto-QC] ${err.severity} - ${err.error_type}`,
     `Frame: ${err.frame_id} | Annotation: ${err.annotation_id} | Class: ${err.class_name}`,
     `CVAT Issue Type: ${err.cvat_issue_type || "UNCERTAIN_BOUNDARY"}`,
     `Guideline: ${err.guideline_ref || "--"}`,
@@ -539,15 +632,15 @@ function renderInspector() {
 
   const metricsStr = err.metrics ? JSON.stringify(err.metrics) : "{}";
   detailsBox.innerHTML =
-    `<div class="review-header"><span class="review-title">Finding Details</span>` +
+    `<div class="review-header"><span class="mono" style="font-size:12px;font-weight:600;color:var(--apple-ink);">${escapeHtml(err.error_type)}</span>` +
     `<span class="sev-pill ${err.severity === "ERROR" ? "sev-error" : "sev-warning"}">${escapeHtml(err.severity)}</span></div>` +
-    `<div class="mono" style="font-size:11.5px;color:var(--orca-text);font-weight:600;">${escapeHtml(err.error_type)}</div>` +
-    `<div style="font-size:12px;color:var(--orca-text-dim);">Frame: <span class="mono" style="color:var(--orca-text);">${escapeHtml(err.frame_id)}</span> | Ann: <span class="mono" style="color:var(--orca-text);">${escapeHtml(err.annotation_id)}</span></div>` +
-    `<div style="font-size:12px;color:var(--orca-text-dim);">Class: <span style="color:var(--orca-text);">${escapeHtml(err.class_name)}</span> | Category: <span style="color:var(--orca-text);">${escapeHtml(err.qc_category)}</span></div>` +
-    `<div style="font-size:12px;color:var(--orca-text-dim);">CVAT Issue: <span class="mono" style="color:var(--orca-text);">${escapeHtml(err.cvat_issue_type)}</span></div>` +
-    `<div style="font-size:12px;color:var(--orca-text-dim);">Guideline: <span style="color:var(--orca-text);">${escapeHtml(err.guideline_ref)}</span></div>` +
-    `<div style="font-size:12px;color:var(--orca-text);">${escapeHtml(err.message)}</div>` +
-    `<pre class="code-box mono" style="margin-top:4px;">${escapeHtml(metricsStr)}</pre>`;
+    `<div style="display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px 8px;font-size:12px;">` +
+    `<span style="color:var(--apple-muted);">Frame</span><span class="mono">${escapeHtml(err.frame_id)}</span>` +
+    `<span style="color:var(--apple-muted);">Object</span><span class="mono">${escapeHtml(err.annotation_id)} · ${escapeHtml(err.class_name)}</span>` +
+    `<span style="color:var(--apple-muted);">Rule</span><span>${escapeHtml(err.guideline_ref || err.cvat_issue_type || "--")}</span>` +
+    `</div>` +
+    `<div style="font-size:12px;color:var(--apple-muted);margin-top:2px;">${escapeHtml(err.message)}</div>` +
+    `<details style="margin-top:2px;"><summary style="font-size:11.5px;color:var(--apple-blue);cursor:pointer;">Metrics</summary><pre class="code-box mono" style="margin-top:6px;">${escapeHtml(metricsStr)}</pre></details>`;
 
   if (reviewBox) {
     if (err.severity === "WARNING") {
@@ -580,11 +673,11 @@ function renderBarChart(containerId, countsMap, barColor) {
     .map(([label, count]) => {
       const pct = Math.round((count / maxVal) * 100);
       return (
-        `<div style="display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:8px;font-size:12px;">` +
-        `<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(label)}">${escapeHtml(label)}</span>` +
-        `<div style="height:10px;background:var(--orca-bg-void);border:1px solid var(--orca-border);border-radius:4px;overflow:hidden;">` +
-        `<div style="height:100%;width:${pct}%;background:${barColor};"></div></div>` +
-        `<span class="mono" style="text-align:right;color:var(--orca-text-dim);">${count}</span>` +
+        `<div style="display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:12px;font-size:12.5px;">` +
+        `<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--apple-ink);" title="${escapeHtml(label)}">${escapeHtml(label)}</span>` +
+        `<div style="height:8px;background:var(--apple-bg);border-radius:980px;overflow:hidden;">` +
+        `<div style="height:100%;width:${pct}%;background:${barColor};border-radius:980px;"></div></div>` +
+        `<span class="mono" style="text-align:right;color:var(--apple-muted);">${count}</span>` +
         `</div>`
       );
     })
@@ -804,22 +897,58 @@ function triggerExport(kind) {
   link.remove();
 }
 
+function switchView(view) {
+  if (!view) return;
+  document.querySelectorAll("[data-view]").forEach((b) => {
+    const match = b.getAttribute("data-view") === view;
+    const isAnalysisTab = view === "consistency" && b.classList.contains("nav-link") && b.getAttribute("data-view") === "analytics";
+    b.classList.toggle("is-active", match || isAnalysisTab);
+    if (b.classList.contains("nav-link")) {
+      if (match || isAnalysisTab) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    }
+  });
+  document.querySelectorAll(".workspace-view").forEach((v) => v.classList.remove("is-active"));
+  const target = $(`view-${view}`);
+  if (target) target.classList.add("is-active");
+}
+
+function setSidebarOpen(open) {
+  const shell = $("orca-shell");
+  const sidebar = $("sidebar");
+  if (!shell || !sidebar) return;
+  shell.classList.toggle("sidebar-collapsed", !open);
+  sidebar.classList.toggle("is-collapsed", !open);
+}
+
 function bindNavigationAndActions() {
   document.querySelectorAll("[data-view]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const view = btn.getAttribute("data-view");
-      if (!view) return;
-      document.querySelectorAll("[data-view]").forEach((b) => b.classList.remove("is-active"));
-      btn.classList.add("is-active");
-      document.querySelectorAll(".workspace-view").forEach((v) => v.classList.remove("is-active"));
-      const target = $(`view-${view}`);
-      if (target) target.classList.add("is-active");
+    btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
+  });
+
+  document.querySelectorAll("[data-view-jump]").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      switchView(el.getAttribute("data-view-jump"));
     });
   });
 
   $("btn-toggle-sidebar")?.addEventListener("click", () => {
-    $("orca-shell")?.classList.toggle("sidebar-collapsed");
-    $("sidebar")?.classList.toggle("is-collapsed");
+    const isCollapsed = $("sidebar")?.classList.contains("is-collapsed");
+    setSidebarOpen(Boolean(isCollapsed));
+  });
+  $("btn-close-sidebar")?.addEventListener("click", () => setSidebarOpen(false));
+  $("drawer-backdrop")?.addEventListener("click", () => setSidebarOpen(false));
+
+  $("btn-overview-upload")?.addEventListener("click", () => {
+    setSidebarOpen(true);
+    $("input-file")?.focus();
+  });
+
+  $("btn-theme-toggle")?.addEventListener("click", () => {
+    const root = document.documentElement;
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
   });
 
   $("select-format")?.addEventListener("change", syncInsSegVisibility);
@@ -886,6 +1015,10 @@ function bindNavigationAndActions() {
 
 function bindKeyboardShortcuts() {
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      setSidebarOpen(false);
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       e.preventDefault();
       runQC();
@@ -947,6 +1080,35 @@ async function loadPresets() {
         options.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
       }
       presetSel.innerHTML = options.join("");
+    }
+
+    const grid = $("overview-presets-grid");
+    if (grid && presets.length > 0) {
+      grid.innerHTML = presets
+        .map(
+          (p) =>
+            `<div class="preset-tile">` +
+            `<div class="preset-tile-top">` +
+            `<span class="preset-eyebrow">${escapeHtml(p.profile || "")}</span>` +
+            `<h3 class="preset-title">${escapeHtml(p.label)}</h3>` +
+            `<p class="preset-meta mono">${escapeHtml(p.dataset_format || "")}</p>` +
+            `</div>` +
+            `<div class="preset-tile-foot">` +
+            `<button type="button" class="link-action" data-preset-run="${escapeHtml(p.id)}">Load &amp; Inspect</button>` +
+            `</div>` +
+            `</div>`
+        )
+        .join("");
+
+      grid.querySelectorAll("[data-preset-run]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-preset-run");
+          if (!id) return;
+          if ($("select-preset")) $("select-preset").value = id;
+          await runSelectedPreset();
+          switchView("workbench");
+        });
+      });
     }
   } catch (err) {
     showToast(`Failed to load presets: ${err?.message || err}`, "error");
