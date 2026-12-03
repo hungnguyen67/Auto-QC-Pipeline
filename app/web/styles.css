@@ -1129,8 +1129,16 @@ input[type="range"] {
 }
 
 /* ==========================================================================
-   PAGE 4: DECISION
+   DECISION SECTION (MERGED BELOW ANALYSIS)
    ========================================================================== */
+.decision-section-split {
+  padding-top: 28px;
+  border-top: 1px solid var(--apple-border);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
 .decision-hero {
   background: var(--apple-surface);
   border-radius: 22px;
