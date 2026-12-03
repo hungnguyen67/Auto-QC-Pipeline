@@ -82,6 +82,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"Error: Config file not found: {config_path}", file=sys.stderr)
         return 1
 
+    if images_dir is not None and not images_dir.is_dir():
+        print(f"Error: Images directory not found: {images_dir}", file=sys.stderr)
+        return 1
+
     if dataset_format != "cvat_xml":
         print(f"Error: Unsupported dataset format: {dataset_format!r}", file=sys.stderr)
         return 1

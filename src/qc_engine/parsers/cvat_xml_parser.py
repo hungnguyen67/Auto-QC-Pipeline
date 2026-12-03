@@ -69,7 +69,7 @@ def _parse_attributes(elem: ET.Element) -> dict[str, Any]:
         if name is not None:
             attrs[name] = (child.text or "").strip()
 
-    if "occluded" in elem.attrib and "occluded" not in attrs:
+    if "occluded" in elem.attrib and not any(k.lower() == "occluded" for k in attrs):
         raw_occ = elem.attrib["occluded"].strip()
         if raw_occ == "1":
             attrs["occluded"] = True
@@ -174,7 +174,7 @@ def _parse_shape(
     attributes = _parse_attributes(elem)
     z_order = _parse_int(elem.attrib.get("z_order"))
     group_id = elem.attrib.get("group_id")
-    track_id = elem.attrib.get("track_id")
+    track_id = elem.attrib.get("track_id") or None
 
     bbox: Optional[BBox] = None
     polygons: list[PolygonGeometry] = []

@@ -245,3 +245,26 @@ def test_normalize_frames_lowercases_keys_coerces_bools_and_maps_aliases(tmp_pat
         "moving": False,
         "color": "Red",
     }
+
+
+def test_mixed_case_occluded_attribute_takes_precedence_and_empty_track_id_is_none(
+    tmp_path: Path,
+) -> None:
+    xml = """<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <image id="0" name="f_occ.jpg" width="100" height="100">
+    <box label="car" occluded="0" track_id="" xtl="1" ytl="2" xbr="10" ybr="20">
+      <attribute name="Occluded">true</attribute>
+    </box>
+  </image>
+</annotations>
+"""
+    xml_path = _write_xml(tmp_path, xml)
+    frames = CVATXMLParser().parse(xml_path)
+    ann = frames[0].annotations[0]
+    assert ann.track_id is None
+    assert "occluded" not in ann.attributes
+    assert ann.attributes["Occluded"] == "true"
+
+    normalized = normalize_frames(frames, _make_config())
+    assert normalized[0].annotations[0].attributes["occluded"] is True

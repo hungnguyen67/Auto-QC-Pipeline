@@ -71,8 +71,14 @@ class AttributeRule(BaseRule):
         location: dict[str, Any],
         errors: list[ErrorRecord],
     ) -> None:
+        attrs_lower = {k.lower(): v for k, v in attrs.items()}
         for attr_name, expected_spec in schema.items():
-            if attr_name not in attrs or attrs[attr_name] is None or attrs[attr_name] == "":
+            key_lower = attr_name.lower()
+            if (
+                key_lower not in attrs_lower
+                or attrs_lower[key_lower] is None
+                or attrs_lower[key_lower] == ""
+            ):
                 errors.append(
                     ErrorRecord(
                         frame_id=frame_id,
@@ -89,7 +95,7 @@ class AttributeRule(BaseRule):
                 )
                 continue
 
-            val = attrs[attr_name]
+            val = attrs_lower[key_lower]
             if expected_spec == "bool":
                 if not isinstance(val, bool):
                     errors.append(

@@ -487,3 +487,110 @@ def test_e2e_unsupported_format_returns_exit_1(tmp_path: Path) -> None:
         ]
     )
     assert exit_code == 1
+
+
+def test_e2e_invalid_profile_returns_exit_1(tmp_path: Path, capsys: Any) -> None:
+    xml_path = tmp_path / "annotations.xml"
+    _write_cvat_xml(xml_path, [])
+    exit_code = cli.main(
+        [
+            "--input",
+            str(xml_path),
+            "--profile",
+            "unknown_profile_xyz",
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(tmp_path / "reports"),
+        ]
+    )
+    assert exit_code == 1
+    captured = capsys.readouterr()
+    assert "unknown_profile_xyz" in captured.err
+
+
+def test_e2e_nonexistent_images_dir_returns_exit_1(tmp_path: Path, capsys: Any) -> None:
+    xml_path = tmp_path / "annotations.xml"
+    _write_cvat_xml(xml_path, [])
+    missing_images = tmp_path / "no_such_images_dir"
+    exit_code = cli.main(
+        [
+            "--input",
+            str(xml_path),
+            "--images",
+            str(missing_images),
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(tmp_path / "reports"),
+        ]
+    )
+    assert exit_code == 1
+    captured = capsys.readouterr()
+    assert "Images directory not found" in captured.err
+
+
+def test_e2e_polygon_polyline_and_nan_box_produce_rfc8259_json(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    _create_jpg(images_dir / "frame_mix.jpg")
+
+    xml_path = tmp_path / "annotations.xml"
+    xml_path.write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <version>1.1</version>
+  <image id="0" name="frame_mix.jpg" width="1280" height="720">
+    <polygon label="area/direct" points="10,10;110,110;110,10;10,110" z_order="0" />
+    <polyline label="lane/single white" points="100,200;105,200" z_order="0" />
+    <box label="car" source="manual" occluded="0" xtl="NaN" ytl="100" xbr="200" ybr="220" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">false</attribute>
+    </box>
+  </image>
+</annotations>
+""",
+        encoding="utf-8",
+    )
+
+    out_dir = tmp_path / "reports"
+    exit_code = cli.main(
+        [
+            "--input",
+            str(xml_path),
+            "--images",
+            str(images_dir),
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(out_dir),
+        ]
+    )
+    assert exit_code == 20
+
+    raw_json = (out_dir / "errors.json").read_text(encoding="utf-8")
+
+    def _reject_non_rfc8259_constant(token: str) -> Any:
+        raise ValueError(f"Non-RFC-8259 JSON constant found: {token}")
+
+    payload = json.loads(raw_json, parse_constant=_reject_non_rfc8259_constant)
+    assert payload["summary"]["total_annotations"] == 3
+    error_types = {e["error_type"] for e in payload["errors"]}
+    assert "POLYGON_SELF_INTERSECTION" in error_types
+    assert "BBOX_INVALID_COORDS" in error_types
+
+    df = pd.read_csv(out_dir / "errors.csv", encoding="utf-8-sig")
+    bowtie_rows = df[df["error_type"] == "POLYGON_SELF_INTERSECTION"]
+    assert len(bowtie_rows) == 1
+    assert pd.notna(bowtie_rows.iloc[0]["loc_point_x"])
+    assert pd.notna(bowtie_rows.iloc[0]["loc_point_y"])
+
+    # Verify NaN box location was sanitized to null
+    nan_box_errors = [
+        e for e in payload["errors"] if e["error_type"] == "BBOX_INVALID_COORDS"
+    ]
+    assert len(nan_box_errors) == 1
+    assert nan_box_errors[0]["location"] == {
+        "bbox": None,
+        "mask_bbox": None,
+        "point": None,
+    }

@@ -67,6 +67,7 @@ def run_qc(
     resolved_profile = (
         profile_name if profile_name is not None else str(config.dataset["profile"])
     )
+    config.get_profile(resolved_profile)
     resolved_format = (
         dataset_format
         if dataset_format is not None

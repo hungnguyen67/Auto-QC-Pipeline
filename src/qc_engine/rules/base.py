@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from typing import Any
 
@@ -15,13 +16,18 @@ def empty_location() -> dict[str, Any]:
 def annotation_location(ann: AnnotationRecord) -> dict[str, Any]:
     """Build a standard error location payload from an annotation's geometry."""
     if ann.bbox is not None:
+        coords = (ann.bbox.x_min, ann.bbox.y_min, ann.bbox.x_max, ann.bbox.y_max)
+        if not all(math.isfinite(c) for c in coords):
+            return empty_location()
         return {
-            "bbox": [ann.bbox.x_min, ann.bbox.y_min, ann.bbox.x_max, ann.bbox.y_max],
+            "bbox": list(coords),
             "mask_bbox": None,
             "point": None,
         }
     if ann.polygons and ann.polygons[0].exterior:
         first_pt = ann.polygons[0].exterior[0]
+        if not (math.isfinite(first_pt[0]) and math.isfinite(first_pt[1])):
+            return empty_location()
         return {
             "bbox": None,
             "mask_bbox": None,

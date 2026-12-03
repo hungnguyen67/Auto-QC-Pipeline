@@ -6,6 +6,7 @@ import pytest
 
 from qc_engine.config import QCConfig, load_config
 from qc_engine.models import AnnotationRecord, BBox, FrameRecord, PolygonGeometry
+from qc_engine.parsers import normalize_frames
 from qc_engine.rules import AttributeRule, BaseRule, TaxonomyRule
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "qc_config.yaml"
@@ -379,3 +380,28 @@ def test_attribute_polygon_and_polyline_without_bbox_attrs_pass_in_profile_a(
     )
     frame = _make_valid_frame([poly, line])
     assert AttributeRule().evaluate(frame, qc_config, PROFILE_A) == []
+
+
+def test_attribute_camelcase_schema_after_normalize_frames(qc_config: QCConfig) -> None:
+    valid_ann = _make_bbox_ann(
+        ann_id="tl_ok",
+        class_name="traffic light",
+        attributes={"occluded": False, "truncated": False, "trafficLightColor": "green"},
+    )
+    invalid_ann = _make_bbox_ann(
+        ann_id="tl_bad",
+        class_name="traffic light",
+        attributes={"occluded": False, "truncated": False, "trafficLightColor": "purple"},
+    )
+    frame = _make_valid_frame(
+        [valid_ann, invalid_ann],
+        frame_attributes={"Weather": "clear", "Scene": "city street", "TimeOfDay": "daytime"},
+    )
+    normalized = normalize_frames([frame], qc_config)
+    errors = AttributeRule().evaluate(normalized[0], qc_config, "bdd100k")
+
+    assert len(errors) == 1
+    err = errors[0]
+    assert err.annotation_id == "tl_bad"
+    assert err.error_type == "INVALID_ATTRIBUTE_VALUE"
+    assert "trafficLightColor" in err.message
