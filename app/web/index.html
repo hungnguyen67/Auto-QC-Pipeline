@@ -128,6 +128,15 @@
         <section class="sidebar-section">
           <h2 class="section-heading">Dataset Source</h2>
           <div class="field">
+            <label for="select-preset">Demo Preset</label>
+            <select id="select-preset" class="control-input">
+              <option value="">-- Select Preset --</option>
+            </select>
+          </div>
+          <div class="source-actions">
+            <button id="btn-run-preset" type="button" class="btn btn-secondary">Load &amp; Run Preset</button>
+          </div>
+          <div class="field">
             <label for="input-file">Annotation File (.xml / .json)</label>
             <input id="input-file" type="file" class="control-file" accept=".xml,.json">
           </div>

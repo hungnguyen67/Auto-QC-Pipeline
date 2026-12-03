@@ -30,6 +30,8 @@ REQUIRED_IDS = [
     "sidebar",
     "select-profile",
     "select-format",
+    "select-preset",
+    "btn-run-preset",
     "input-file",
     "btn-use-demo",
     "active-source-label",
@@ -199,7 +201,9 @@ def test_app_js_served_and_binds_all_api_routes_without_emojis() -> None:
     for token in (
         "escapeHtml",
         "/api/config",
+        "/api/presets",
         "/api/run",
+        "preset_id",
         "/api/overlay/",
         "/api/reviewed",
         "/api/export/",

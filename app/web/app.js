@@ -6,6 +6,8 @@
 const state = {
   sessionId: null,
   config: null,
+  presets: [],
+  activePresetId: "",
   useDemo: true,
   uploadedFile: null,
   profile: "",
@@ -652,7 +654,9 @@ async function runQC() {
     fd.append("iou_error_threshold", $("slider-dup-iou")?.value || "0.90");
     fd.append("warn_ratio_hold_pct", $("slider-warn-hold")?.value || "10");
 
-    if (!state.useDemo && state.uploadedFile) {
+    if (state.activePresetId) {
+      fd.append("preset_id", state.activePresetId);
+    } else if (!state.useDemo && state.uploadedFile) {
       fd.append("file", state.uploadedFile);
     }
 
@@ -823,6 +827,9 @@ function bindNavigationAndActions() {
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
     if (file) {
+      state.activePresetId = "";
+      const presetSel = $("select-preset");
+      if (presetSel) presetSel.value = "";
       state.uploadedFile = file;
       state.useDemo = false;
       const label = $("active-source-label");
@@ -831,6 +838,9 @@ function bindNavigationAndActions() {
   });
 
   $("btn-use-demo")?.addEventListener("click", () => {
+    state.activePresetId = "";
+    const presetSel = $("select-preset");
+    if (presetSel) presetSel.value = "";
     state.useDemo = true;
     state.uploadedFile = null;
     const fileInput = $("input-file");
@@ -846,6 +856,8 @@ function bindNavigationAndActions() {
     syncInsSegVisibility();
   });
 
+  $("select-preset")?.addEventListener("change", runSelectedPreset);
+  $("btn-run-preset")?.addEventListener("click", runSelectedPreset);
   $("btn-run-qc")?.addEventListener("click", runQC);
   $("btn-export-csv")?.addEventListener("click", () => triggerExport("csv"));
   $("btn-export-json")?.addEventListener("click", () => triggerExport("json"));
@@ -920,6 +932,56 @@ function bindKeyboardShortcuts() {
   });
 }
 
+async function loadPresets() {
+  try {
+    const resp = await fetch("/api/presets");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const presets = Array.isArray(data.presets) ? data.presets : [];
+    state.presets = presets;
+
+    const presetSel = $("select-preset");
+    if (presetSel) {
+      const options = ['<option value="">-- Select Preset --</option>'];
+      for (const p of presets) {
+        options.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
+      }
+      presetSel.innerHTML = options.join("");
+    }
+  } catch (err) {
+    showToast(`Failed to load presets: ${err?.message || err}`, "error");
+  }
+}
+
+async function runSelectedPreset() {
+  const presetId = $("select-preset")?.value || "";
+  const preset = state.presets.find((p) => p.id === presetId);
+  if (!preset) {
+    showToast("Select a preset first.", "info");
+    return;
+  }
+
+  const profileSel = $("select-profile");
+  if (profileSel && preset.profile) {
+    profileSel.value = preset.profile;
+  }
+  const formatSel = $("select-format");
+  if (formatSel && preset.dataset_format) {
+    formatSel.value = preset.dataset_format;
+  }
+  syncInsSegVisibility();
+
+  state.uploadedFile = null;
+  state.useDemo = false;
+  state.activePresetId = preset.id;
+  const fileInput = $("input-file");
+  if (fileInput) fileInput.value = "";
+  const label = $("active-source-label");
+  if (label) label.textContent = `Source: ${preset.label}`;
+
+  await runQC();
+}
+
 async function boot() {
   bindSliderDisplays();
   bindViewportPanZoom();
@@ -970,6 +1032,8 @@ async function boot() {
     if ($("input-images-dir") && cfg.default_demo_images_dir) {
       $("input-images-dir").value = cfg.default_demo_images_dir;
     }
+
+    await loadPresets();
 
     if (cfg.demo_available) {
       await runQC();
