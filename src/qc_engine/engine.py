@@ -12,6 +12,7 @@ from qc_engine.rules import (
     AttributeRule,
     BaseRule,
     BBoxRule,
+    MaskBBoxRule,
     PolygonRule,
     SemSegRule,
     TaxonomyRule,
@@ -77,7 +78,14 @@ def run_qc(
     active_rules: list[BaseRule] = (
         rules
         if rules is not None
-        else [TaxonomyRule(), AttributeRule(), BBoxRule(), PolygonRule(), SemSegRule()]
+        else [
+            TaxonomyRule(),
+            AttributeRule(),
+            BBoxRule(),
+            MaskBBoxRule(),
+            PolygonRule(),
+            SemSegRule(),
+        ]
     )
 
     t0 = time.perf_counter()

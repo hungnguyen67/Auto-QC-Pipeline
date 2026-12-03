@@ -7,7 +7,7 @@ from typing import Optional
 
 from qc_engine.config import load_config
 from qc_engine.engine import run_qc
-from qc_engine.parsers import CVATXMLParser, normalize_frames
+from qc_engine.parsers import BDD100KParser, CVATXMLParser, normalize_frames
 from qc_engine.reporter import write_reports
 
 
@@ -33,7 +33,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--format",
         default="cvat_xml",
-        help="Annotation format (default: cvat_xml).",
+        help="Annotation format (cvat_xml or bdd100k; default: cvat_xml).",
+    )
+    parser.add_argument(
+        "--ins-seg-dir",
+        required=False,
+        default=None,
+        type=Path,
+        help="Optional directory containing BDD100K instance segmentation PNG masks.",
     )
     parser.add_argument(
         "--profile",
@@ -70,6 +77,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     input_path: Path = args.input
     config_path: Path = args.config
     images_dir: Optional[Path] = args.images
+    ins_seg_dir: Optional[Path] = args.ins_seg_dir
     dataset_format: str = args.format
     out_dir: Path = args.out
     reviewed_path: Optional[Path] = args.reviewed
@@ -86,13 +94,29 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"Error: Images directory not found: {images_dir}", file=sys.stderr)
         return 1
 
-    if dataset_format != "cvat_xml":
+    if ins_seg_dir is not None and not ins_seg_dir.is_dir():
+        print(
+            f"Error: Instance segmentation directory not found: {ins_seg_dir}",
+            file=sys.stderr,
+        )
+        return 1
+
+    if dataset_format not in {"cvat_xml", "bdd100k"}:
         print(f"Error: Unsupported dataset format: {dataset_format!r}", file=sys.stderr)
         return 1
 
     try:
         config = load_config(config_path)
-        raw_frames = CVATXMLParser().parse(input_path, images_dir=images_dir)
+        if dataset_format == "bdd100k":
+            bezier_samples = int(
+                config.get_rule("polygon_validity").get("bezier_samples_per_segment", 8)
+            )
+            raw_frames = BDD100KParser(
+                bezier_samples=bezier_samples,
+                ins_seg_dir=ins_seg_dir,
+            ).parse(input_path, images_dir=images_dir)
+        else:
+            raw_frames = CVATXMLParser().parse(input_path, images_dir=images_dir)
         frames = normalize_frames(raw_frames, config)
         result = run_qc(
             frames=frames,

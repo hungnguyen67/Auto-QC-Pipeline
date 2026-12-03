@@ -30,6 +30,7 @@ if str(SRC_DIR) not in sys.path:
 from qc_engine.config import QCConfig, load_config  # noqa: E402
 from qc_engine.engine import QCRunResult, run_qc  # noqa: E402
 from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa: E402
+from qc_engine.parsers.bdd100k_parser import BDD100KParser  # noqa: E402
 from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
 from qc_engine.parsers.normalizer import normalize_frames  # noqa: E402
 from qc_engine.reporter import write_reports  # noqa: E402
@@ -203,8 +204,9 @@ def run_qc_pipeline_cached(
     config_json: str,
     config_sha256: str,
     images_dir_str: str,
+    dataset_format: str = "cvat_xml",
 ) -> tuple[list[FrameRecord], QCRunResult]:
-    """Parse CVAT XML, normalize frames, and execute QC Engine (cached by content + config hash)."""
+    """Parse annotations (CVAT XML or BDD100K JSON), normalize frames, and execute QC Engine."""
     raw_cfg = json.loads(config_json)
     cfg = QCConfig(
         raw=raw_cfg,
@@ -217,20 +219,32 @@ def run_qc_pipeline_cached(
     )
 
     with tempfile.TemporaryDirectory() as tmp_dir:
-        xml_path = Path(tmp_dir) / "annotations.xml"
-        xml_path.write_bytes(xml_bytes)
         img_dir = Path(images_dir_str) if images_dir_str else None
-        frames = CVATXMLParser().parse(
-            xml_path,
-            images_dir=img_dir if (img_dir and img_dir.is_dir()) else None,
-        )
+        resolved_img_dir = img_dir if (img_dir and img_dir.is_dir()) else None
+        if dataset_format == "bdd100k":
+            ann_path = Path(tmp_dir) / "annotations.json"
+            ann_path.write_bytes(xml_bytes)
+            bezier_samples = int(
+                cfg.get_rule("polygon_validity").get("bezier_samples_per_segment", 8)
+            )
+            frames = BDD100KParser(bezier_samples=bezier_samples).parse(
+                ann_path,
+                images_dir=resolved_img_dir,
+            )
+        else:
+            xml_path = Path(tmp_dir) / "annotations.xml"
+            xml_path.write_bytes(xml_bytes)
+            frames = CVATXMLParser().parse(
+                xml_path,
+                images_dir=resolved_img_dir,
+            )
 
     frames = normalize_frames(frames, cfg)
     result = run_qc(
         frames=frames,
         config=cfg,
         profile_name=profile_name,
-        dataset_format="cvat_xml",
+        dataset_format=dataset_format,
     )
     return frames, result
 
@@ -366,9 +380,14 @@ def main() -> None:
             list(base_cfg.profiles.keys()),
             index=0,
         )
+        dataset_format = st.selectbox(
+            "Định dạng dữ liệu",
+            ["cvat_xml", "bdd100k"],
+            index=0,
+        )
         uploaded_xml = st.file_uploader(
-            "Nạp CVAT XML 1.1 (mặc định dùng mẫu Demo)",
-            type=["xml"],
+            "Nạp file annotation (CVAT XML hoặc BDD100K JSON)",
+            type=["xml", "json"],
         )
         custom_img_dir = st.text_input(
             "Thư mục ảnh cục bộ (tùy chọn)",
@@ -417,6 +436,9 @@ def main() -> None:
 
     if uploaded_xml is not None:
         xml_bytes = uploaded_xml.getvalue()
+    elif dataset_format == "bdd100k":
+        st.info("Đã chọn định dạng BDD100K. Vui lòng upload file JSON BDD100K ở thanh bên để chạy Auto-QC.")
+        return
     else:
         demo_xml = DEMO_DIR / "annotations.xml"
         if not demo_xml.is_file():
@@ -433,6 +455,7 @@ def main() -> None:
         config_json=cfg_json,
         config_sha256=active_cfg.config_sha256,
         images_dir_str=custom_img_dir.strip(),
+        dataset_format=dataset_format,
     )
 
     reviewed = st.session_state["reviewed_warnings"]

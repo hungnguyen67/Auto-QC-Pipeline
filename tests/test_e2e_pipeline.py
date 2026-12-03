@@ -718,3 +718,154 @@ def test_streamlit_app_profile_b_semantic_seg() -> None:
     assert medians["road"] == 100.0
     assert medians["sidewalk"] == 20.0
     assert pd.isna(medians["car"])
+
+
+def test_e2e_profile_c_bdd100k_det20_and_poly2d_pipeline(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    _create_jpg(images_dir / "bdd_001.jpg", width=1280, height=720)
+
+    bdd_payload = [
+        {
+            "name": "bdd_001.jpg",
+            "attributes": {
+                "weather": "undefined",
+                "scene": "city street",
+                "timeofday": "daytime",
+            },
+            "labels": [
+                {
+                    "id": "tl1",
+                    "category": "traffic light",
+                    "attributes": {"occluded": False, "truncated": False},
+                    "box2d": {"x1": 100.0, "y1": 80.0, "x2": 140.0, "y2": 150.0},
+                },
+                {
+                    "id": "da1",
+                    "category": "drivable area",
+                    "attributes": {"areaType": "direct"},
+                    "poly2d": [
+                        {
+                            "vertices": [
+                                [100.0, 500.0],
+                                [200.0, 450.0],
+                                [300.0, 450.0],
+                                [400.0, 500.0],
+                                [400.0, 650.0],
+                                [100.0, 650.0],
+                            ],
+                            "types": "LCCLLL",
+                            "closed": True,
+                        }
+                    ],
+                },
+                {
+                    "id": "ln1",
+                    "category": "lane",
+                    "attributes": {},
+                    "poly2d": [
+                        {
+                            "vertices": [
+                                [500.0, 700.0],
+                                [600.0, 500.0],
+                                [640.0, 400.0],
+                            ],
+                            "types": "LLL",
+                            "closed": False,
+                        }
+                    ],
+                },
+            ],
+        }
+    ]
+    json_path = tmp_path / "bdd100k_labels.json"
+    json_path.write_text(json.dumps(bdd_payload), encoding="utf-8")
+
+    out_dir = tmp_path / "reports"
+    exit_code = cli.main(
+        [
+            "--input",
+            str(json_path),
+            "--images",
+            str(images_dir),
+            "--format",
+            "bdd100k",
+            "--profile",
+            "bdd100k",
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(out_dir),
+        ]
+    )
+
+    assert exit_code == 20
+    payload = json.loads((out_dir / "errors.json").read_text(encoding="utf-8"))
+    assert payload["summary"]["gate_decision"] == "REWORK"
+    assert payload["profile"] == "bdd100k"
+    assert payload["dataset_format"] == "bdd100k"
+    assert any(
+        e["error_type"] == "MISSING_REQUIRED_ATTRIBUTE"
+        and "trafficLightColor" in e["message"]
+        for e in payload["errors"]
+    )
+    assert not any("weather" in e["message"] for e in payload["errors"])
+
+
+def test_streamlit_app_profile_c_bdd100k(tmp_path: Path) -> None:
+    """run_qc_pipeline_cached and AppTest support bdd100k format and profile."""
+    import hashlib
+    import importlib.util
+    from streamlit.testing.v1 import AppTest
+
+    images_dir = tmp_path / "images"
+    _create_jpg(images_dir / "bdd_st.jpg", width=1280, height=720)
+    bdd_bytes = json.dumps(
+        [
+            {
+                "name": "bdd_st.jpg",
+                "attributes": {
+                    "weather": "undefined",
+                    "scene": "city street",
+                    "timeofday": "daytime",
+                },
+                "labels": [
+                    {
+                        "id": "tl1",
+                        "category": "traffic light",
+                        "attributes": {"occluded": False, "truncated": False},
+                        "box2d": {"x1": 100.0, "y1": 80.0, "x2": 140.0, "y2": 150.0},
+                    }
+                ],
+            }
+        ]
+    ).encode("utf-8")
+
+    spec = importlib.util.spec_from_file_location("streamlit_app", Path("app/streamlit_app.py"))
+    assert spec is not None and spec.loader is not None
+    streamlit_app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(streamlit_app)
+
+    cfg = load_config(PROJECT_CONFIG)
+    cfg_json = json.dumps(cfg.raw, sort_keys=True)
+    frames, result = streamlit_app.run_qc_pipeline_cached(
+        xml_bytes=bdd_bytes,
+        xml_sha256=hashlib.sha256(bdd_bytes).hexdigest(),
+        profile_name="bdd100k",
+        config_json=cfg_json,
+        config_sha256=cfg.config_sha256,
+        images_dir_str=str(images_dir),
+        dataset_format="bdd100k",
+    )
+    assert len(frames) == 1
+    assert result.profile == "bdd100k"
+    assert result.dataset_format == "bdd100k"
+    assert result.exit_code == 20
+
+    at = AppTest.from_file("app/streamlit_app.py", default_timeout=15)
+    at.run()
+    assert not at.exception
+
+    at.sidebar.selectbox[0].select("bdd100k").run()
+    assert not at.exception
+    at.sidebar.selectbox[1].select("bdd100k").run()
+    assert not at.exception
