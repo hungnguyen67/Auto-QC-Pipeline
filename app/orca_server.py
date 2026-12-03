@@ -1,0 +1,548 @@
+"""FastAPI backend & REST API for the T022 ORCA Web IDE."""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import sys
+import tempfile
+import uuid
+from collections import OrderedDict
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Any, Optional
+
+import cv2
+import numpy as np
+import pandas as pd
+import uvicorn
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from qc_engine.config import QCConfig, load_config  # noqa: E402
+from qc_engine.engine import QCRunResult, run_qc  # noqa: E402
+from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa: E402
+from qc_engine.parsers.bdd100k_parser import BDD100KParser  # noqa: E402
+from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
+from qc_engine.parsers.normalizer import normalize_frames  # noqa: E402
+from qc_engine.reporter import write_reports  # noqa: E402
+from qc_engine.visualizer import draw_overlay  # noqa: E402
+
+CONFIG_PATH = ROOT / "configs" / "qc_config.yaml"
+DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
+REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
+WEB_DIR = Path(__file__).resolve().parent / "web"
+MAX_SESSIONS = 16
+
+
+@dataclass
+class CachedSession:
+    """In-memory cached QC run for overlay rendering, review updates, and exports."""
+
+    session_id: str
+    profile: str
+    dataset_format: str
+    config: QCConfig
+    warn_hold_ratio: float
+    frames: list[FrameRecord]
+    result: QCRunResult
+    gate_decision: str
+    reviewed_warnings: dict[str, dict[str, str]]
+
+
+class ReviewedUpdateRequest(BaseModel):
+    """Payload for acknowledging or unacknowledging a WARNING finding."""
+
+    session_id: str
+    frame_id: str
+    annotation_id: str
+    error_type: str
+    acknowledged: bool
+    reason: str = ""
+
+
+_SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
+
+app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
+if WEB_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+def _get_session(session_id: str) -> CachedSession:
+    session = _SESSION_CACHE.get(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
+    _SESSION_CACHE.move_to_end(session_id)
+    return session
+
+
+def _store_session(session: CachedSession) -> None:
+    _SESSION_CACHE[session.session_id] = session
+    _SESSION_CACHE.move_to_end(session.session_id)
+    while len(_SESSION_CACHE) > MAX_SESSIONS:
+        _SESSION_CACHE.popitem(last=False)
+
+
+def _build_override_config(
+    base_cfg: QCConfig,
+    tol_px: float,
+    min_w: float,
+    dup_iou: float,
+    warn_hold_ratio: float,
+) -> QCConfig:
+    raw = json.loads(json.dumps(base_cfg.raw))
+    raw["rules"]["bbox_bounds"]["tolerance_px"] = float(tol_px)
+    raw["rules"]["bbox_tiny"]["min_width_px"] = float(min_w)
+    raw["rules"]["bbox_tiny"]["min_height_px"] = float(min_w)
+    raw["rules"]["bbox_duplicate"]["iou_error_threshold"] = float(dup_iou)
+    raw["gate"]["warn_ratio_hold"] = float(warn_hold_ratio)
+    cfg_sha = hashlib.sha256(json.dumps(raw, sort_keys=True).encode("utf-8")).hexdigest()
+    return replace(
+        base_cfg,
+        raw=raw,
+        config_sha256=cfg_sha,
+        gate=raw["gate"],
+        rules=raw["rules"],
+    )
+
+
+def _error_to_dict(err: ErrorRecord) -> dict[str, Any]:
+    return {
+        "frame_id": err.frame_id,
+        "annotation_id": err.annotation_id,
+        "related_annotation_id": err.related_annotation_id,
+        "class_name": err.class_name,
+        "error_type": err.error_type,
+        "severity": err.severity,
+        "qc_category": err.qc_category,
+        "cvat_issue_type": err.cvat_issue_type,
+        "guideline_ref": err.guideline_ref,
+        "message": err.message,
+        "location": err.location,
+        "metrics": err.metrics,
+    }
+
+
+def _compute_gate_with_reviewed(
+    result: QCRunResult,
+    reviewed: dict[str, dict[str, str]],
+    warn_ratio_hold: float,
+) -> tuple[str, int, int, int, float]:
+    n_errors = int(result.summary.get("error_count", 0))
+    total_frames = max(1, int(result.summary.get("total_frames", 0)))
+    unreviewed_warn_frames = {
+        e.frame_id
+        for e in result.errors
+        if e.severity == "WARNING"
+        and f"{e.frame_id}|{e.annotation_id}|{e.error_type}" not in reviewed
+    }
+    n_unreviewed_warns = sum(
+        1
+        for e in result.errors
+        if e.severity == "WARNING"
+        and f"{e.frame_id}|{e.annotation_id}|{e.error_type}" not in reviewed
+    )
+    warn_ratio = len(unreviewed_warn_frames) / total_frames
+    if n_errors > 0:
+        return "REWORK", n_errors, n_unreviewed_warns, len(unreviewed_warn_frames), warn_ratio
+    if warn_ratio >= warn_ratio_hold:
+        return "HOLD", n_errors, n_unreviewed_warns, len(unreviewed_warn_frames), warn_ratio
+    return "RELEASE", n_errors, n_unreviewed_warns, len(unreviewed_warn_frames), warn_ratio
+
+
+def _load_initial_reviewed() -> dict[str, dict[str, str]]:
+    if not REVIEWED_PATH.is_file():
+        return {}
+    try:
+        payload = json.loads(REVIEWED_PATH.read_text(encoding="utf-8"))
+        items = payload.get("reviewed", []) if isinstance(payload, dict) else payload
+        out: dict[str, dict[str, str]] = {}
+        for item in items:
+            key = f"{item['frame_id']}|{item['annotation_id']}|{item['error_type']}"
+            out[key] = {"reason": str(item.get("reason", "Đã kiểm tra mắt, hợp lệ"))}
+        return out
+    except (OSError, json.JSONDecodeError, KeyError, TypeError):
+        return {}
+
+
+def _save_reviewed_file(reviewed: dict[str, dict[str, str]]) -> None:
+    REVIEWED_PATH.parent.mkdir(parents=True, exist_ok=True)
+    items = []
+    for key, meta in sorted(reviewed.items()):
+        frame_id, ann_id, error_type = key.split("|", 2)
+        items.append(
+            {
+                "frame_id": frame_id,
+                "annotation_id": ann_id,
+                "error_type": error_type,
+                "reason": meta.get("reason", ""),
+            }
+        )
+    REVIEWED_PATH.write_text(
+        json.dumps({"reviewed": items}, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+
+def _annotation_area_px2(ann: AnnotationRecord) -> float:
+    """Return annotation area in px^2 for stats aggregation, or NaN if unavailable."""
+    if ann.bbox is not None:
+        return float(ann.bbox.area)
+    if ann.mask is not None and ann.mask.mask is not None:
+        return float(np.count_nonzero(ann.mask.mask))
+    if ann.shape_type == "polygon" and ann.polygons:
+        total_area = 0.0
+        has_valid = False
+        for poly in ann.polygons:
+            pts = poly.exterior
+            if len(pts) >= 3 and all(math.isfinite(x) and math.isfinite(y) for x, y in pts):
+                s = sum(
+                    pts[i][0] * pts[(i + 1) % len(pts)][1]
+                    - pts[(i + 1) % len(pts)][0] * pts[i][1]
+                    for i in range(len(pts))
+                )
+                total_area += abs(s) * 0.5
+                has_valid = True
+        return total_area if has_valid else float("nan")
+    return float("nan")
+
+
+def _safe_float(val: Any) -> Optional[float]:
+    if val is None or pd.isna(val):
+        return None
+    f = float(val)
+    return f if math.isfinite(f) else None
+
+
+def _compute_consistency_stats(frames: list[FrameRecord]) -> list[dict[str, Any]]:
+    rows = [
+        {
+            "frame_id": fr.frame_id,
+            "class_name": ann.class_name,
+            "area_px2": _annotation_area_px2(ann),
+            "occluded": ann.attributes.get("occluded"),
+            "truncated": ann.attributes.get("truncated"),
+        }
+        for fr in frames
+        for ann in fr.annotations
+    ]
+    if not rows:
+        return []
+
+    sdf = pd.DataFrame(rows)
+    sdf["area_px2"] = pd.to_numeric(sdf["area_px2"], errors="coerce")
+    sdf["occluded_num"] = pd.to_numeric(sdf["occluded"], errors="coerce")
+    sdf["truncated_num"] = pd.to_numeric(sdf["truncated"], errors="coerce")
+
+    stats: list[dict[str, Any]] = []
+    for class_name, grp in sdf.groupby("class_name", sort=True):
+        area_valid = grp["area_px2"].dropna()
+        occ_valid = grp["occluded_num"].dropna()
+        trunc_valid = grp["truncated_num"].dropna()
+        stats.append(
+            {
+                "class_name": str(class_name),
+                "count": int(len(grp)),
+                "median_area_px2": _safe_float(area_valid.median()) if len(area_valid) else None,
+                "occluded_rate": round(float(occ_valid.mean()), 2) if len(occ_valid) else None,
+                "truncated_rate": round(float(trunc_valid.mean()), 2) if len(trunc_valid) else None,
+            }
+        )
+    return stats
+
+
+def _parse_frames_from_bytes(
+    ann_bytes: bytes,
+    cfg: QCConfig,
+    profile: str,
+    dataset_format: str,
+    images_dir_str: str,
+    ins_seg_dir_str: str,
+) -> list[FrameRecord]:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        img_dir = Path(images_dir_str) if images_dir_str else None
+        resolved_img_dir = img_dir if (img_dir and img_dir.is_dir()) else None
+
+        if dataset_format == "bdd100k":
+            ann_path = Path(tmp_dir) / "annotations.json"
+            ann_path.write_bytes(ann_bytes)
+            bezier_samples = int(
+                cfg.get_rule("polygon_validity").get("bezier_samples_per_segment", 8)
+            )
+            ins_dir = Path(ins_seg_dir_str) if ins_seg_dir_str else None
+            resolved_ins_dir = ins_dir if (ins_dir and ins_dir.is_dir()) else None
+            ins_seg_category_map = cfg.get_profile(profile).get("ins_seg_category_map")
+            return BDD100KParser(
+                bezier_samples=bezier_samples,
+                ins_seg_dir=resolved_ins_dir,
+                ins_seg_category_map=ins_seg_category_map,
+            ).parse(ann_path, images_dir=resolved_img_dir)
+
+        xml_path = Path(tmp_dir) / "annotations.xml"
+        xml_path.write_bytes(ann_bytes)
+        return CVATXMLParser().parse(xml_path, images_dir=resolved_img_dir)
+
+
+def _render_reports_bytes(result: QCRunResult) -> tuple[bytes, bytes]:
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        csv_path, json_path = write_reports(result, Path(tmp_dir))
+        return csv_path.read_bytes(), json_path.read_bytes()
+
+
+@app.get("/")
+def serve_index() -> Response:
+    """Serve the Web IDE entry HTML if present, or 404 JSON otherwise."""
+    index_path = WEB_DIR / "index.html"
+    if index_path.is_file():
+        return FileResponse(index_path)
+    return JSONResponse({"detail": "Web UI not found"}, status_code=404)
+
+
+@app.get("/api/config")
+def get_config() -> dict[str, Any]:
+    """Return available QC profiles, formats, default thresholds, and demo status."""
+    cfg = load_config(CONFIG_PATH)
+    return {
+        "profiles": list(cfg.profiles.keys()),
+        "formats": ["cvat_xml", "bdd100k"],
+        "defaults": {
+            "tolerance_px": float(cfg.rules["bbox_bounds"]["tolerance_px"]),
+            "min_width_px": float(cfg.rules["bbox_tiny"]["min_width_px"]),
+            "iou_error_threshold": float(cfg.rules["bbox_duplicate"]["iou_error_threshold"]),
+            "warn_ratio_hold_pct": int(round(float(cfg.gate["warn_ratio_hold"]) * 100)),
+        },
+        "demo_available": (DEMO_DIR / "annotations.xml").is_file(),
+        "default_demo_images_dir": str(DEMO_DIR / "images"),
+    }
+
+
+@app.post("/api/run")
+async def post_run(
+    profile: str = Form("cvat_bbox_polygon_polyline"),
+    dataset_format: str = Form("cvat_xml"),
+    use_demo: bool = Form(True),
+    images_dir: str = Form(""),
+    ins_seg_dir: str = Form(""),
+    tolerance_px: float = Form(1.0),
+    min_width_px: float = Form(8.0),
+    iou_error_threshold: float = Form(0.90),
+    warn_ratio_hold_pct: float = Form(10.0),
+    file: Optional[UploadFile] = File(default=None),
+) -> dict[str, Any]:
+    """Execute Auto-QC on demo data or an uploaded annotation file and cache the session."""
+    base_cfg = load_config(CONFIG_PATH)
+    if profile not in base_cfg.profiles:
+        raise HTTPException(status_code=400, detail=f"Unknown profile: {profile}")
+    if dataset_format not in {"cvat_xml", "bdd100k"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported dataset_format: {dataset_format}")
+
+    warn_hold_ratio = float(warn_ratio_hold_pct) / 100.0
+    active_cfg = _build_override_config(
+        base_cfg,
+        tol_px=tolerance_px,
+        min_w=min_width_px,
+        dup_iou=iou_error_threshold,
+        warn_hold_ratio=warn_hold_ratio,
+    )
+
+    images_dir_warning: Optional[str] = None
+    cleaned_images_dir = images_dir.strip()
+    default_demo_img_dir = str(DEMO_DIR / "images")
+
+    if use_demo:
+        if dataset_format != "cvat_xml":
+            raise HTTPException(status_code=400, detail="Demo sample only supports cvat_xml format.")
+        demo_xml = DEMO_DIR / "annotations.xml"
+        if not demo_xml.is_file():
+            raise HTTPException(status_code=404, detail="Demo annotations.xml not found.")
+        ann_bytes = demo_xml.read_bytes()
+    else:
+        if file is None:
+            raise HTTPException(status_code=400, detail="Annotation file is required when use_demo is false.")
+        ann_bytes = await file.read()
+        if cleaned_images_dir and (
+            cleaned_images_dir == default_demo_img_dir
+            or Path(cleaned_images_dir) == (DEMO_DIR / "images")
+        ):
+            images_dir_warning = (
+                "Default demo_sample/images folder was skipped for custom upload to prevent false "
+                "'Image file not found' errors. Provide your own images directory if needed."
+            )
+            cleaned_images_dir = ""
+
+    frames = _parse_frames_from_bytes(
+        ann_bytes=ann_bytes,
+        cfg=active_cfg,
+        profile=profile,
+        dataset_format=dataset_format,
+        images_dir_str=cleaned_images_dir,
+        ins_seg_dir_str=ins_seg_dir.strip(),
+    )
+    frames = normalize_frames(frames, active_cfg)
+    result = run_qc(
+        frames=frames,
+        config=active_cfg,
+        profile_name=profile,
+        dataset_format=dataset_format,
+    )
+
+    reviewed = _load_initial_reviewed()
+    gate_decision, _, _, _, _ = _compute_gate_with_reviewed(result, reviewed, warn_hold_ratio)
+
+    session_id = uuid.uuid4().hex
+    _store_session(
+        CachedSession(
+            session_id=session_id,
+            profile=profile,
+            dataset_format=dataset_format,
+            config=active_cfg,
+            warn_hold_ratio=warn_hold_ratio,
+            frames=frames,
+            result=result,
+            gate_decision=gate_decision,
+            reviewed_warnings=dict(reviewed),
+        )
+    )
+
+    frame_list = [
+        {
+            "frame_id": f.frame_id,
+            "width": f.width,
+            "height": f.height,
+            "annotation_count": len(f.annotations),
+        }
+        for f in frames
+    ]
+
+    return {
+        "session_id": session_id,
+        "profile": profile,
+        "dataset_format": dataset_format,
+        "config_sha256": active_cfg.config_sha256,
+        "gate_decision": gate_decision,
+        "summary": result.summary,
+        "errors": [_error_to_dict(e) for e in result.errors],
+        "frame_list": frame_list,
+        "consistency_stats": _compute_consistency_stats(frames),
+        "reviewed_warnings": reviewed,
+        "images_dir_warning": images_dir_warning,
+    }
+
+
+@app.get("/api/overlay/{session_id}")
+def get_overlay(
+    session_id: str,
+    error_index: Optional[int] = None,
+    frame_id: Optional[str] = None,
+    show_all: bool = True,
+    zoom_crop: bool = False,
+    show_repair: bool = True,
+) -> Response:
+    """Render and return a PNG overlay image for a finding or a clean-frame preview."""
+    session = _get_session(session_id)
+
+    if error_index is not None:
+        if error_index < 0 or error_index >= len(session.result.errors):
+            raise HTTPException(status_code=404, detail=f"error_index out of range: {error_index}")
+        error_obj = session.result.errors[error_index]
+        frame_obj = next((f for f in session.frames if f.frame_id == error_obj.frame_id), None)
+        if frame_obj is None:
+            raise HTTPException(status_code=404, detail=f"Frame not found: {error_obj.frame_id}")
+    else:
+        if frame_id is not None:
+            frame_obj = next((f for f in session.frames if f.frame_id == frame_id), None)
+            if frame_obj is None:
+                raise HTTPException(status_code=404, detail=f"Frame not found: {frame_id}")
+        elif session.frames:
+            frame_obj = session.frames[0]
+        else:
+            raise HTTPException(status_code=404, detail="No frames available in session.")
+
+        error_obj = ErrorRecord(
+            frame_id=frame_obj.frame_id,
+            annotation_id="FRAME",
+            class_name="",
+            error_type="CLEAN",
+            severity="WARNING",
+            message="",
+            location={},
+        )
+
+    img_path = Path(frame_obj.image_path) if frame_obj.image_path else None
+    rgb = draw_overlay(
+        image_path=img_path,
+        frame=frame_obj,
+        error=error_obj,
+        show_all=show_all,
+        show_repair=show_repair,
+        zoom_crop=zoom_crop,
+        color_map_hex=session.config.get_profile(session.profile).get("color_map_hex"),
+    )
+    ok, encoded = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+    if not ok:
+        raise HTTPException(status_code=500, detail="Failed to encode overlay PNG.")
+    return Response(content=encoded.tobytes(), media_type="image/png")
+
+
+@app.post("/api/reviewed")
+def post_reviewed(body: ReviewedUpdateRequest) -> dict[str, Any]:
+    """Persist a WARNING review decision and recompute the session gate."""
+    session = _get_session(body.session_id)
+    reviewed = _load_initial_reviewed()
+    wkey = f"{body.frame_id}|{body.annotation_id}|{body.error_type}"
+
+    if body.acknowledged:
+        reviewed[wkey] = {"reason": body.reason or "Đã kiểm tra mắt, hợp lệ"}
+    else:
+        reviewed.pop(wkey, None)
+
+    _save_reviewed_file(reviewed)
+    gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
+        _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
+    )
+    session.gate_decision = gate_decision
+    session.reviewed_warnings = dict(reviewed)
+
+    return {
+        "gate_decision": gate_decision,
+        "error_count": n_errors,
+        "unreviewed_warning_count": n_unrev_warns,
+        "unreviewed_warning_frames": n_unrev_frames,
+        "warn_ratio": warn_ratio,
+        "reviewed_warnings": reviewed,
+    }
+
+
+@app.get("/api/export/{session_id}/errors.csv")
+def export_errors_csv(session_id: str) -> Response:
+    """Download the cached session's QC findings as errors.csv."""
+    session = _get_session(session_id)
+    csv_bytes, _ = _render_reports_bytes(session.result)
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="errors.csv"'},
+    )
+
+
+@app.get("/api/export/{session_id}/errors.json")
+def export_errors_json(session_id: str) -> Response:
+    """Download the cached session's QC findings as errors.json."""
+    session = _get_session(session_id)
+    _, json_bytes = _render_reports_bytes(session.result)
+    return Response(
+        content=json_bytes,
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="errors.json"'},
+    )
+
+
+if __name__ == "__main__":
+    uvicorn.run("app.orca_server:app", host="127.0.0.1", port=8000, reload=False)
