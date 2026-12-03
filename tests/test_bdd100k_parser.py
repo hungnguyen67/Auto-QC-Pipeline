@@ -225,7 +225,7 @@ def test_bdd100k_fault_tolerance_nan_and_malformed_poly2d(tmp_path: Path) -> Non
                         "category": "car",
                         "box2d": {
                             "x1": "NaN",
-                            "y1": float("inf") if False else "inf",
+                            "y1": "inf",
                             "x2": "not_a_num",
                             "y2": 100.0,
                         },
@@ -276,3 +276,71 @@ def test_bdd100k_fault_tolerance_nan_and_malformed_poly2d(tmp_path: Path) -> Non
     assert anns[1].polygons[0].has_bezier is True
     assert anns[2].shape_type == "polygon"
     assert anns[2].polygons[0].has_bezier is True
+
+
+def test_parse_box2d_and_poly2d_same_label_share_group_id(tmp_path: Path) -> None:
+    ann_path = _write_json(
+        tmp_path / "both.json",
+        [
+            {
+                "name": "both_001.jpg",
+                "width": 1280,
+                "height": 720,
+                "labels": [
+                    {
+                        "id": "42",
+                        "category": "car",
+                        "attributes": {"occluded": False, "truncated": False},
+                        "box2d": {"x1": 100.0, "y1": 100.0, "x2": 200.0, "y2": 200.0},
+                        "poly2d": [
+                            {
+                                "vertices": [[100.0, 100.0], [200.0, 100.0], [200.0, 200.0], [100.0, 200.0]],
+                                "types": "LLLL",
+                                "closed": True,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+    )
+
+    frames = BDD100KParser().parse(ann_path)
+    assert len(frames) == 1
+    anns = frames[0].annotations
+    assert len(anns) == 2
+    assert anns[0].shape_type == "bbox"
+    assert anns[1].shape_type == "polygon"
+    assert anns[0].group_id == "label_42"
+    assert anns[1].group_id == "label_42"
+    assert anns[0].annotation_id != anns[1].annotation_id
+
+
+def test_bdd100k_malformed_frame_corrupt_ins_seg_and_missing_image(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    images_dir.mkdir()
+    ins_seg_dir = tmp_path / "ins_seg"
+    ins_seg_dir.mkdir()
+    (ins_seg_dir / "frame_0.png").write_bytes(b"not_a_valid_png_header")
+
+    ann_path = _write_json(
+        tmp_path / "malformed.json",
+        [
+            {
+                "width": None,
+                "height": "bad_int",
+                "labels": [],
+            }
+        ],
+    )
+
+    parser = BDD100KParser(ins_seg_dir=ins_seg_dir)
+    frames = parser.parse(ann_path, images_dir=images_dir)
+
+    assert len(frames) == 1
+    frame = frames[0]
+    assert frame.frame_id == "frame_0"
+    assert frame.width == 1280
+    assert frame.height == 720
+    assert frame.annotations == []
+    assert frame.image_load_error is not None

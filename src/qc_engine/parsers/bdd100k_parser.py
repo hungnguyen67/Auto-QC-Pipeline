@@ -18,6 +18,27 @@ from qc_engine.parsers.base import BaseParser
 from qc_engine.parsers.cvat_xml_parser import _inspect_image, _parse_coord
 
 
+def _parse_dim(val: Any, default: int) -> int:
+    """Parse an image dimension into a positive integer, falling back to default."""
+    if val is None or isinstance(val, bool):
+        return default
+    try:
+        dim = int(val)
+        return dim if dim > 0 else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _parse_optional_int(val: Any) -> Optional[int]:
+    """Parse an integer identifier if possible, returning None otherwise."""
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        return int(val)
+    except (TypeError, ValueError):
+        return None
+
+
 def _parse_vertex(raw_vertex: Any) -> tuple[float, float]:
     """Parse a [x, y] vertex pair into finite floats or NaN."""
     if not isinstance(raw_vertex, (list, tuple)) or len(raw_vertex) < 2:
@@ -99,14 +120,21 @@ def _find_ins_seg_png(ins_seg_dir: Path, frame_id: str) -> Optional[Path]:
     return None
 
 
-def _decode_ins_seg_masks(ins_seg_dir: Path, frame_id: str) -> list[AnnotationRecord]:
+def _decode_ins_seg_masks(
+    ins_seg_dir: Path,
+    frame_id: str,
+    category_map: Optional[dict[int, str]] = None,
+) -> list[AnnotationRecord]:
     """Decode BDD100K 10K ins_seg RGBA bitmask PNG into mask AnnotationRecords."""
     png_path = _find_ins_seg_png(ins_seg_dir, frame_id)
     if png_path is None:
         return []
 
-    with Image.open(png_path) as img:
-        rgba = np.asarray(img.convert("RGBA"), dtype=np.uint8)
+    try:
+        with Image.open(png_path) as img:
+            rgba = np.asarray(img.convert("RGBA"), dtype=np.uint8)
+    except Exception:
+        return []
 
     height, width = rgba.shape[:2]
     fg_mask = rgba[:, :, 0] > 0
@@ -127,11 +155,12 @@ def _decode_ins_seg_masks(ins_seg_dir: Path, frame_id: str) -> list[AnnotationRe
             & (rgba[:, :, 2] == b_int)
             & (rgba[:, :, 3] == a_int)
         ).astype(np.uint8)
+        class_name = (category_map or {}).get(r_int, f"cat_{r_int}")
         records.append(
             AnnotationRecord(
                 frame_id=frame_id,
                 annotation_id=f"{frame_id}::ins_seg_{r_int}_{ins_id}",
-                class_name=f"cat_{r_int}",
+                class_name=class_name,
                 shape_type="mask",
                 mask=MaskGeometry(
                     mask=bin_mask,
@@ -152,9 +181,15 @@ class BDD100KParser(BaseParser):
         self,
         bezier_samples: int = 8,
         ins_seg_dir: Optional[Path] = None,
+        ins_seg_category_map: Optional[dict[int, str]] = None,
     ) -> None:
         self.bezier_samples = bezier_samples
         self.ins_seg_dir = Path(ins_seg_dir) if ins_seg_dir is not None else None
+        self.ins_seg_category_map: dict[int, str] = (
+            {int(k): str(v) for k, v in ins_seg_category_map.items()}
+            if ins_seg_category_map
+            else {}
+        )
 
     def parse(
         self,
@@ -166,27 +201,52 @@ class BDD100KParser(BaseParser):
         frame_objs = raw_payload if isinstance(raw_payload, list) else [raw_payload]
 
         frames: list[FrameRecord] = []
-        for frame_obj in frame_objs:
+        for frame_idx, frame_obj in enumerate(frame_objs):
             if not isinstance(frame_obj, dict):
                 continue
-            frame_id = str(frame_obj["name"])
-            width = int(frame_obj.get("width", 1280))
-            height = int(frame_obj.get("height", 720))
+            frame_id = str(frame_obj.get("name") or f"frame_{frame_idx}")
+            width = _parse_dim(frame_obj.get("width"), 1280)
+            height = _parse_dim(frame_obj.get("height"), 720)
             frame_attributes = dict(frame_obj.get("attributes") or {})
 
             annotations: list[AnnotationRecord] = []
             for idx, label in enumerate(frame_obj.get("labels") or []):
                 if not isinstance(label, dict):
                     continue
-                ann_id = (
-                    f"{frame_id}::{label['id']}"
-                    if label.get("id") is not None
-                    else f"{frame_id}::shape_{idx}"
+                label_key = (
+                    str(label["id"]) if label.get("id") is not None else f"shape_{idx}"
                 )
+                ann_id = f"{frame_id}::{label_key}"
                 class_name = str(label.get("category", "")).strip()
                 attributes = dict(label.get("attributes") or {})
 
-                if "box2d" in label and isinstance(label["box2d"], dict):
+                has_box2d = "box2d" in label and isinstance(label["box2d"], dict)
+                polys = (
+                    [
+                        _discretize_poly2d(p, self.bezier_samples)
+                        for p in label["poly2d"]
+                        if isinstance(p, dict)
+                    ]
+                    if "poly2d" in label and isinstance(label["poly2d"], list)
+                    else []
+                )
+                has_poly2d = len(polys) > 0
+
+                pair_group_id: Optional[str] = None
+                if has_box2d and has_poly2d:
+                    pair_group_id = f"label_{label_key}"
+
+                box_group_id = pair_group_id
+                if box_group_id is None and has_box2d:
+                    inst_id = _parse_optional_int(attributes.get("instance_id"))
+                    if inst_id is not None:
+                        box_group_id = f"ins_{inst_id}"
+                    elif self.ins_seg_dir is not None:
+                        label_int_id = _parse_optional_int(label.get("id"))
+                        if label_int_id is not None:
+                            box_group_id = f"ins_{label_int_id}"
+
+                if has_box2d:
                     box = label["box2d"]
                     annotations.append(
                         AnnotationRecord(
@@ -201,31 +261,34 @@ class BDD100KParser(BaseParser):
                                 y_max=_parse_coord(box.get("y2")),
                             ),
                             attributes=attributes,
+                            group_id=box_group_id,
                             source_format="bdd100k",
                         )
                     )
-                elif "poly2d" in label and isinstance(label["poly2d"], list):
-                    polys = [
-                        _discretize_poly2d(p, self.bezier_samples)
-                        for p in label["poly2d"]
-                        if isinstance(p, dict)
-                    ]
-                    if polys:
-                        is_closed = any(p.closed for p in polys)
-                        annotations.append(
-                            AnnotationRecord(
-                                frame_id=frame_id,
-                                annotation_id=ann_id,
-                                class_name=class_name,
-                                shape_type="polygon" if is_closed else "polyline",
-                                polygons=polys,
-                                attributes=attributes,
-                                source_format="bdd100k",
-                            )
+                if has_poly2d:
+                    is_closed = any(p.closed for p in polys)
+                    poly_ann_id = f"{ann_id}::poly2d" if has_box2d else ann_id
+                    annotations.append(
+                        AnnotationRecord(
+                            frame_id=frame_id,
+                            annotation_id=poly_ann_id,
+                            class_name=class_name,
+                            shape_type="polygon" if is_closed else "polyline",
+                            polygons=polys,
+                            attributes=attributes,
+                            group_id=pair_group_id,
+                            source_format="bdd100k",
                         )
+                    )
 
             if self.ins_seg_dir is not None:
-                annotations.extend(_decode_ins_seg_masks(self.ins_seg_dir, frame_id))
+                annotations.extend(
+                    _decode_ins_seg_masks(
+                        self.ins_seg_dir,
+                        frame_id,
+                        category_map=self.ins_seg_category_map,
+                    )
+                )
 
             frame = FrameRecord(
                 frame_id=frame_id,

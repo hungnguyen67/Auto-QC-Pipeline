@@ -93,6 +93,15 @@ profiles:
       by_class: {}
 
   bdd100k:
+    ins_seg_category_map:
+      1: "person"
+      2: "rider"
+      3: "car"
+      4: "truck"
+      5: "bus"
+      6: "train"
+      7: "motor"
+      8: "bike"
     allowed_shapes_by_class:
       person: ["bbox", "polygon", "mask"]
       rider: ["bbox", "polygon", "mask"]

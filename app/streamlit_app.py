@@ -205,6 +205,7 @@ def run_qc_pipeline_cached(
     config_sha256: str,
     images_dir_str: str,
     dataset_format: str = "cvat_xml",
+    ins_seg_dir_str: str = "",
 ) -> tuple[list[FrameRecord], QCRunResult]:
     """Parse annotations (CVAT XML or BDD100K JSON), normalize frames, and execute QC Engine."""
     raw_cfg = json.loads(config_json)
@@ -227,7 +228,16 @@ def run_qc_pipeline_cached(
             bezier_samples = int(
                 cfg.get_rule("polygon_validity").get("bezier_samples_per_segment", 8)
             )
-            frames = BDD100KParser(bezier_samples=bezier_samples).parse(
+            ins_dir = Path(ins_seg_dir_str) if ins_seg_dir_str else None
+            resolved_ins_dir = ins_dir if (ins_dir and ins_dir.is_dir()) else None
+            ins_seg_category_map = cfg.get_profile(profile_name).get(
+                "ins_seg_category_map"
+            )
+            frames = BDD100KParser(
+                bezier_samples=bezier_samples,
+                ins_seg_dir=resolved_ins_dir,
+                ins_seg_category_map=ins_seg_category_map,
+            ).parse(
                 ann_path,
                 images_dir=resolved_img_dir,
             )
@@ -339,7 +349,7 @@ def _annotation_area_px2(ann: AnnotationRecord) -> float:
         return float(ann.bbox.area)
     if ann.mask is not None and ann.mask.mask is not None:
         return float(np.count_nonzero(ann.mask.mask))
-    if ann.polygons:
+    if ann.shape_type == "polygon" and ann.polygons:
         total_area = 0.0
         has_valid = False
         for poly in ann.polygons:
@@ -394,6 +404,13 @@ def main() -> None:
             value=str(DEMO_DIR / "images"),
             help="Chỉ đọc; dùng để kiểm tra kích thước thực tế và vẽ overlay.",
         )
+        ins_seg_dir = ""
+        if dataset_format == "bdd100k":
+            ins_seg_dir = st.text_input(
+                "Thư mục ins_seg PNG (tùy chọn)",
+                value="",
+                help="Chỉ đọc; dùng để nạp mask 10K ins_seg cho BDD100K.",
+            )
 
         with st.form("qc_thresholds_form"):
             tol_px = st.slider(
@@ -456,6 +473,7 @@ def main() -> None:
         config_sha256=active_cfg.config_sha256,
         images_dir_str=custom_img_dir.strip(),
         dataset_format=dataset_format,
+        ins_seg_dir_str=ins_seg_dir.strip(),
     )
 
     reviewed = st.session_state["reviewed_warnings"]

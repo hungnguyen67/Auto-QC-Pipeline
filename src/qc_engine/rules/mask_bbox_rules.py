@@ -59,7 +59,7 @@ def _compute_mask_union_bbox(geom_anns: list[AnnotationRecord]) -> Optional[BBox
     """Compute union bounding box across all non-empty MaskGeometry fragments."""
     bounds: Optional[list[float]] = None
     for ann in geom_anns:
-        if ann.mask is None or ann.mask.mask is None:
+        if ann.mask is None or ann.mask.mask is None or ann.mask.mask.ndim != 2:
             continue
         ys, xs = np.where(ann.mask.mask > 0)
         if xs.size == 0:

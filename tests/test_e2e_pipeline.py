@@ -869,3 +869,67 @@ def test_streamlit_app_profile_c_bdd100k(tmp_path: Path) -> None:
     assert not at.exception
     at.sidebar.selectbox[1].select("bdd100k").run()
     assert not at.exception
+
+
+def test_e2e_profile_c_bdd100k_ins_seg_alignment(tmp_path: Path) -> None:
+    """BDD100K CLI pairs box2d with mapped 10K ins_seg mask and triggers MaskBBoxRule."""
+    import numpy as np
+
+    images_dir = tmp_path / "images"
+    _create_jpg(images_dir / "ins_001.jpg", width=1280, height=720)
+
+    ins_seg_dir = tmp_path / "ins_seg"
+    ins_seg_dir.mkdir()
+    # Category 3 ("car"), instance_id = (B=0 << 8) | A=1 = 1
+    # BBox is [100, 100, 300, 300], mask is shifted right by 30px -> [130, 100, 330, 300]
+    rgba = np.zeros((720, 1280, 4), dtype=np.uint8)
+    rgba[100:300, 130:330] = [3, 0, 0, 1]
+    Image.fromarray(rgba).save(ins_seg_dir / "ins_001.png")
+
+    bdd_payload = [
+        {
+            "name": "ins_001.jpg",
+            "width": 1280,
+            "height": 720,
+            "attributes": {
+                "weather": "clear",
+                "scene": "city street",
+                "timeofday": "daytime",
+            },
+            "labels": [
+                {
+                    "id": "1",
+                    "category": "car",
+                    "attributes": {"occluded": False, "truncated": False},
+                    "box2d": {"x1": 100.0, "y1": 100.0, "x2": 300.0, "y2": 300.0},
+                }
+            ],
+        }
+    ]
+    json_path = tmp_path / "bdd100k_ins.json"
+    json_path.write_text(json.dumps(bdd_payload), encoding="utf-8")
+
+    out_dir = tmp_path / "reports"
+    exit_code = cli.main(
+        [
+            "--input",
+            str(json_path),
+            "--images",
+            str(images_dir),
+            "--ins-seg-dir",
+            str(ins_seg_dir),
+            "--format",
+            "bdd100k",
+            "--profile",
+            "bdd100k",
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(out_dir),
+        ]
+    )
+
+    assert exit_code == 20
+    payload = json.loads((out_dir / "errors.json").read_text(encoding="utf-8"))
+    assert any(e["error_type"] == "MASK_BBOX_MISALIGNED" for e in payload["errors"])
+    assert not any(e["error_type"] == "INVALID_CLASS_NAME" for e in payload["errors"])

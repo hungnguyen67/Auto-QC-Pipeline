@@ -16,7 +16,7 @@ from qc_engine.models import (
 from qc_engine.rules import BaseRule, MaskBBoxRule
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "qc_config.yaml"
-PROFILE_C = "bdd100k_det_seg"
+PROFILE_C = "bdd100k"
 
 
 @pytest.fixture

@@ -15,7 +15,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser for the AutoQC engine."""
     parser = argparse.ArgumentParser(
         prog="qc_engine",
-        description="Run Profile A AutoQC validation and 3-state release gate.",
+        description="Run AutoQC validation across configured profiles.",
     )
     parser.add_argument(
         "--input",
@@ -111,9 +111,13 @@ def main(argv: Optional[list[str]] = None) -> int:
             bezier_samples = int(
                 config.get_rule("polygon_validity").get("bezier_samples_per_segment", 8)
             )
+            ins_seg_category_map = config.get_profile(args.profile).get(
+                "ins_seg_category_map"
+            )
             raw_frames = BDD100KParser(
                 bezier_samples=bezier_samples,
                 ins_seg_dir=ins_seg_dir,
+                ins_seg_category_map=ins_seg_category_map,
             ).parse(input_path, images_dir=images_dir)
         else:
             raw_frames = CVATXMLParser().parse(input_path, images_dir=images_dir)
