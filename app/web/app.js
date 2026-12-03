@@ -329,7 +329,7 @@ function selectCleanFrame(frameId) {
   loadOverlay({ frameId });
 }
 
-function selectError(origIndex) {
+function selectError(origIndex, { scrollIntoView = false } = {}) {
   const err = state.errors[origIndex];
   if (!err) return;
   state.selectedErrorIndex = origIndex;
@@ -340,9 +340,11 @@ function selectError(origIndex) {
   updateStatusProblemPos();
   loadOverlay({ errorIndex: origIndex });
 
-  const row = document.querySelector(`.problem-row[data-error-index="${origIndex}"]`);
-  if (row && typeof row.scrollIntoView === "function") {
-    row.scrollIntoView({ block: "nearest" });
+  if (scrollIntoView) {
+    const row = document.querySelector(`.problem-row[data-error-index="${origIndex}"]`);
+    if (row && typeof row.scrollIntoView === "function") {
+      row.scrollIntoView({ block: "nearest" });
+    }
   }
 }
 
@@ -427,6 +429,9 @@ function renderProblemsList() {
   }
 
   empty.classList.add("is-hidden");
+  const body = list.closest(".problems-body");
+  const savedScrollTop = body ? body.scrollTop : 0;
+
   list.innerHTML = state.filteredIndices
     .map((origIdx) => {
       const err = state.errors[origIdx];
@@ -439,14 +444,18 @@ function renderProblemsList() {
         `<div class="problem-row${isSelected ? " is-selected" : ""}" role="row" tabindex="0" ` +
         `data-error-index="${origIdx}" aria-selected="${isSelected ? "true" : "false"}">` +
         `<span class="sev-pill ${sevClass}">${escapeHtml(sevText)}</span>` +
-        `<span class="mono">${escapeHtml(err.error_type)}</span>` +
-        `<span class="mono">${escapeHtml(err.frame_id)}</span>` +
-        `<span>${escapeHtml(err.class_name)}</span>` +
-        `<span>${escapeHtml(err.message)}</span>` +
+        `<span class="problem-cell mono" title="${escapeHtml(err.error_type)}">${escapeHtml(err.error_type)}</span>` +
+        `<span class="problem-cell mono" title="${escapeHtml(err.frame_id)}">${escapeHtml(err.frame_id)}</span>` +
+        `<span class="problem-cell" title="${escapeHtml(err.class_name)}">${escapeHtml(err.class_name)}</span>` +
+        `<span class="problem-cell" title="${escapeHtml(err.message)}">${escapeHtml(err.message)}</span>` +
         `</div>`
       );
     })
     .join("");
+
+  if (body) {
+    body.scrollTop = savedScrollTop;
+  }
 
   list.querySelectorAll(".problem-row").forEach((row) => {
     const activate = () => {
@@ -882,13 +891,13 @@ function bindKeyboardShortcuts() {
       e.preventDefault();
       const pos = state.filteredIndices.indexOf(state.selectedErrorIndex);
       const nextPos = pos < 0 ? 0 : Math.min(state.filteredIndices.length - 1, pos + 1);
-      selectError(state.filteredIndices[nextPos]);
+      selectError(state.filteredIndices[nextPos], { scrollIntoView: true });
     } else if (e.key === "ArrowUp") {
       if (!state.filteredIndices.length) return;
       e.preventDefault();
       const pos = state.filteredIndices.indexOf(state.selectedErrorIndex);
       const prevPos = pos <= 0 ? 0 : pos - 1;
-      selectError(state.filteredIndices[prevPos]);
+      selectError(state.filteredIndices[prevPos], { scrollIntoView: true });
     } else if (e.key === "z" || e.key === "Z") {
       const cb = $("toggle-zoom-crop");
       if (cb) {

@@ -87,6 +87,7 @@ body {
   display: grid;
   width: 100vw;
   height: 100vh;
+  overflow: hidden;
   grid-template-rows: 44px 1fr 26px;
   grid-template-columns: 48px 272px 1fr 320px;
   grid-template-areas:
@@ -386,6 +387,8 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--orca-bg-panel);
   border-right: 1px solid var(--orca-border);
   transition: width var(--transition-fast);
@@ -393,6 +396,7 @@ body {
 
 .sidebar-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 10px 12px 16px;
   display: flex;
@@ -543,6 +547,7 @@ input[type="range"] {
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: hidden;
   background: var(--orca-bg-editor);
 }
 
@@ -551,6 +556,7 @@ input[type="range"] {
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 .workspace-view.is-active {
@@ -561,8 +567,9 @@ input[type="range"] {
 .viewport-pane {
   display: flex;
   flex-direction: column;
-  flex: 1 1 60%;
-  min-height: 220px;
+  flex: 1 1 56%;
+  min-height: 0;
+  overflow: hidden;
   border-bottom: 1px solid var(--orca-border);
 }
 
@@ -701,8 +708,9 @@ input[type="range"] {
 .problems-pane {
   display: flex;
   flex-direction: column;
-  flex: 1 1 40%;
-  min-height: 160px;
+  flex: 1 1 44%;
+  min-height: 0;
+  overflow: hidden;
   background: var(--orca-bg-editor);
 }
 
@@ -756,7 +764,7 @@ input[type="range"] {
 
 .problem-row {
   display: grid;
-  grid-template-columns: 74px 160px 130px 110px 1fr;
+  grid-template-columns: 78px minmax(190px, 230px) minmax(110px, 140px) minmax(90px, 120px) minmax(180px, 1fr);
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
@@ -764,6 +772,13 @@ input[type="range"] {
   font-size: 12px;
   cursor: pointer;
   transition: background-color var(--transition-fast);
+}
+
+.problem-cell {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .problem-row:hover {
@@ -888,12 +903,15 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--orca-bg-panel);
   border-left: 1px solid var(--orca-border);
 }
 
 .inspector-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px;
   display: flex;
