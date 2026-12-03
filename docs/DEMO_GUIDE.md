@@ -1,80 +1,79 @@
-# Hướng dẫn Sử dụng Web Demo Auto-QC & Cách Đọc Kết quả (T022 · N2-04A)
+# Hướng dẫn Sử dụng ORCA Web IDE Auto-QC & Cách Đọc Kết quả (T022 · N2-04A)
 
-Tài liệu này hướng dẫn thành viên nhóm **T022** sử dụng giao diện Web **Streamlit Auto-QC** (chỉ đọc 100%, không chỉnh sửa ảnh/nhãn gốc và không upload ngược lên CVAT) để tự kiểm tra dữ liệu trước khi bấm *Finish the job* trên CVAT `cohort-5a`.
+Tài liệu này hướng dẫn thành viên nhóm **T022** sử dụng giao diện **ORCA Web IDE** (FastAPI + HTML5/ES6, chỉ đọc 100%, không chỉnh sửa ảnh/nhãn gốc và không upload ngược lên CVAT) để tự kiểm tra dữ liệu trước khi bấm *Finish the job* trên CVAT `cohort-5a`.
 
 ---
 
-## 1. Khởi chạy Web UI cục bộ
+## 1. Khởi chạy ORCA Web IDE cục bộ
 
-Mở PowerShell tại thư mục gốc của dự án và chạy:
+Mở PowerShell tại thư mục gốc của dự án và chạy một trong hai lệnh sau:
 
 ```powershell
-streamlit run app/streamlit_app.py
+python -m uvicorn app.orca_server:app --port 8000
 ```
 
-Mặc định ứng dụng mở tại: `http://localhost:8501`
+hoặc:
+
+```powershell
+python app/orca_server.py
+```
+
+Mặc định giao diện ORCA Web IDE mở tại: `http://localhost:8000` (tự động nạp và chạy mẫu demo nếu có sẵn `tests/fixtures/demo_sample/annotations.xml`).
 
 ---
 
-## 2. Cách thao tác trên Thanh bên (Sidebar)
+## 2. Bố cục ORCA Web IDE & Thanh cấu hình
 
-1. **Profile dữ liệu:**
-   - `cvat_bbox_polygon_polyline` (**Profile A** — luồng chủ lực gồm 20 class: 10 BBox, 2 Polygon `area/*`, 8 Polyline `lane/*`).
-   - `cvat_semantic_seg` (**Profile B** — 19 class Semantic Segmentation, kiểm tra Color Map chuẩn, chồng lấn class theo `z_order` và hở pixel).
-   - `bdd100k` (**Profile C** — 12 class BDD100K `det_20`, `poly2d` đường cong Bezier `'C'`, thuộc tính frame `weather`/`scene`/`timeofday`, và kiểm tra lệch Mask ↔ BBox `10K ins_seg`).
-2. **Định dạng đầu vào (`cvat_xml` | `bdd100k`):**
-   - Chọn `cvat_xml` cho Profile A / Profile B (tải lên `.xml` hoặc để trống để dùng bộ mẫu demo `tests/fixtures/demo_sample/annotations.xml`).
-   - Chọn `bdd100k` cho Profile C (tải lên file `.json` nhãn BDD100K; có thể nhập thêm **Thư mục mask `10K ins_seg` PNG** nếu kiểm tra đối chiếu Mask ↔ BBox).
-3. **Thư mục ảnh cục bộ (tùy chọn):**
-   - Nhập đường dẫn thư mục chứa ảnh `.jpg`/`.png` tương ứng với file nhãn (ví dụ: `D:\VINUNI\Level 2\Lec d10\data\v1_raw_cvat\images`).
-   - *Lưu ý:* Nếu bạn upload file XML/JSON của bộ dữ liệu khác, hãy cập nhật hoặc xóa đường dẫn mặc định `tests/fixtures/demo_sample/images` để tránh báo nhầm `Image file not found`.
-   - Hệ thống chỉ đọc kích thước ảnh và vẽ overlay lên bản sao trên RAM, **tuyệt đối không ghi đè file ảnh gốc**.
-4. **Điều chỉnh ngưỡng & Chạy QC:**
-   - Có thể kéo các thanh trượt (`Dung sai tràn viền`, `Kích thước BBox tối thiểu`, `Ngưỡng IoU trùng lặp`, `Ngưỡng HOLD`) rồi bấm nút **Chạy QC** để chạy lại kiểm tra với ngưỡng mới.
+Giao diện ORCA Web IDE được tổ chức theo bố cục bàn làm việc chuyên dụng gồm 6 khu vực:
+
+1. **Top Command Bar:** Hiển thị **Gate Badge** (`RELEASE` / `HOLD` / `REWORK`), dải 5 chỉ số tổng quan (**FRAMES**, **ANNOTATIONS**, **ERRORS**, **WARNINGS**, **LATENCY**), nút **Run QC** (`Ctrl+Enter`) và nút tải báo cáo **CSV** / **JSON**.
+2. **Activity Bar (ngoài cùng bên trái):** Chuyển đổi nhanh giữa 3 chế độ xem:
+   - **Workbench:** Không gian kiểm định trực quan (Viewport + Problems Panel).
+   - **Analytics:** Biểu đồ cột ngang phân bố lỗi theo **Error Type** và **Class**.
+   - **Consistency:** Bảng thống kê nhất quán theo từng lớp (`Class`, `Count`, `Median Area (px2)`, `Occluded Rate`, `Truncated Rate`).
+   - Nút **Toggle Sidebar** ở góc dưới dùng để thu gọn/mở rộng Explorer Sidebar.
+3. **Explorer / Config Sidebar:**
+   - **Profile dữ liệu (`QC Profile`):**
+     - `cvat_bbox_polygon_polyline` (**Profile A** — luồng chủ lực gồm 20 class: 10 BBox, 2 Polygon `area/*`, 8 Polyline `lane/*`).
+     - `cvat_semantic_seg` (**Profile B** — 19 class Semantic Segmentation, kiểm tra Color Map chuẩn, chồng lấn class theo `z_order` và hở pixel).
+     - `bdd100k` (**Profile C** — 12 class BDD100K `det_20`, `poly2d` đường cong Bezier `'C'`, thuộc tính frame `weather`/`scene`/`timeofday`, và kiểm tra lệch Mask ↔ BBox `10K ins_seg`).
+   - **Định dạng (`Dataset Format`: `cvat_xml` | `bdd100k`):**
+     - Chọn `cvat_xml` cho Profile A / Profile B (upload `.xml` hoặc bấm **Use Demo Dataset** để dùng `tests/fixtures/demo_sample/annotations.xml`).
+     - Chọn `bdd100k` cho Profile C (upload `.json`; ô **Instance Seg Directory** sẽ tự động hiển thị để nhập thư mục mask `10K ins_seg` PNG nếu cần).
+   - **Images Directory:** Nhập đường dẫn thư mục chứa ảnh `.jpg`/`.png` tương ứng. Nếu bạn upload file nhãn của bộ dữ liệu khác mà vẫn để đường dẫn demo mặc định, hệ thống sẽ tự bỏ qua và hiển thị cảnh báo để tránh báo nhầm `Image file not found`.
+   - **Thresholds:** Điều chỉnh các thanh trượt (`Bounds Tolerance`, `Min Box Width`, `Duplicate IoU`, `Warn Hold Ratio (%)`) rồi bấm **Run QC** (`Ctrl+Enter`).
+4. **Pan/Zoom Viewport (trung tâm phía trên):**
+   - Thanh tab theo từng `frame_id` cho phép chuyển frame nhanh (kể cả khi `0` lỗi ở trạng thái `RELEASE`).
+   - Các nút bật/tắt lớp phủ: **All Boxes** (`A`), **Crop** (`Z`), **Repair** (`R`), và **Reset Zoom** (khôi phục `100%`).
+   - Cuộn chuột để phóng to/thu nhỏ (`50%` – `500%`) và kéo chuột trái để di chuyển khung ảnh.
+5. **Problems Panel (bên dưới Viewport):**
+   - Lọc theo **Severity** (`ALL` / `ERROR` / `WARNING`), **Category**, hoặc tìm kiếm nhanh theo `frame_id`, `annotation_id`, `error_type`, `class_name`.
+   - Khi có `0` lỗi (`RELEASE`), bảng hiển thị trạng thái sạch và vẫn cho phép xem từng frame trên Viewport.
+6. **Inspector Drawer (bên phải) & Status Bar (dưới cùng):**
+   - **Inspector Drawer:** Hiển thị chi tiết lỗi đang chọn (`error_type`, `guideline_ref`, `cvat_issue_type`, `metrics`), khung **Warning Review** (`Acknowledge` / `Unacknowledge` kèm lý do lưu tại `reports/reviewed_warnings.json`), và khung **Issue Payload** (`JSON` / `Markdown`) kèm nút **Copy** để dán vào *Open an issue* trên CVAT.
+   - **Status Bar:** Hiển thị `profile`, `sha` cấu hình, tọa độ con trỏ ảnh (`x, y`), và vị trí dòng lỗi đang chọn (`n / total`).
 
 ---
 
-## 3. Cách đọc kết quả trên Giao diện
+## 3. Phím tắt & Quy trình đọc Cổng (Gate)
 
-### 3.1 Thanh quyết định Cổng (Gate Banner trên cùng)
+### 3.1 Phím tắt trên ORCA Web IDE
+
+*(Phím tắt tự động tạm ngưng khi con trỏ đang nhập liệu trong ô input/select/textarea, trừ `Ctrl+Enter`)*:
+
+- `↑` / `↓` (`ArrowUp` / `ArrowDown`): Di chuyển chọn dòng lỗi trước / sau trong **Problems Panel**.
+- `Z`: Bật / tắt **Crop** (phóng to vùng lỗi).
+- `R`: Bật / tắt **Repair** (xem trước bản sửa hình học).
+- `A`: Bật / tắt **All Boxes** (hiển thị toàn bộ nhãn xung quanh).
+- `Ctrl+Enter`: Chạy **Run QC**.
+
+### 3.2 Thanh quyết định Cổng (Gate Badge)
 
 | Trạng thái Cổng | Màu sắc | Ý nghĩa & Hành động cần làm |
 | :--- | :---: | :--- |
 | **`REWORK`** | Đỏ | Còn ít nhất `1` lỗi **`ERROR`** bắt buộc. Phải quay lại CVAT sửa dứt điểm các lỗi này trước khi nộp job. |
-| **`HOLD`** | Vàng cam | `0` lỗi `ERROR`, nhưng tỷ lệ frame có **`WARNING`** chưa duyệt `>= warn_ratio_hold` (mặc định `10%`). Cần kiểm tra từng `WARNING`: nếu sai thì sửa trên CVAT, nếu đúng hợp lệ thì bấm **"Đã xem, giữ nguyên"** kèm lý do để chuyển cổng sang `RELEASE`. |
+| **`HOLD`** | Vàng cam | `0` lỗi `ERROR`, nhưng tỷ lệ frame có **`WARNING`** chưa duyệt `>= warn_ratio_hold` (mặc định `10%`). Cần kiểm tra từng `WARNING`: nếu sai thì sửa trên CVAT, nếu đúng hợp lệ thì bấm **Acknowledge** kèm lý do để chuyển cổng sang `RELEASE`. |
 | **`RELEASE`** | Xanh lá | `0` lỗi `ERROR` và tỷ lệ `WARNING` chưa duyệt dưới ngưỡng. Job đạt chuẩn cấu trúc & hình học, sẵn sàng nộp trên CVAT. |
-
-### 3.2 Dải 5 chỉ số tổng quan (KPI Strip)
-- **Tổng Frame:** Số lượng khung hình đọc được từ file XML.
-- **Tổng Annotation:** Tổng số nhãn (`box`, `polygon`, `polyline`, `mask`) trong toàn bộ lô.
-- **ERROR (Chặn):** Số lỗi chắc chắn vi phạm quy tắc/hình học (sai tên class, sai loại shape, sai kích thước ảnh, box đảo/ngoài biên, polygon tự cắt, nhiễu click chuột...).
-- **WARNING Chưa duyệt:** Số cảnh báo cần mắt người xác nhận (VD: box chạm mép ảnh nhưng `truncated=false`, box hơi nhỏ, lệch sub-pixel `<= 1 px`).
-- **Thời gian QC:** Tổng thời gian chạy bộ kiểm tra (tính bằng giây).
-
-### 3.3 Tab 1 — `Kiểm định & Overlay`
-- **Bộ lọc nhanh:** Lọc theo `Mức độ` (`ERROR` / `WARNING`), `Nhóm tiêu chí` (`Taxonomy`, `Geometry`, `Attributes`, `Instance_Overlap`), `Mã lỗi`, hoặc tìm theo `Frame ID` / `Annotation ID`.
-- **Thẻ chi tiết lỗi (bên trái):**
-  - Hiển thị `annotation_id`, `qc_category`, điều khoản guideline (`guideline_ref`), gợi ý nhóm Issue trên CVAT (`cvat_issue_type`: `UNCERTAIN_SCOPE`, `UNCERTAIN_BOUNDARY`, `ATTRIBUTE_CHECK`, `LOW_VISIBILITY`), và mô tả kèm thông số đo được.
-- **Duyệt `WARNING` (lối ra cho `HOLD`):**
-  - Khi chọn một dòng `WARNING`, nhập lý do (VD: *"Xe bị che một phần, hợp lệ"*) rồi bấm **"Đã xem, giữ nguyên"**. Trạng thái được lưu tách biệt tại `reports/reviewed_warnings.json` mà không đụng vào dữ liệu gốc.
-- **Sao chép nội dung Issue sang CVAT:**
-  - Chọn chế độ **Lỗi đang chọn** hoặc **Cả frame**, sau đó copy đoạn text trong khung mã để dán thẳng vào **Open an issue** trên CVAT.
-- **Tải báo cáo:**
-  - **Tải errors.csv:** Bảng phẳng chuẩn UTF-8-SIG (mở trực tiếp bằng Excel không lỗi font tiếng Việt).
-  - **Tải errors.json:** File JSON chuẩn hóa kèm `config_sha256`, `summary` và danh sách chi tiết `errors`.
-- **Trình xem ảnh & Overlay (bên phải):**
-  - **Khung Đỏ / Vàng cam:** Nhãn đang bị báo lỗi.
-  - **Lớp phủ Mask bán trong suốt (40%):** Tô màu theo bảng màu chuẩn 19 class (`Profile B`) hoặc khung `mask_bbox` màu Cyan (`Profile C`) để đối chiếu độ lệch Mask ↔ BBox.
-  - **Dấu chữ thập `+` màu Đỏ:** Tọa độ điểm tự giao cắt (`location["point"]`) trên Polygon lỗi.
-  - **Viền Xanh lá (`Xem trước bản sửa`):** Kết quả sửa thử hình học bằng `shapely.make_valid` để đối chiếu trực quan.
-  - **`Hiện tất cả nhãn`:** Bật/tắt các nhãn bình thường xung quanh (màu xám nhạt) để dễ quan sát ngữ cảnh.
-  - **`Phóng to vùng lỗi`:** Cắt cận cảnh xung quanh đối tượng lỗi để kiểm tra chi tiết.
-
-### 3.4 Tab 2 — `Biểu đồ phân bố lỗi`
-- Hiển thị biểu đồ cột số lượng lỗi theo **Mã lỗi (`error_type`)** và **Tên lớp (`class_name`)**, giúp Reviewer và Annotator nhận diện ngay nhóm lỗi lặp lại có hệ thống.
-
-### 3.5 Tab 3 — `Thống kê nhất quán (Consistency)`
-- Tổng hợp theo từng `class_name`: **Số lượng nhãn**, **Diện tích trung vị (`px²`)**, **Tỷ lệ `occluded`**, và **Tỷ lệ `truncated`** để phát hiện bất thường giữa các job.
 
 ---
 
@@ -83,6 +82,7 @@ Mặc định ứng dụng mở tại: `http://localhost:8501`
 Nếu muốn chạy kiểm tra hàng loạt không cần mở giao diện Web:
 
 **Profile A (`cvat_bbox_polygon_polyline` — CVAT XML 1.1):**
+
 ```powershell
 $env:PYTHONPATH = "src"
 python -m qc_engine.cli `
@@ -95,6 +95,7 @@ python -m qc_engine.cli `
 ```
 
 **Profile B (`cvat_semantic_seg` — CVAT XML 1.1):**
+
 ```powershell
 $env:PYTHONPATH = "src"
 python -m qc_engine.cli `
@@ -107,6 +108,7 @@ python -m qc_engine.cli `
 ```
 
 **Profile C (`bdd100k` — BDD100K JSON + tùy chọn `--ins-seg-dir`):**
+
 ```powershell
 $env:PYTHONPATH = "src"
 python -m qc_engine.cli `
@@ -120,6 +122,7 @@ python -m qc_engine.cli `
 ```
 
 Mã thoát (Exit Code):
+
 - `0` → `RELEASE`
 - `10` → `HOLD`
 - `20` → `REWORK`

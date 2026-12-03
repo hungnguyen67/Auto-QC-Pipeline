@@ -15,6 +15,7 @@ from app import orca_server  # noqa: E402
 WEB_DIR = ROOT / "app" / "web"
 INDEX_HTML = WEB_DIR / "index.html"
 STYLES_CSS = WEB_DIR / "styles.css"
+APP_JS = WEB_DIR / "app.js"
 
 REQUIRED_IDS = [
     # Top Command Bar
@@ -182,3 +183,27 @@ def test_no_emoji_characters_in_html_or_css() -> None:
         content = path.read_text(encoding="utf-8")
         matches = EMOJI_PATTERN.findall(content)
         assert not matches, f"Found forbidden emoji characters in {path.name}: {matches}"
+
+
+def test_app_js_served_and_binds_all_api_routes_without_emojis() -> None:
+    assert APP_JS.is_file(), f"Missing {APP_JS}"
+    client = TestClient(orca_server.app)
+    resp = client.get("/static/app.js")
+    assert resp.status_code == 200
+    assert "javascript" in resp.headers.get("content-type", "")
+
+    js = resp.text
+    for token in (
+        "escapeHtml",
+        "/api/config",
+        "/api/run",
+        "/api/overlay/",
+        "/api/reviewed",
+        "/api/export/",
+        "ArrowDown",
+        "ArrowUp",
+    ):
+        assert token in js, f"Missing required binding/token in app.js: {token}"
+
+    matches = EMOJI_PATTERN.findall(js)
+    assert not matches, f"Found forbidden emoji characters in app.js: {matches}"
