@@ -268,3 +268,57 @@ def test_mixed_case_occluded_attribute_takes_precedence_and_empty_track_id_is_no
 
     normalized = normalize_frames(frames, _make_config())
     assert normalized[0].annotations[0].attributes["occluded"] is True
+
+
+def test_parse_meta_label_colors_for_semantic_seg(tmp_path: Path) -> None:
+    xml_with_meta = """<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <version>1.1</version>
+  <meta>
+    <task>
+      <labels>
+        <label>
+          <name>road</name>
+          <color>#804080</color>
+        </label>
+        <label>
+          <name>sky</name>
+        </label>
+      </labels>
+    </task>
+  </meta>
+  <image id="0" name="seg_0001.png" width="100" height="80">
+    <polygon label="road" points="0,40;100,40;100,80;0,80" />
+    <mask label="road" rle="1, 3, 2" left="0" top="0" width="3" height="2" />
+    <polygon label="sky" points="0,0;100,0;100,40;0,40" />
+    <polygon label="sky" color="#708298" points="0,0;50,0;50,20;0,20" />
+  </image>
+</annotations>
+"""
+    frames = CVATXMLParser().parse(_write_xml(tmp_path, xml_with_meta))
+    assert len(frames) == 1
+    anns = frames[0].annotations
+    assert anns[0].color_hex == "#804080"
+    assert anns[1].color_hex == "#804080"
+    assert anns[2].color_hex is None
+    assert anns[3].color_hex == "#708298"
+
+    xml_without_color = """<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <meta>
+    <task>
+      <labels>
+        <label>
+          <name>road</name>
+          <color>   </color>
+        </label>
+      </labels>
+    </task>
+  </meta>
+  <image id="0" name="seg_0002.png" width="100" height="80">
+    <polygon label="road" points="0,40;100,40;100,80;0,80" />
+  </image>
+</annotations>
+"""
+    frames_no_color = CVATXMLParser().parse(_write_xml(tmp_path, xml_without_color))
+    assert frames_no_color[0].annotations[0].color_hex is None

@@ -160,12 +160,29 @@ def _inspect_image(frame: FrameRecord, images_dir: Path) -> None:
         frame.image_load_error = f"Failed to load image '{found_path}': {exc}"
 
 
+def _parse_label_colors(root: ET.Element) -> dict[str, str]:
+    """Extract label name -> hex color mapping from CVAT <meta> label definitions."""
+    colors: dict[str, str] = {}
+    for meta_elem in root.findall(".//meta"):
+        for label_elem in meta_elem.findall(".//labels/label"):
+            name_elem = label_elem.find("name")
+            color_elem = label_elem.find("color")
+            if name_elem is None or color_elem is None:
+                continue
+            name = (name_elem.text or "").strip()
+            color = (color_elem.text or "").strip()
+            if name and color:
+                colors[name] = color
+    return colors
+
+
 def _parse_shape(
     elem: ET.Element,
     frame_id: str,
     idx: int,
     img_w: int,
     img_h: int,
+    label_colors: Optional[dict[str, str]] = None,
 ) -> AnnotationRecord:
     """Parse a CVAT shape element (<box>, <polygon>, <polyline>, <mask>) into AnnotationRecord."""
     tag = elem.tag
@@ -175,6 +192,8 @@ def _parse_shape(
     z_order = _parse_int(elem.attrib.get("z_order"))
     group_id = elem.attrib.get("group_id")
     track_id = elem.attrib.get("track_id") or None
+    shape_color = (elem.attrib.get("color") or "").strip()
+    color_hex = shape_color or (label_colors.get(class_name) if label_colors else None)
 
     bbox: Optional[BBox] = None
     polygons: list[PolygonGeometry] = []
@@ -221,6 +240,7 @@ def _parse_shape(
         track_id=track_id,
         group_id=group_id,
         z_order=z_order,
+        color_hex=color_hex,
         source_format="cvat_xml",
     )
 
@@ -236,6 +256,7 @@ class CVATXMLParser(BaseParser):
         """Parse a CVAT XML 1.1 file into a list of FrameRecord objects."""
         tree = ET.parse(annotation_path)
         root = tree.getroot()
+        label_colors = _parse_label_colors(root)
 
         frames: list[FrameRecord] = []
         for image_elem in root.findall("image"):
@@ -249,7 +270,14 @@ class CVATXMLParser(BaseParser):
             for child in image_elem:
                 if child.tag in _SHAPE_TAGS:
                     annotations.append(
-                        _parse_shape(child, frame_id, shape_idx, width, height)
+                        _parse_shape(
+                            child,
+                            frame_id,
+                            shape_idx,
+                            width,
+                            height,
+                            label_colors=label_colors,
+                        )
                     )
                     shape_idx += 1
 
