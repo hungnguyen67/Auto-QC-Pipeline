@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <version>1.1</version>
+  <meta><task><id>2001</id><name>Mentor_Blind_Profile_A</name><size>3</size></task></meta>
+  <image id="0" name="A01_bc5fadac-fa6dd225.jpg" width="1280" height="720">
+    <box label="pedestrian" xtl="140" ytl="310" xbr="195" ybr="470" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="rider" xtl="310" ytl="295" xbr="370" ybr="455" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="motorcycle" xtl="300" ytl="360" xbr="385" ybr="480" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="traffic light" xtl="920" ytl="110" xbr="926" ybr="120" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="car" xtl="520" ytl="360" xbr="700" ybr="490" occluded="0" z_order="0"><attribute name="truncated">false</attribute></box>
+    <box label="car" xtl="524" ytl="364" xbr="703" ybr="492" occluded="1" z_order="1"><attribute name="truncated">false</attribute></box>
+    <polygon label="area/direct" points="180,520;520,520;520,620;360,620;360,700;180,700" z_order="0"/>
+    <polyline label="lane/single white" points="600,500;625,600;660,700" z_order="0"/>
+  </image>
+  <image id="1" name="A02_b3c26aff-63a0d7d6.jpg" width="1280" height="720">
+    <box label="car" xtl="1080" ytl="380" xbr="1315" ybr="530" occluded="0"><attribute name="truncated">true</attribute></box>
+    <box label="car" xtl="420" ytl="370" xbr="610" ybr="500" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="car" xtl="422" ytl="371" xbr="609" ybr="499" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="pedestrian" xtl="760" ytl="390" xbr="762" ybr="391.5" occluded="0"><attribute name="truncated">false</attribute></box>
+    <box label="bus" xtl="0" ytl="280" xbr="240" ybr="540" occluded="0"><attribute name="truncated">false</attribute></box>
+  </image>
+  <image id="2" name="A03_b1c66a42-6f7d68ca.jpg" width="1280" height="720">
+    <polygon label="area/alternative" points="280,410;560,610;560,410;280,610" z_order="0"/>
+    <polygon label="car" points="700,380;840,380;840,490;700,490" z_order="0"/>
+    <box label="truck" xtl="880" ytl="310" xbr="1120" ybr="510"><attribute name="truncated">false</attribute></box>
+  </image>
+</annotations>

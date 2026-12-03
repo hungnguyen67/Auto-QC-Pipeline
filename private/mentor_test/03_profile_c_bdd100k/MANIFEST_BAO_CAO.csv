@@ -1,0 +1,7 @@
+﻿anh,doi_tuong,loai_ca,ma_loi_ky_vong,muc_do,mo_ta_tieng_viet
+A07_b41ace08-c8468690.jpg,weather=undefined & Bezier C,Ca âm khó,KHONG_BAO_LOI,PASS,"Giá trị undefined, đường cong Bezier C và mask khớp box không bị báo giả"
+A08_c0deebc1-16cfa791.jpg,weather=stormy,Ca dương,INVALID_ATTRIBUTE_VALUE,ERROR,Giá trị weather=stormy không thuộc schema BDD100K
+A08_c0deebc1-16cfa791.jpg,traffic light,Ca dương,MISSING_REQUIRED_ATTRIBUTE,ERROR,Đèn giao thông thiếu thuộc tính trafficLightColor
+A08_c0deebc1-16cfa791.jpg,car (mask lệch 30px),Ca dương,MASK_BBOX_MISALIGNED,ERROR,Mask 10K ins_seg lệch 30px so với box2d
+A09_c7e6d5d1-c8af9fe3.jpg,"person (20x20, lệch 1px)",Ca âm khó,KHONG_BAO_LOI,PASS,Vật nhỏ <= 1024 px² lệch 1px (<= 3px) được bỏ qua nhiễu raster
+A09_c7e6d5d1-c8af9fe3.jpg,"truck (200x200, lệch 16px)",Ca dương,MASK_BBOX_MISALIGNED,ERROR,Vật lớn IoU cao (~0.92) nhưng lệch cạnh phải 16px (> 12px) vẫn bị bắt

@@ -1,0 +1,6 @@
+﻿anh,doi_tuong,loai_ca,ma_loi_ky_vong,muc_do,mo_ta_tieng_viet
+A04_b7a8e795-0ff55db2.jpg,road (z=0) + car mask (z=1),Ca âm khó,KHONG_BAO_LOI,PASS,"Mask car nằm lớp z=1 đè lên road z=0, không bị báo giả chồng lấn"
+A05_b2576c8c-2de20b8a.jpg,road & sidewalk (z=0),Ca dương,SEMSEG_CLASS_OVERLAP,ERROR,Hai class khác nhau chồng lấn cùng z_order=0 (> 25 px²)
+A05_b2576c8c-2de20b8a.jpg,building (#999999),Ca dương,COLOR_MAP_MISMATCH,WARNING,Sai mã màu chuẩn (#999999 thay vì #464646)
+A05_b2576c8c-2de20b8a.jpg,FRAME,Ca dương,SEMSEG_UNLABELED_GAPS,WARNING,Tỷ lệ pixel chưa gán nhãn vượt ngưỡng 5%
+A06_b8c66e31-37045eec.jpg,car & car (z=1),Ca dương,INSTANCE_OVERLAP_OR_DUPLICATE,WARNING,Hai instance cùng class car chồng lấn nhau tại z=1

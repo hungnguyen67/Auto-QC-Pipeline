@@ -1,0 +1,156 @@
+[
+  {
+    "name": "A07_b41ace08-c8468690.jpg",
+    "attributes": {
+      "weather": "undefined",
+      "scene": "city street",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "car",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 480.0,
+          "y1": 360.0,
+          "x2": 660.0,
+          "y2": 480.0
+        }
+      },
+      {
+        "id": 2,
+        "category": "traffic light",
+        "attributes": {
+          "occluded": false,
+          "truncated": false,
+          "trafficLightColor": "green"
+        },
+        "box2d": {
+          "x1": 910.0,
+          "y1": 120.0,
+          "x2": 924.0,
+          "y2": 148.0
+        }
+      },
+      {
+        "id": 3,
+        "category": "drivable area",
+        "attributes": {
+          "areaType": "direct"
+        },
+        "poly2d": [
+          {
+            "vertices": [
+              [
+                200,
+                520
+              ],
+              [
+                420,
+                470
+              ],
+              [
+                640,
+                470
+              ],
+              [
+                860,
+                520
+              ],
+              [
+                860,
+                680
+              ],
+              [
+                200,
+                680
+              ]
+            ],
+            "types": "LCCCLL",
+            "closed": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "A08_c0deebc1-16cfa791.jpg",
+    "attributes": {
+      "weather": "stormy",
+      "scene": "highway",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "car",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 500.0,
+          "y1": 350.0,
+          "x2": 680.0,
+          "y2": 470.0
+        }
+      },
+      {
+        "id": 2,
+        "category": "traffic light",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 840.0,
+          "y1": 140.0,
+          "x2": 854.0,
+          "y2": 168.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "A09_c7e6d5d1-c8af9fe3.jpg",
+    "attributes": {
+      "weather": "clear",
+      "scene": "residential",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "person",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 300.0,
+          "y1": 380.0,
+          "x2": 320.0,
+          "y2": 400.0
+        }
+      },
+      {
+        "id": 2,
+        "category": "truck",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 700.0,
+          "y1": 280.0,
+          "x2": 900.0,
+          "y2": 480.0
+        }
+      }
+    ]
+  }
+]

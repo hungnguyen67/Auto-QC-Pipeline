@@ -24,4 +24,4 @@ outputs/
 Thumbs.db
 .vscode/
 .superpowers/
-private/
+private/**/expected_out/
