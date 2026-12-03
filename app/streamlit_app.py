@@ -603,6 +603,7 @@ def main() -> None:
                     show_all=show_all,
                     show_repair=show_repair,
                     zoom_crop=zoom_crop,
+                    color_map_hex=active_cfg.get_profile(profile_name).get("color_map_hex"),
                 )
                 st.image(
                     rgb,

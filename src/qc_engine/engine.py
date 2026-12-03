@@ -15,6 +15,7 @@ from qc_engine.rules import (
     PolygonRule,
     TaxonomyRule,
 )
+from qc_engine.rules.semseg_rules import SemSegRule
 
 GateDecision = Literal["RELEASE", "HOLD", "REWORK"]
 
@@ -76,7 +77,7 @@ def run_qc(
     active_rules: list[BaseRule] = (
         rules
         if rules is not None
-        else [TaxonomyRule(), AttributeRule(), BBoxRule(), PolygonRule()]
+        else [TaxonomyRule(), AttributeRule(), BBoxRule(), PolygonRule(), SemSegRule()]
     )
 
     t0 = time.perf_counter()

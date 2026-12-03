@@ -594,3 +594,65 @@ def test_e2e_polygon_polyline_and_nan_box_produce_rfc8259_json(tmp_path: Path) -
         "mask_bbox": None,
         "point": None,
     }
+
+
+def test_e2e_profile_b_semantic_seg_pipeline(tmp_path: Path) -> None:
+    images_dir = tmp_path / "images"
+    _create_jpg(images_dir / "frame_seg.jpg", width=1280, height=720)
+
+    xml_path = tmp_path / "annotations.xml"
+    xml_path.write_text(
+        """<?xml version="1.0" encoding="utf-8"?>
+<annotations>
+  <version>1.1</version>
+  <meta>
+    <task>
+      <labels>
+        <label><name>road</name><color>#804080</color></label>
+        <label><name>sidewalk</name><color>#F423E8</color></label>
+        <label><name>car</name><color>#00008E</color></label>
+      </labels>
+    </task>
+  </meta>
+  <image id="0" name="frame_seg.jpg" width="1280" height="720">
+    <polygon label="road" source="manual" occluded="0" points="0,0;400,0;400,400;0,400" z_order="0"/>
+    <polygon label="sidewalk" source="manual" occluded="0" points="300,0;700,0;700,400;300,400" z_order="0"/>
+    <polygon label="car" source="manual" occluded="0" points="100,100;200,100;200,200;100,200" z_order="1"/>
+  </image>
+</annotations>
+""",
+        encoding="utf-8",
+    )
+
+    out_dir = tmp_path / "reports"
+    exit_code = cli.main(
+        [
+            "--input",
+            str(xml_path),
+            "--images",
+            str(images_dir),
+            "--format",
+            "cvat_xml",
+            "--profile",
+            "cvat_semantic_seg",
+            "--config",
+            str(PROJECT_CONFIG),
+            "--out",
+            str(out_dir),
+        ]
+    )
+
+    assert exit_code == 20
+    payload = json.loads((out_dir / "errors.json").read_text(encoding="utf-8"))
+    assert payload["summary"]["gate_decision"] == "REWORK"
+
+    error_types = {e["error_type"] for e in payload["errors"]}
+    assert "SEMSEG_CLASS_OVERLAP" in error_types
+    assert "SEMSEG_UNLABELED_GAPS" in error_types
+
+    overlap_classes = {
+        e["class_name"]
+        for e in payload["errors"]
+        if e["error_type"] == "SEMSEG_CLASS_OVERLAP"
+    }
+    assert "car" not in overlap_classes

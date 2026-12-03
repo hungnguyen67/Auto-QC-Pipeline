@@ -25,6 +25,22 @@ def _is_finite_bbox(bbox: list[float]) -> bool:
     return len(bbox) == 4 and all(math.isfinite(float(v)) for v in bbox)
 
 
+def _hex_to_bgr(hex_str: Optional[str]) -> Optional[tuple[int, int, int]]:
+    """Convert a '#RRGGBB' hex string into an OpenCV (B, G, R) tuple."""
+    if not hex_str:
+        return None
+    cleaned = hex_str.strip().lstrip("#")
+    if len(cleaned) != 6:
+        return None
+    try:
+        r = int(cleaned[0:2], 16)
+        g = int(cleaned[2:4], 16)
+        b = int(cleaned[4:6], 16)
+    except ValueError:
+        return None
+    return (b, g, r)
+
+
 def _draw_label_tag(
     canvas: np.ndarray,
     text: str,
@@ -62,8 +78,9 @@ def _draw_annotation(
     color: tuple[int, int, int],
     thickness: int,
     label: Optional[str] = None,
+    color_map_hex: Optional[dict[str, str]] = None,
 ) -> None:
-    """Draw a single AnnotationRecord (bbox, polygon, or polyline) onto canvas."""
+    """Draw a single AnnotationRecord (bbox, polygon, polyline, or mask) onto canvas."""
     if ann.shape_type == "bbox" and ann.bbox is not None:
         coords = [ann.bbox.x_min, ann.bbox.y_min, ann.bbox.x_max, ann.bbox.y_max]
         if _is_finite_bbox(coords):
@@ -86,6 +103,41 @@ def _draw_annotation(
                 cv2.polylines(canvas, [pts_arr], isClosed=is_closed, color=color, thickness=thickness)
                 if label:
                     _draw_label_tag(canvas, label, finite_pts[0][0], max(22, finite_pts[0][1] - 6), color)
+        return
+
+    if ann.shape_type == "mask" and ann.mask is not None and ann.mask.mask is not None:
+        raw_mask = ann.mask.mask
+        if raw_mask.ndim != 2 or raw_mask.shape[0] == 0 or raw_mask.shape[1] == 0:
+            return
+        h_img, w_img = canvas.shape[:2]
+        mh, mw = raw_mask.shape[:2]
+        left, top = int(ann.mask.origin_xy[0]), int(ann.mask.origin_xy[1])
+        dst_x0 = max(0, left)
+        dst_y0 = max(0, top)
+        dst_x1 = min(w_img, left + mw)
+        dst_y1 = min(h_img, top + mh)
+        if dst_x0 >= dst_x1 or dst_y0 >= dst_y1:
+            return
+
+        src_x0 = dst_x0 - left
+        src_y0 = dst_y0 - top
+        src_x1 = dst_x1 - left
+        src_y1 = dst_y1 - top
+
+        mask_bgr = (
+            _hex_to_bgr(ann.color_hex)
+            or (_hex_to_bgr(color_map_hex.get(ann.class_name)) if color_map_hex else None)
+            or color
+        )
+        region_mask = raw_mask[src_y0:src_y1, src_x0:src_x1] > 0
+        if np.any(region_mask):
+            roi = canvas[dst_y0:dst_y1, dst_x0:dst_x1]
+            fill = np.array(mask_bgr, dtype=np.float32)
+            blended = 0.6 * roi[region_mask].astype(np.float32) + 0.4 * fill
+            roi[region_mask] = np.clip(np.round(blended), 0, 255).astype(np.uint8)
+        if label:
+            cv2.rectangle(canvas, (dst_x0, dst_y0), (dst_x1 - 1, dst_y1 - 1), color, thickness)
+            _draw_label_tag(canvas, label, dst_x0, max(22, dst_y0 - 4), color)
 
 
 def _compute_crop_bounds(
@@ -121,6 +173,16 @@ def _compute_crop_bounds(
                 if math.isfinite(px) and math.isfinite(py):
                     xs.append(px)
                     ys.append(py)
+        if (
+            target_ann.shape_type == "mask"
+            and target_ann.mask is not None
+            and target_ann.mask.mask is not None
+        ):
+            mh, mw = target_ann.mask.mask.shape[:2]
+            if mh > 0 and mw > 0:
+                ox, oy = float(target_ann.mask.origin_xy[0]), float(target_ann.mask.origin_xy[1])
+                xs.extend([ox, ox + mw])
+                ys.extend([oy, oy + mh])
 
     if not xs or not ys:
         return None
@@ -141,6 +203,7 @@ def draw_overlay(
     show_all: bool = True,
     show_repair: bool = True,
     zoom_crop: bool = False,
+    color_map_hex: Optional[dict[str, str]] = None,
 ) -> np.ndarray:
     """Render an RGB OpenCV overlay highlighting the selected QC finding."""
     canvas: Optional[np.ndarray] = None
@@ -176,7 +239,14 @@ def draw_overlay(
         skip_ids = {error.annotation_id, error.related_annotation_id}
         for ann in frame.annotations:
             if ann.annotation_id not in skip_ids:
-                _draw_annotation(canvas, ann, BGR_MUTED, thickness=1, label=None)
+                _draw_annotation(
+                    canvas,
+                    ann,
+                    BGR_MUTED,
+                    thickness=1,
+                    label=None,
+                    color_map_hex=color_map_hex,
+                )
 
     if related_ann is not None:
         _draw_annotation(
@@ -185,6 +255,7 @@ def draw_overlay(
             BGR_CYAN,
             thickness=2,
             label=f"related: {related_ann.class_name}",
+            color_map_hex=color_map_hex,
         )
 
     primary_color = BGR_ERROR if error.severity == "ERROR" else BGR_WARN
@@ -195,6 +266,7 @@ def draw_overlay(
             primary_color,
             thickness=3,
             label=f"{error.class_name} | {error.error_type}",
+            color_map_hex=color_map_hex,
         )
         if show_repair and target_ann.shape_type == "polygon":
             for poly in target_ann.polygons:
