@@ -141,6 +141,9 @@ def test_root_serves_orca_index_html_with_required_landmarks() -> None:
     assert 'aria-hidden="true"' in html
     assert "aria-label=" in html
     assert "<label for=" in html
+    assert 'id="overlay-img"' in html and 'draggable="false"' in html
+    assert 'value="cvat_semantic_seg"' in html
+    assert 'value="bdd100k"' in html
 
 
 def test_styles_css_has_oled_tokens_fonts_and_a11y_rules() -> None:

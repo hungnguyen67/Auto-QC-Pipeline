@@ -446,6 +446,9 @@ body {
 
 .control-input:focus {
   border-color: var(--orca-accent);
+}
+
+.control-input:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -660,6 +663,8 @@ input[type="range"] {
   transform-origin: center center;
   transition: transform var(--transition-fast);
   border: 1px solid var(--orca-border);
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 /* Empty States */
@@ -1020,6 +1025,10 @@ input[type="range"] {
       "main"
       "inspector"
       "status";
+  }
+
+  .orca-shell.sidebar-collapsed .sidebar {
+    display: none;
   }
 
   .command-bar {

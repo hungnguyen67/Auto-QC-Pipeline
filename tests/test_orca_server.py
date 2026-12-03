@@ -297,6 +297,24 @@ def test_post_reviewed_transitions_hold_to_release_and_exports_csv_json(
     assert len(exported["errors"]) == 1
     assert exported["errors"][0]["error_type"] == err["error_type"]
 
+    # Unacknowledging the warning restores HOLD
+    unack_resp = client.post(
+        "/api/reviewed",
+        json={
+            "session_id": sid,
+            "frame_id": err["frame_id"],
+            "annotation_id": err["annotation_id"],
+            "error_type": err["error_type"],
+            "acknowledged": False,
+            "reason": "",
+        },
+    )
+    assert unack_resp.status_code == 200
+    unack_data = unack_resp.json()
+    assert unack_data["gate_decision"] == "HOLD"
+    assert unack_data["unreviewed_warning_count"] == 1
+    assert wkey not in unack_data["reviewed_warnings"]
+
 
 def test_unknown_session_and_out_of_range_index_return_404(client: TestClient) -> None:
     assert client.get("/api/overlay/missing_session").status_code == 404
@@ -335,3 +353,29 @@ def test_unknown_session_and_out_of_range_index_return_404(client: TestClient) -
     assert client.get(f"/api/overlay/{sid}", params={"error_index": 99999}).status_code == 404
     assert client.get(f"/api/overlay/{sid}", params={"error_index": -1}).status_code == 404
     assert client.get(f"/api/overlay/{sid}", params={"frame_id": "no_such_frame"}).status_code == 404
+
+
+def test_malformed_upload_returns_400(client: TestClient) -> None:
+    bad_xml_resp = client.post(
+        "/api/run",
+        data={
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "use_demo": "false",
+        },
+        files={"file": ("bad.xml", b"<annotations><unclosed>", "application/xml")},
+    )
+    assert bad_xml_resp.status_code == 400
+    assert "Invalid annotation file" in bad_xml_resp.json()["detail"]
+
+    bad_json_resp = client.post(
+        "/api/run",
+        data={
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "use_demo": "false",
+        },
+        files={"file": ("bad.json", b"{not valid json", "application/json")},
+    )
+    assert bad_json_resp.status_code == 400
+    assert "Invalid annotation file" in bad_json_resp.json()["detail"]

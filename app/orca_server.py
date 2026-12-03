@@ -7,6 +7,7 @@ import math
 import sys
 import tempfile
 import uuid
+import xml.etree.ElementTree as ET
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -369,7 +370,7 @@ async def post_run(
         ann_bytes = await file.read()
         if cleaned_images_dir and (
             cleaned_images_dir == default_demo_img_dir
-            or Path(cleaned_images_dir) == (DEMO_DIR / "images")
+            or Path(cleaned_images_dir).resolve() == (DEMO_DIR / "images").resolve()
         ):
             images_dir_warning = (
                 "Default demo_sample/images folder was skipped for custom upload to prevent false "
@@ -377,14 +378,17 @@ async def post_run(
             )
             cleaned_images_dir = ""
 
-    frames = _parse_frames_from_bytes(
-        ann_bytes=ann_bytes,
-        cfg=active_cfg,
-        profile=profile,
-        dataset_format=dataset_format,
-        images_dir_str=cleaned_images_dir,
-        ins_seg_dir_str=ins_seg_dir.strip(),
-    )
+    try:
+        frames = _parse_frames_from_bytes(
+            ann_bytes=ann_bytes,
+            cfg=active_cfg,
+            profile=profile,
+            dataset_format=dataset_format,
+            images_dir_str=cleaned_images_dir,
+            ins_seg_dir_str=ins_seg_dir.strip(),
+        )
+    except (ET.ParseError, json.JSONDecodeError, ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid annotation file: {exc}") from exc
     frames = normalize_frames(frames, active_cfg)
     result = run_qc(
         frames=frames,

@@ -187,6 +187,9 @@ function bindViewportPanZoom() {
   if (resetBtn) {
     resetBtn.addEventListener("click", resetZoom);
   }
+  if (img) {
+    img.addEventListener("dragstart", (e) => e.preventDefault());
+  }
   if (!wrap) return;
 
   wrap.addEventListener(
@@ -378,8 +381,22 @@ function applyFiltersAndRender() {
   }
   state.filteredIndices = indices;
 
-  if (state.selectedErrorIndex !== null && !indices.includes(state.selectedErrorIndex)) {
-    state.selectedErrorIndex = indices.length > 0 ? indices[0] : null;
+  const prevSelected = state.selectedErrorIndex;
+  if (prevSelected !== null && !indices.includes(prevSelected)) {
+    if (indices.length > 0) {
+      selectError(indices[0]);
+      return;
+    }
+    state.selectedErrorIndex = null;
+    if (state.frameList.length > 0) {
+      selectCleanFrame(state.frameList[0].frame_id);
+      return;
+    }
+    renderProblemsList();
+    renderInspector();
+    renderViewportTabs();
+    updateStatusProblemPos();
+    return;
   }
 
   renderProblemsList();
@@ -432,9 +449,16 @@ function renderProblemsList() {
     .join("");
 
   list.querySelectorAll(".problem-row").forEach((row) => {
-    row.addEventListener("click", () => {
+    const activate = () => {
       const idx = Number(row.getAttribute("data-error-index"));
       if (Number.isInteger(idx)) selectError(idx);
+    };
+    row.addEventListener("click", activate);
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate();
+      }
     });
   });
 }
@@ -808,6 +832,9 @@ function bindNavigationAndActions() {
     if (imgDir && state.config?.default_demo_images_dir) {
       imgDir.value = state.config.default_demo_images_dir;
     }
+    const fmtSelect = $("select-format");
+    if (fmtSelect) fmtSelect.value = "cvat_xml";
+    syncInsSegVisibility();
   });
 
   $("btn-run-qc")?.addEventListener("click", runQC);
