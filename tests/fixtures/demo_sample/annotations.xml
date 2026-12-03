@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<annotations>
+  <version>1.1</version>
+  <image id="0" name="G01_B001.jpg" width="1280" height="720">
+    <box label="car" occluded="0" source="manual" xtl="540.00" ytl="390.00" xbr="740.00" ybr="510.00" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">false</attribute>
+    </box>
+    <box label="car" occluded="0" source="manual" xtl="1120.00" ytl="410.00" xbr="1302.00" ybr="560.00" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">true</attribute>
+    </box>
+  </image>
+  <image id="1" name="G01_B004.jpg" width="1280" height="720">
+    <polygon label="area/direct" occluded="0" source="manual" points="260.0,390.0;564.0,590.0;564.0,390.0;260.0,590.0" z_order="0" />
+  </image>
+  <image id="2" name="G01_B007.jpg" width="1280" height="720">
+    <box label="person" occluded="0" source="manual" xtl="610.00" ytl="360.00" xbr="665.00" ybr="505.00" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">false</attribute>
+    </box>
+  </image>
+  <image id="3" name="G01_B009.jpg" width="1280" height="720">
+    <box label="truck" occluded="0" source="manual" xtl="1.00" ytl="355.00" xbr="210.00" ybr="575.00" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">false</attribute>
+    </box>
+    <box label="traffic light" occluded="0" source="manual" xtl="900.00" ytl="210.00" xbr="912.00" ybr="232.00" z_order="0">
+      <attribute name="occluded">false</attribute>
+      <attribute name="truncated">false</attribute>
+    </box>
+  </image>
+</annotations>
