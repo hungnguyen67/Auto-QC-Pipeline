@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto-QC</title>
+  <title>Auto-QC — T022 Pre-Submission Quality Control</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,64 +13,94 @@
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
-  <div class="orca-shell sidebar-collapsed" id="orca-shell">
-    <!-- Apple.com Frosted Single-Row Top Navigation -->
-    <header class="apple-nav" role="banner">
-      <div class="apple-nav-left">
-        <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Home">
+  <div class="orca-shell sidebar-collapsed" id="orca-shell" data-active-view="overview">
+    <!-- Committed Slate-Blue Survey Command Bar -->
+    <header class="survey-nav" role="banner">
+      <div class="survey-nav-left">
+        <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Auto-QC Overview">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 12.5l2.7 2.7L16.5 9" />
           </svg>
+          <span class="brand-name">Auto-QC</span>
+          <span class="brand-tag mono">T022</span>
         </a>
       </div>
 
-      <nav class="apple-nav-center" aria-label="Primary pages">
+      <nav class="survey-nav-center" aria-label="Primary pages">
         <button type="button" class="nav-link is-active" data-view="overview" aria-current="page">
-          <span>Overview</span>
+          <span data-i18n="nav_dashboard">Tổng quan</span>
+          <span class="nav-pill mono" id="nav-warnings-pill" title="Open warnings pending sign-off" aria-label="0 open warnings">0</span>
         </button>
         <button type="button" class="nav-link" data-view="workbench">
-          <span>Inspect</span>
-          <span class="nav-pill" id="nav-problems-pill">0</span>
-        </button>
-        <button type="button" class="nav-link" data-view="analytics">
-          <span>Analysis &amp; Decision</span>
-          <span class="nav-pill" id="nav-warnings-pill">0</span>
+          <span data-i18n="nav_inspect">Soi lỗi</span>
+          <span class="nav-pill mono" id="nav-problems-pill" title="Total findings" aria-label="0 findings">0</span>
         </button>
       </nav>
 
-      <div class="apple-nav-right">
+      <div class="survey-nav-right">
         <div id="gate-badge" class="gate-badge gate-idle" role="status" aria-live="polite">IDLE</div>
 
-        <button type="button" id="btn-theme-toggle" class="icon-pill" title="Switch Light / Dark theme" aria-label="Switch Light or Dark theme">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN" aria-label="Switch language Vietnamese or English">VI</button>
+
+        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)" aria-label="Open help and keyboard shortcuts">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8" />
+            <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none" />
           </svg>
         </button>
 
-        <button type="button" id="btn-toggle-sidebar" class="btn-secondary-pill" aria-label="Open settings drawer">
+        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối" aria-label="Switch Light or Dark theme" aria-pressed="false">
+          <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+          </svg>
+          <svg id="theme-icon-moon" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
+          </svg>
+        </button>
+
+        <button type="button" id="btn-toggle-sidebar" class="btn-nav-outline" aria-label="Open settings drawer" aria-expanded="false" aria-controls="sidebar">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7" />
             <line x1="4" y1="17" x2="20" y2="17" />
             <circle cx="9" cy="7" r="2.2" fill="currentColor" />
             <circle cx="15" cy="17" r="2.2" fill="currentColor" />
           </svg>
-          <span>Settings</span>
+          <span data-i18n="nav_settings">Cấu hình</span>
         </button>
 
-        <button type="button" id="btn-run-qc" class="btn-apple-primary" title="Run Auto-QC (Ctrl+Enter)">
-          <span>Run QC</span>
+        <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)">
+          <span class="btn-spinner is-hidden" id="run-qc-spinner" aria-hidden="true"></span>
+          <span id="run-qc-label" data-i18n="nav_run_qc">Chạy QC</span>
+          <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật" aria-hidden="true"></span>
         </button>
       </div>
     </header>
 
-    <!-- Slide-Over Apple Settings Drawer (hidden by default to eliminate clutter) -->
+    <!-- Global Inline Warning Banner (surfaces images_dir_warning outside collapsed drawer) -->
+    <div id="global-images-warning" class="global-warn-bar is-hidden" role="alert">
+      <div class="global-warn-inner">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 3L2.5 20h19L12 3z" />
+          <line x1="12" y1="10" x2="12" y2="14" />
+          <circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none" />
+        </svg>
+        <span id="global-images-warning-text"></span>
+        <button type="button" id="btn-dismiss-global-warn" class="btn-micro">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Slide-Over QC Configuration Drawer -->
     <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-    <aside id="sidebar" class="apple-drawer is-collapsed" aria-label="QC Configuration">
+    <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration" aria-hidden="true" inert>
       <div class="drawer-header">
-        <span class="drawer-title">Settings</span>
-        <button type="button" id="btn-close-sidebar" class="icon-pill" aria-label="Close settings">
+        <div class="drawer-header-copy">
+          <h2 class="drawer-title">QC Configuration</h2>
+          <span class="drawer-subtitle">Read-only · configs/qc_config.yaml</span>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Close settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
@@ -80,10 +110,10 @@
 
       <div class="drawer-scroll">
         <section class="drawer-group">
-          <h2 class="drawer-group-title">Profile &amp; Format</h2>
+          <h3 class="drawer-group-title">Profile &amp; Format</h3>
           <div class="field">
             <label for="select-profile">QC Profile</label>
-            <select id="select-profile" class="apple-select">
+            <select id="select-profile" class="survey-select">
               <option value="cvat_bbox_polygon_polyline">cvat_bbox_polygon_polyline</option>
               <option value="cvat_semantic_seg">cvat_semantic_seg</option>
               <option value="bdd100k">bdd100k</option>
@@ -91,7 +121,7 @@
           </div>
           <div class="field">
             <label for="select-format">Dataset Format</label>
-            <select id="select-format" class="apple-select">
+            <select id="select-format" class="survey-select">
               <option value="cvat_xml">cvat_xml</option>
               <option value="bdd100k">bdd100k</option>
             </select>
@@ -99,38 +129,42 @@
         </section>
 
         <section class="drawer-group">
-          <h2 class="drawer-group-title">Dataset Source</h2>
+          <h3 class="drawer-group-title">Dataset Source</h3>
           <div class="field">
             <label for="select-preset">Preset</label>
-            <select id="select-preset" class="apple-select">
+            <select id="select-preset" class="survey-select">
               <option value="">-- Select Preset --</option>
             </select>
           </div>
           <div class="drawer-row-actions">
-            <button type="button" id="btn-run-preset" class="btn-apple-primary btn-sm">Load Preset</button>
-            <button type="button" id="btn-use-demo" class="btn-secondary-pill btn-sm">Demo Sample</button>
+            <button type="button" id="btn-run-preset" class="btn-primary btn-sm">Load Preset</button>
+            <button type="button" id="btn-use-demo" class="btn-outline btn-sm">Demo Sample</button>
           </div>
 
           <div class="field">
-            <label for="input-file">Upload Annotation / ZIP</label>
-            <input id="input-file" type="file" accept=".xml,.json,.zip" class="apple-file" />
+            <label for="input-file">Upload Annotation / ZIP (.xml, .json, .zip)</label>
+            <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
           </div>
           <div id="active-source-label" class="source-caption mono">Source: Demo Sample</div>
 
           <div class="field">
-            <label for="input-images-dir">Images Directory</label>
-            <input id="input-images-dir" type="text" class="apple-input mono" placeholder="Optional path" />
+            <label for="input-images-dir">Images Directory (optional override)</label>
+            <input id="input-images-dir" type="text" class="survey-input mono" placeholder="Relative path inside tests/fixtures or private/" />
+            <span id="images-dir-hint" class="field-hint">Managed automatically for presets.</span>
           </div>
-          <div id="images-dir-warning" class="warn-pill is-hidden" role="alert"></div>
+          <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
 
           <div class="field is-hidden" id="field-ins-seg-dir">
-            <label for="input-ins-seg-dir">Instance Masks Dir (BDD100K)</label>
-            <input id="input-ins-seg-dir" type="text" class="apple-input mono" placeholder="ins_seg/bitmasks/val" />
+            <label for="input-ins-seg-dir">Instance Masks Dir (BDD100K 10K ins_seg)</label>
+            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val" />
           </div>
         </section>
 
         <section class="drawer-group">
-          <h2 class="drawer-group-title">Thresholds</h2>
+          <div class="drawer-group-head">
+            <h3 class="drawer-group-title" data-i18n="drawer_thresholds">Ngưỡng kiểm tra (Rule Thresholds)</h3>
+            <button type="button" id="btn-reset-thresholds" class="btn-micro" data-i18n="btn_reset_defaults">Mặc định</button>
+          </div>
           <div class="slider-field">
             <div class="slider-head">
               <label for="slider-tol">OOB Tolerance (px)</label>
@@ -161,86 +195,294 @@
           </div>
         </section>
       </div>
+
+      <div class="drawer-footer">
+        <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden">Thresholds modified — re-run to update results.</span>
+        <div class="drawer-footer-actions">
+          <button type="button" id="btn-drawer-run-qc" class="btn-primary">Apply &amp; Run QC</button>
+          <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden">Cancel</button>
+        </div>
+      </div>
     </aside>
 
-    <!-- Main 4-Page Workspace -->
+    <!-- Main Workspace -->
     <main id="main-workspace" class="main-workspace">
-      <!-- PAGE 1: OVERVIEW -->
-      <section id="view-overview" class="workspace-view is-active" aria-label="Overview">
-        <div class="apple-container">
-          <div class="hero-block">
-            <div class="hero-copy">
-              <p class="hero-eyebrow" id="ov-profile-eyebrow">Automated Quality Control</p>
-              <h1 class="hero-title" id="ov-batch-title">Dataset Overview</h1>
-            </div>
-            <div class="hero-actions">
-              <button type="button" class="btn-secondary-pill" data-view-jump="workbench">Open Inspect</button>
-              <button type="button" class="btn-apple-primary" data-view-jump="analytics">Analysis &amp; Decision</button>
-            </div>
-          </div>
-
-          <!-- Compact Telemetry Strip (Preserves #telemetry-strip and data-tele hooks) -->
-          <div id="telemetry-strip" class="kpi-bento" aria-label="Run telemetry">
-            <div class="kpi-tile">
-              <span class="kpi-label">Frames</span>
-              <span class="kpi-value mono" data-tele="frames">0</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Annotations</span>
-              <span class="kpi-value mono" data-tele="annotations">0</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Errors</span>
-              <span class="kpi-value kpi-error mono" data-tele="errors">0</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Warnings</span>
-              <span class="kpi-value kpi-warn mono" data-tele="warnings">0</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Latency</span>
-              <span class="kpi-value mono" data-tele="latency">-- ms</span>
-            </div>
-          </div>
-
-          <!-- Dataset Presets Bento -->
-          <div class="section-block">
-            <div class="section-header">
-              <h2 class="section-title">Datasets</h2>
-              <button type="button" class="link-action" id="btn-overview-upload">Upload ZIP</button>
-            </div>
-            <div id="overview-presets-grid" class="preset-bento">
-              <div class="preset-tile">
-                <div class="preset-tile-top">
-                  <span class="preset-eyebrow">Profile A</span>
-                  <h3 class="preset-title">Demo Sample</h3>
+      <!-- PAGE 1: UNIFIED DASHBOARD (Overview + Analysis & Decision) -->
+      <section id="view-overview" class="workspace-view is-active" aria-label="Dashboard">
+        <div class="survey-container">
+          <!-- Unified Release Gate & Visual Telemetry Plate -->
+          <section class="gate-plate" id="overview-gate-plate" aria-label="Release gate and decision">
+            <div class="gate-plate-top" id="decision-hero-card">
+              <div class="gate-plate-identity">
+                <div class="gate-title-line">
+                  <h1 class="page-title" id="ov-batch-title">Dashboard</h1>
+                  <span id="ov-gate-stamp" class="gate-stamp gate-idle">IDLE</span>
                 </div>
-                <button type="button" class="link-action" data-view-jump="workbench">Inspect</button>
+                <p class="gate-rationale" id="ov-gate-rationale">Run QC to evaluate batch readiness.</p>
+                <div class="meta-strip">
+                  <span class="meta-chip" id="ov-profile-eyebrow">Profile: --</span>
+                  <span class="meta-chip mono" data-i18n="chip_readonly">Read-Only · Không sửa file gốc</span>
+                  <span class="meta-chip mono"><span data-i18n="chip_latency">Độ trễ:</span> <strong id="ov-latency-inline">-- ms</strong></span>
+                  <span class="meta-rule" id="decision-summary-line">Tiêu chí RELEASE: 0 ERROR · &lt;10% frame WARNING chưa duyệt</span>
+                </div>
+              </div>
+
+              <div class="gate-plate-actions">
+                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench">Open Inspect</button>
+                <div class="export-group" role="group" aria-label="Export reports">
+                  <button type="button" id="btn-export-csv" class="btn-outline" disabled>Export CSV</button>
+                  <button type="button" id="btn-export-json" class="btn-outline" disabled>Export JSON</button>
+                </div>
               </div>
             </div>
-          </div>
+
+            <!-- Visual Diagnostics Row: Batch Health Donut + Frame Strip Map + Warning Hold Gauge -->
+            <div class="visual-telemetry-row" id="visual-telemetry-row" aria-label="Batch health diagrams">
+              <!-- Diagram 1: Batch Health Ring (SVG Donut) -->
+              <div class="viz-cell viz-donut-cell">
+                <div class="viz-donut-wrap">
+                  <svg class="health-donut" width="96" height="96" viewBox="0 0 100 100" fill="none" role="img" aria-labelledby="donut-title">
+                    <title id="donut-title">Batch frame health distribution</title>
+                    <circle class="donut-track" cx="50" cy="50" r="38" fill="none" />
+                    <circle id="donut-arc-pass" class="donut-arc arc-pass" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                    <circle id="donut-arc-warn" class="donut-arc arc-warn" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                    <circle id="donut-arc-error" class="donut-arc arc-error" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                  </svg>
+                  <div class="donut-center">
+                    <span id="donut-pct" class="donut-pct mono">0%</span>
+                    <span class="donut-sub" data-i18n="donut_clean">Đạt</span>
+                  </div>
+                </div>
+                <div class="donut-legend" aria-label="Frame status breakdown">
+                  <button type="button" class="legend-stat" id="btn-legend-error" title="Lọc frame có lỗi chặn trong Soi lỗi">
+                    <span class="legend-dot dot-error" aria-hidden="true"></span>
+                    <span class="legend-name" data-i18n="legend_error_frames">Frame lỗi</span>
+                    <strong id="legend-error-val" class="mono">0</strong>
+                  </button>
+                  <button type="button" class="legend-stat" id="btn-legend-warn" title="Lọc frame có cảnh báo trong Soi lỗi">
+                    <span class="legend-dot dot-warn" aria-hidden="true"></span>
+                    <span class="legend-name" data-i18n="legend_warn_frames">Frame cảnh báo</span>
+                    <strong id="legend-warn-val" class="mono">0</strong>
+                  </button>
+                  <div class="legend-stat legend-static">
+                    <span class="legend-dot dot-pass" aria-hidden="true"></span>
+                    <span class="legend-name" data-i18n="legend_clean_frames">Frame đạt</span>
+                    <strong id="legend-clean-val" class="mono">0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Diagram 2 & 3: Frame QC Strip Map + Warning Hold Threshold Gauge -->
+              <div class="viz-cell viz-strip-cell">
+                <div class="viz-block">
+                  <div class="viz-head">
+                    <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
+                    <span class="viz-hint" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
+                  </div>
+                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map"></div>
+                </div>
+
+                <div class="viz-block">
+                  <div class="viz-head">
+                    <span class="viz-label" data-i18n="viz_warn_gauge">Ngưỡng giữ bài (HOLD)</span>
+                    <span class="viz-hint mono" id="warn-gauge-readout">0% / 10%</span>
+                  </div>
+                  <div id="threshold-gauge" class="threshold-gauge" role="meter" aria-label="Tỷ lệ frame cảnh báo chưa duyệt so với ngưỡng HOLD" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="threshold-track">
+                      <div id="threshold-fill" class="threshold-fill"></div>
+                      <div id="threshold-marker-rail" class="threshold-marker-rail" style="transform:translateX(10%);">
+                        <div id="threshold-marker" class="threshold-marker">
+                          <span class="marker-tag mono" id="threshold-marker-label">10%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact 2x2 Telemetry Counters (preserves #telemetry-strip & data-tele hooks) -->
+              <div id="telemetry-strip" class="telemetry-mini-grid" aria-label="Run telemetry">
+                <div class="mini-stat">
+                  <span class="mini-label" data-i18n="stat_frames">Tổng Frame</span>
+                  <span class="mini-value mono" data-tele="frames">0</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label" data-i18n="stat_annotations">Tổng Nhãn</span>
+                  <span class="mini-value mono" data-tele="annotations">0</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label" data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
+                  <span class="mini-value val-error mono" data-tele="errors">0</span>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label" data-i18n="stat_warnings">Cảnh báo mở</span>
+                  <span class="mini-value val-warn mono" data-tele="warnings">0</span>
+                </div>
+                <span class="sr-only" data-tele="latency">-- ms</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Analysis & Diagnostics (Breakdown Charts | Consistency Table) -->
+          <section class="section-block" aria-label="Analysis and diagnostics">
+            <div class="section-header section-header-wrap">
+              <div>
+                <h2 class="section-title" data-i18n="sec_analysis">Phân tích &amp; Chẩn đoán</h2>
+              </div>
+              <div class="segmented-control" role="tablist" aria-label="Analysis views">
+                <button type="button" id="tab-analytics" class="seg-btn is-active" role="tab" aria-selected="true" aria-controls="view-analytics" data-view="analytics" data-i18n="tab_breakdown">Phân loại lỗi</button>
+                <button type="button" id="tab-consistency" class="seg-btn" role="tab" aria-selected="false" aria-controls="view-consistency" data-view="consistency" data-i18n="tab_consistency">Độ đồng nhất</button>
+              </div>
+            </div>
+
+            <!-- Sub-View A: Spatial Defect Projection + Breakdown Charts -->
+            <div id="view-analytics" class="sub-panel is-active" role="tabpanel" aria-labelledby="tab-analytics">
+              <!-- Overdrive 2: Interactive 1280x720 Spatial Defect Projection Canvas -->
+              <div class="survey-plate spatial-plate">
+                <div class="plate-head spatial-head">
+                  <div class="spatial-title-group">
+                    <h3 class="plate-title" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)</h3>
+                    <span class="spatial-hud mono" id="spatial-hud-readout" data-i18n="spatial_hint">Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi</span>
+                  </div>
+                  <div class="chart-legend spatial-legend" aria-label="Spatial projection legend">
+                    <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span>ERROR</span>
+                    <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span>WARNING</span>
+                    <span class="legend-item"><span class="legend-dot dot-mask" aria-hidden="true"></span>Mask</span>
+                    <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB Bleed</span>
+                  </div>
+                </div>
+                <div class="spatial-canvas-shell" id="spatial-canvas-shell">
+                  <canvas id="spatial-defect-canvas" class="spatial-canvas" role="img" aria-label="1280 by 720 spatial defect heatmap projection"></canvas>
+                </div>
+              </div>
+
+              <div class="analysis-grid">
+                <div class="survey-plate">
+                  <div class="plate-head">
+                    <h3 class="plate-title" data-i18n="chart_by_rule">Theo Quy tắc (By Rule)</h3>
+                    <div class="chart-legend" id="rule-severity-legend" aria-label="Severity legend">
+                      <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span><span id="legend-rule-err">ERROR 0</span></span>
+                      <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span><span id="legend-rule-warn">WARNING 0</span></span>
+                    </div>
+                  </div>
+                  <div id="severity-proportion-bar" class="proportion-bar" role="img" aria-label="Error vs warning proportion"></div>
+                  <div id="chart-by-type" class="chart-box"></div>
+                </div>
+
+                <div class="survey-plate">
+                  <div class="plate-head">
+                    <h3 class="plate-title" data-i18n="chart_by_class">Theo Nhóm nhãn (By Class)</h3>
+                    <span class="plate-hint" data-i18n="chart_click_hint">Bấm thanh để lọc</span>
+                  </div>
+                  <div id="chart-by-class" class="chart-box"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sub-View B: Consistency Table with Visual Rate Meters -->
+            <div id="view-consistency" class="sub-panel" role="tabpanel" aria-labelledby="tab-consistency">
+              <div class="survey-plate plate-flush">
+                <div class="plate-head plate-head-padded">
+                  <h3 class="plate-title" data-i18n="sec_consistency">Thống kê Độ đồng nhất Nhãn</h3>
+                  <span class="plate-hint" data-i18n="consistency_hint">Cam = tỷ lệ &ge; 50% cần lưu ý</span>
+                </div>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="Class consistency statistics">
+                  <table class="survey-table">
+                    <thead>
+                      <tr>
+                        <th data-i18n="col_class">Class</th>
+                        <th class="num-col" data-i18n="col_count">Số lượng</th>
+                        <th data-i18n="col_area">Diện tích trung vị (px&sup2;)</th>
+                        <th data-i18n="col_occluded">Bị che (Occluded)</th>
+                        <th data-i18n="col_truncated">Bị cắt (Truncated)</th>
+                      </tr>
+                    </thead>
+                    <tbody id="consistency-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Warning Sign-off Ledger -->
+          <section class="section-block" id="warning-signoff-section" aria-label="Warning sign-off">
+            <div class="section-header section-header-wrap">
+              <div class="warn-title-group">
+                <h2 class="section-title" data-i18n="sec_warning_signoff">Duyệt cảnh báo (Warning Sign-off)</h2>
+                <span class="mono section-meta" id="decision-warn-meta">0 mở</span>
+                <span class="gate-context-note is-hidden" id="warn-rework-note" data-i18n="warn_rework_note">Xử lý ERROR trước khi chốt duyệt</span>
+              </div>
+              <div class="warn-toolbar">
+                <div class="filter-pills" role="group" aria-label="Filter warnings by status">
+                  <button type="button" class="filter-pill is-active" data-warn-filter="all" aria-pressed="true" data-i18n="filter_all">Tất cả</button>
+                  <button type="button" class="filter-pill" data-warn-filter="open" aria-pressed="false" data-i18n="filter_open">Chưa duyệt</button>
+                  <button type="button" class="filter-pill" data-warn-filter="acked" aria-pressed="false" data-i18n="filter_acked">Đã duyệt</button>
+                </div>
+                <button type="button" id="btn-ack-all-warnings" class="btn-outline btn-sm is-hidden" data-i18n="btn_ack_all">Duyệt tất cả</button>
+                <div id="ack-all-confirm-bar" class="confirm-bar is-hidden">
+                  <button type="button" id="btn-ack-all-confirm" class="btn-primary btn-sm" data-i18n="btn_confirm_ack_all">Xác nhận duyệt hết</button>
+                  <button type="button" id="btn-ack-all-cancel" class="btn-outline btn-sm" data-i18n="btn_cancel">Hủy</button>
+                </div>
+                <button type="button" id="btn-unack-all-warnings" class="btn-outline btn-sm is-hidden" data-i18n="btn_unack_all">Hoàn tác tất cả</button>
+              </div>
+            </div>
+
+            <div class="survey-plate plate-flush">
+              <div id="decision-warnings-list" class="decision-list">
+                <div class="empty-state empty-compact">
+                  <p class="empty-sub" data-i18n="empty_warnings">Không có cảnh báo nào cần duyệt.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Datasets & UAT Presets Ledger -->
+          <section class="section-block" id="datasets-section" aria-label="Datasets and presets">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; UAT Presets</h2>
+              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+                  <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
+                </svg>
+                <span data-i18n="btn_upload_zip">Tải lên XML / ZIP</span>
+              </button>
+            </div>
+
+            <div id="overview-presets-grid" class="preset-grid">
+              <div class="preset-row">
+                <div class="preset-row-head">
+                  <h3 class="preset-title">Demo Sample</h3>
+                  <span class="preset-badge mono">Profile A</span>
+                </div>
+                <div class="preset-row-foot">
+                  <span class="preset-meta mono">cvat_xml</span>
+                  <button type="button" class="link-action" data-view-jump="workbench">Soi lỗi</button>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 
       <!-- PAGE 2: INSPECT (MAIN DISPLAY) -->
       <section id="view-workbench" class="workspace-view" aria-label="Inspect">
         <div class="inspect-shell">
-          <!-- Left: Dark Media Stage inside crisp Apple frame -->
           <div class="media-column">
             <div class="media-bar">
               <div id="viewport-tabs" class="frame-strip" role="tablist" aria-label="Frames">
                 <span class="tab-placeholder">No frames loaded</span>
               </div>
               <div class="media-controls">
-                <label class="apple-switch">
+                <label class="survey-switch">
                   <input id="toggle-show-all" type="checkbox" checked />
                   <span>All</span>
                 </label>
-                <label class="apple-switch">
+                <label class="survey-switch">
                   <input id="toggle-zoom-crop" type="checkbox" />
                   <span>Crop</span>
                 </label>
-                <label class="apple-switch">
+                <label class="survey-switch">
                   <input id="toggle-show-repair" type="checkbox" />
                   <span>Repair</span>
                 </label>
@@ -259,24 +501,24 @@
             </div>
           </div>
 
-          <!-- Right: Clean Triage List + Compact Inspector -->
           <aside id="inspector-pane" class="triage-column" aria-label="Findings and Inspector">
             <div class="triage-list-wrap">
               <div class="triage-header">
                 <div class="triage-title-row">
-                  <span class="triage-title">Findings</span>
+                  <h2 class="triage-title">Findings</h2>
                   <span id="problems-count" class="count-pill mono">0</span>
+                  <button type="button" id="btn-clear-filters" class="btn-micro is-hidden">Reset filters</button>
                 </div>
                 <div class="triage-filters">
-                  <select id="filter-severity" class="apple-select-sm" aria-label="Filter severity">
+                  <select id="filter-severity" class="survey-select-sm" aria-label="Filter severity">
                     <option value="ALL">All</option>
                     <option value="ERROR">Errors</option>
                     <option value="WARNING">Warnings</option>
                   </select>
-                  <select id="filter-category" class="apple-select-sm" aria-label="Filter category">
+                  <select id="filter-category" class="survey-select-sm" aria-label="Filter category">
                     <option value="ALL">All Categories</option>
                   </select>
-                  <input id="input-search" type="search" class="apple-search-sm" placeholder="Search..." aria-label="Search findings" />
+                  <input id="input-search" type="search" class="survey-search-sm" placeholder="Search rule, frame, class..." aria-label="Search findings" />
                 </div>
               </div>
 
@@ -296,23 +538,23 @@
               <div id="inspector-content" class="inspector-content is-hidden">
                 <!-- #inspector-details is prepended here by app.js -->
                 <div id="warning-review-box" class="review-card is-hidden">
-                  <label for="input-review-reason" class="review-label">Warning Sign-off</label>
-                  <input id="input-review-reason" type="text" class="apple-input" placeholder="Note (optional)" />
+                  <label for="input-review-reason" class="review-label">Warning Sign-off (Read-Only audit log)</label>
+                  <input id="input-review-reason" type="text" class="survey-input" placeholder="Lý do xác nhận / Reason (optional)" />
                   <div class="review-actions">
-                    <button type="button" id="btn-ack-warning" class="btn-apple-primary btn-sm">Acknowledge</button>
-                    <button type="button" id="btn-unack-warning" class="btn-secondary-pill btn-sm">Undo</button>
+                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm">Acknowledge</button>
+                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm">Undo</button>
                   </div>
                 </div>
 
                 <details class="payload-disclosure">
-                  <summary>Issue Payload &amp; Copy</summary>
+                  <summary>Issue Payload &amp; Copy (for CVAT)</summary>
                   <div class="payload-body">
                     <div class="payload-bar">
-                      <select id="issue-copy-mode" class="apple-select-sm" aria-label="Issue payload format">
+                      <select id="issue-copy-mode" class="survey-select-sm" aria-label="Issue payload format">
                         <option value="json">JSON</option>
                         <option value="markdown">CVAT Text</option>
                       </select>
-                      <button type="button" id="btn-copy-issue" class="btn-secondary-pill btn-sm">Copy</button>
+                      <button type="button" id="btn-copy-issue" class="btn-outline btn-sm">Copy</button>
                     </div>
                     <pre id="issue-code-box" class="code-box mono"></pre>
                   </div>
@@ -323,107 +565,78 @@
         </div>
       </section>
 
-      <!-- PAGE 3: ANALYSIS (ABOVE) + DECISION (BELOW) -->
-      <section id="view-analytics" class="workspace-view" aria-label="Analysis and Decision">
-        <div class="apple-container">
-          <div class="hero-block hero-compact">
-            <div class="hero-copy">
-              <h1 class="hero-title">Analysis</h1>
-            </div>
-            <div class="segmented-control" role="group" aria-label="Analysis views">
-              <button type="button" class="seg-btn is-active" data-view="analytics">Breakdown</button>
-              <button type="button" class="seg-btn" data-view="consistency">Consistency</button>
-            </div>
-          </div>
-
-          <div class="bento-2">
-            <div class="bento-card">
-              <h2 class="bento-title">By Rule</h2>
-              <div id="chart-by-type" class="chart-box"></div>
-            </div>
-            <div class="bento-card">
-              <h2 class="bento-title">By Class</h2>
-              <div id="chart-by-class" class="chart-box"></div>
-            </div>
-          </div>
-
-          <!-- DECISION SECTION (BELOW ANALYSIS) -->
-          <div class="decision-section-split" aria-label="Decision">
-            <div class="decision-hero" id="decision-hero-card">
-              <div class="decision-hero-left">
-                <p class="hero-eyebrow">Release Gate</p>
-                <h2 class="decision-verdict" id="decision-verdict">IDLE</h2>
-                <p class="decision-sub mono" id="decision-summary-line">Run QC to evaluate release readiness.</p>
-              </div>
-              <div class="decision-actions">
-                <button type="button" id="btn-export-csv" class="btn-secondary-pill" disabled>Export CSV</button>
-                <button type="button" id="btn-export-json" class="btn-apple-primary" disabled>Export JSON</button>
-              </div>
-            </div>
-
-            <div class="section-block">
-              <div class="section-header">
-                <h2 class="section-title">Warning Sign-off</h2>
-                <span class="mono section-meta" id="decision-warn-meta">0 open</span>
-              </div>
-              <div class="bento-card bento-table-card">
-                <div id="decision-warnings-list" class="decision-list">
-                  <div class="empty-state empty-compact">
-                    <p class="empty-sub">No warnings pending review.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Consistency Sub-View (Preserves #view-consistency & data-view="consistency") -->
-      <section id="view-consistency" class="workspace-view" aria-label="Consistency">
-        <div class="apple-container">
-          <div class="hero-block hero-compact">
-            <div class="hero-copy">
-              <h1 class="hero-title">Consistency</h1>
-            </div>
-            <div class="segmented-control" role="group" aria-label="Analysis views">
-              <button type="button" class="seg-btn" data-view="analytics">Breakdown</button>
-              <button type="button" class="seg-btn is-active" data-view="consistency">Consistency</button>
-            </div>
-          </div>
-
-          <div class="bento-card bento-table-card">
-            <div class="table-scroll" tabindex="0" role="region" aria-label="Class consistency statistics">
-              <table class="apple-table">
-                <thead>
-                  <tr>
-                    <th>Class</th>
-                    <th>Count</th>
-                    <th>Median Area (px2)</th>
-                    <th>Occluded Rate</th>
-                    <th>Truncated Rate</th>
-                  </tr>
-                </thead>
-                <tbody id="consistency-tbody"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
-    <!-- Quiet Minimal Footer Status Bar (Preserves required IDs) -->
-    <footer class="apple-footer" role="contentinfo">
+    <!-- Marginalia Footer Status Bar -->
+    <footer class="survey-footer" role="contentinfo">
       <div class="footer-left">
         <span id="status-profile" class="mono">profile: --</span>
         <span class="footer-dot" aria-hidden="true"></span>
         <span id="status-sha" class="mono">sha: --</span>
       </div>
       <div class="footer-right">
-        <span id="status-coords" class="mono">x: --, y: --</span>
-        <span class="footer-dot" aria-hidden="true"></span>
-        <span id="status-problem-pos" class="mono">0 / 0</span>
+        <span id="status-readonly-note" class="mono">Read-only · Local</span>
+        <span id="status-coords" class="mono inspect-only">x: --, y: --</span>
+        <span class="footer-dot inspect-only" aria-hidden="true"></span>
+        <span id="status-problem-pos" class="mono inspect-only">0 / 0</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Help & Keyboard Shortcuts Dialog -->
+  <dialog id="help-dialog" class="survey-dialog" aria-labelledby="help-dialog-title">
+    <div class="dialog-head">
+      <h2 id="help-dialog-title" class="dialog-title">Auto-QC Reference &amp; Shortcuts</h2>
+      <button type="button" id="btn-help-close" class="icon-btn" aria-label="Close help">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <div class="dialog-body">
+      <div class="dialog-section">
+        <h3>3-State Release Gate (Cổng Kiểm Duyệt)</h3>
+        <ul class="dialog-list">
+          <li><strong class="text-error">REWORK</strong> — &ge; 1 blocking <code>ERROR</code>. Fix defects in CVAT and re-scan before submission.</li>
+          <li><strong class="text-warn">HOLD</strong> — 0 <code>ERROR</code>, but unreviewed <code>WARNING</code> frame ratio &ge; threshold (default 10%). Review and acknowledge valid warnings.</li>
+          <li><strong class="text-pass">RELEASE</strong> — 0 <code>ERROR</code> and warnings within threshold. Ready for CVAT <em>Finish the job</em>.</li>
+        </ul>
+      </div>
+      <div class="dialog-section">
+        <h3>Read-Only Guarantee (CVAT cohort-5a Rule #6)</h3>
+        <p class="dialog-copy">Auto-QC never modifies your source images or annotation files and never uploads back to CVAT. Warning acknowledgements are stored separately in <code>reports/reviewed_warnings.json</code>.</p>
+      </div>
+      <div class="dialog-section">
+        <h3>Keyboard Shortcuts</h3>
+        <div class="shortcut-grid mono">
+          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Run Auto-QC</span>
+          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span>Previous / Next finding</span>
+          <span><kbd>A</kbd></span><span>Toggle Show All annotations</span>
+          <span><kbd>Z</kbd></span><span>Toggle Zoom Crop</span>
+          <span><kbd>R</kbd></span><span>Toggle Repair Preview</span>
+          <span><kbd>Esc</kbd></span><span>Close Settings or Help</span>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Overdrive 1: Floating Optical Film-Loupe Portal (escapes all overflow containers) -->
+  <div id="frame-loupe" class="frame-loupe is-hidden" role="tooltip" aria-hidden="true">
+    <div class="loupe-stage">
+      <div id="loupe-skeleton" class="loupe-skeleton"></div>
+      <img id="loupe-img" class="loupe-img is-hidden" alt="" draggable="false" />
+    </div>
+    <div class="loupe-meta">
+      <div class="loupe-meta-top">
+        <span id="loupe-frame-id" class="loupe-frame-id mono">--</span>
+        <span id="loupe-status-pill" class="sev-pill">--</span>
+      </div>
+      <div class="loupe-meta-sub">
+        <span id="loupe-summary" class="loupe-summary">--</span>
+        <span class="loupe-cta" data-i18n="loupe_cta">Bấm để soi &rarr;</span>
+      </div>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
