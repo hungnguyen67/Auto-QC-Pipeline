@@ -1,9 +1,139 @@
 /**
- * T022 ORCA — Interactive Auto-QC Web IDE Client
+ * T022 Auto-QC — Interactive Pre-Submission QC Client
  * Zero-dependency ES6 module binding index.html landmarks to app/orca_server.py.
  */
 
+const PROFILE_LABELS = {
+  cvat_bbox_polygon_polyline: "Profile A · CVAT BBox / Polygon / Polyline",
+  cvat_semantic_seg: "Profile B · CVAT Semantic Segmentation",
+  bdd100k: "Profile C · BDD100K + 10K ins_seg",
+};
+
+const I18N = {
+  vi: {
+    nav_dashboard: "Tổng quan",
+    nav_inspect: "Soi lỗi",
+    nav_settings: "Cấu hình",
+    nav_run_qc: "Chạy QC",
+    nav_running: "Đang quét...",
+    drawer_thresholds: "Ngưỡng kiểm tra (Rule Thresholds)",
+    btn_reset_defaults: "Mặc định",
+    chip_readonly: "Read-Only · Không sửa file gốc",
+    chip_latency: "Độ trễ:",
+    donut_clean: "Đạt",
+    legend_error_frames: "Frame lỗi",
+    legend_warn_frames: "Frame cảnh báo",
+    legend_clean_frames: "Frame đạt",
+    viz_frame_strip: "Bản đồ trạng thái Frame",
+    viz_warn_gauge: "Ngưỡng giữ bài (HOLD)",
+    stat_frames: "Tổng Frame",
+    stat_annotations: "Tổng Nhãn",
+    stat_errors: "Lỗi chặn (ERROR)",
+    stat_warnings: "Cảnh báo mở",
+    sec_analysis: "Phân tích & Chẩn đoán",
+    tab_breakdown: "Phân loại lỗi",
+    tab_consistency: "Độ đồng nhất",
+    chart_by_rule: "Theo Quy tắc (By Rule)",
+    chart_by_class: "Theo Nhóm nhãn (By Class)",
+    chart_click_hint: "Bấm thanh để lọc",
+    sec_consistency: "Thống kê Độ đồng nhất Nhãn",
+    consistency_hint: "Cam = tỷ lệ ≥ 50% cần lưu ý",
+    col_class: "Class",
+    col_count: "Số lượng",
+    col_area: "Diện tích trung vị (px²)",
+    col_occluded: "Bị che (Occluded)",
+    col_truncated: "Bị cắt (Truncated)",
+    sec_warning_signoff: "Duyệt cảnh báo (Warning Sign-off)",
+    warn_rework_note: "Xử lý ERROR trước khi chốt duyệt",
+    filter_all: "Tất cả",
+    filter_open: "Chưa duyệt",
+    filter_acked: "Đã duyệt",
+    btn_ack_all: "Duyệt tất cả",
+    btn_confirm_ack_all: "Xác nhận duyệt hết",
+    btn_cancel: "Hủy",
+    btn_unack_all: "Hoàn tác tất cả",
+    empty_warnings: "Không có cảnh báo nào cần duyệt.",
+    sec_datasets: "Bộ dữ liệu & UAT Presets",
+    btn_upload_zip: "Tải lên XML / ZIP",
+    btn_inspect: "Soi lỗi",
+    btn_ack: "Duyệt",
+    btn_undo: "Hoàn tác",
+    btn_load: "Tải lên Dashboard",
+    btn_rerun: "Chạy lại",
+    btn_loading: "Đang tải...",
+    badge_active: "Đang dùng",
+    placeholder_note: "Ghi chú duyệt (tùy chọn)",
+    status_error: "Có lỗi chặn",
+    status_warn: "Có cảnh báo mở",
+    status_clean: "Đạt chuẩn",
+    spatial_title: "Bản đồ Không gian Lỗi (1280×720 Projection)",
+    spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
+    loupe_cta: "Bấm để soi →",
+  },
+  en: {
+    nav_dashboard: "Dashboard",
+    nav_inspect: "Inspect",
+    nav_settings: "Settings",
+    nav_run_qc: "Run QC",
+    nav_running: "Running QC...",
+    drawer_thresholds: "Rule Thresholds",
+    btn_reset_defaults: "Reset defaults",
+    chip_readonly: "Read-Only · Source files untouched",
+    chip_latency: "Latency:",
+    donut_clean: "Clean",
+    legend_error_frames: "Error frames",
+    legend_warn_frames: "Warn frames",
+    legend_clean_frames: "Clean frames",
+    viz_frame_strip: "Frame QC Strip",
+    viz_warn_gauge: "Warning Hold Threshold",
+    stat_frames: "Frames",
+    stat_annotations: "Annotations",
+    stat_errors: "Blocking Errors",
+    stat_warnings: "Open Warnings",
+    sec_analysis: "Analysis & Diagnostics",
+    tab_breakdown: "Breakdown",
+    tab_consistency: "Consistency",
+    chart_by_rule: "By Rule",
+    chart_by_class: "By Class",
+    chart_click_hint: "Click bar to filter",
+    sec_consistency: "Class Consistency",
+    consistency_hint: "Amber = rate ≥ 50%",
+    col_class: "Class",
+    col_count: "Count",
+    col_area: "Median Area (px²)",
+    col_occluded: "Occluded",
+    col_truncated: "Truncated",
+    sec_warning_signoff: "Warning Sign-off",
+    warn_rework_note: "Fix ERRORs before final sign-off",
+    filter_all: "All",
+    filter_open: "Open",
+    filter_acked: "Acknowledged",
+    btn_ack_all: "Acknowledge All Open",
+    btn_confirm_ack_all: "Confirm Sign-off All",
+    btn_cancel: "Cancel",
+    btn_unack_all: "Undo All",
+    empty_warnings: "No warnings pending review.",
+    sec_datasets: "Datasets & UAT Presets",
+    btn_upload_zip: "Upload XML / ZIP",
+    btn_inspect: "Inspect",
+    btn_ack: "Acknowledge",
+    btn_undo: "Undo",
+    btn_load: "Load on Dashboard",
+    btn_rerun: "Re-run",
+    btn_loading: "Loading...",
+    badge_active: "Active",
+    placeholder_note: "Sign-off note (optional)",
+    status_error: "Blocking error",
+    status_warn: "Open warning",
+    status_clean: "Clean",
+    spatial_title: "Spatial Defect Projection (1280×720)",
+    spatial_hint: "Hover a footprint or rule bar · Click to inspect",
+    loupe_cta: "Click to inspect →",
+  },
+};
+
 const state = {
+  lang: "vi",
   sessionId: null,
   config: null,
   presets: [],
@@ -22,7 +152,22 @@ const state = {
   frameList: [],
   consistencyStats: [],
   reviewedWarnings: {},
+  warningFilter: "all",
+  filterExactRule: "",
+  filterExactClass: "",
+  lastRunWarnHoldPct: 10,
+  lastDrawerTrigger: null,
+  loupeCache: new Map(),
+  loupeTimer: null,
+  loupeActiveFrame: null,
+  spatialHoverIdx: null,
+  spatialFilter: null,
+  spatialHitBoxes: [],
+  spatialInView: false,
+  spatialRafId: null,
   latencyMs: null,
+  settingsDirty: false,
+  runController: null,
   zoom: 1.0,
   panX: 0,
   panY: 0,
@@ -33,6 +178,46 @@ const state = {
   panStartY: 0,
   overlaySeq: 0,
 };
+
+function t(key) {
+  return (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key] || key;
+}
+
+function applyLanguage(lang) {
+  state.lang = lang === "en" ? "en" : "vi";
+  document.documentElement.lang = state.lang;
+  const langBtn = $("btn-lang-toggle");
+  if (langBtn) {
+    langBtn.textContent = state.lang.toUpperCase();
+    langBtn.setAttribute("aria-label", state.lang === "vi" ? "Ngôn ngữ: Tiếng Việt (bấm để đổi sang English)" : "Language: English (click to switch to Vietnamese)");
+  }
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key) el.textContent = t(key);
+  });
+  try {
+    window.localStorage.setItem("t022_lang", state.lang);
+  } catch (_) {
+    // ignore storage errors
+  }
+  if (state.sessionId) {
+    updateGateAndTelemetry();
+    renderAnalytics();
+    renderSpatialMap();
+    highlightActivePresetCard();
+  }
+}
+
+function initLanguage() {
+  let saved = "vi";
+  try {
+    const stored = window.localStorage.getItem("t022_lang");
+    if (stored === "en" || stored === "vi") saved = stored;
+  } catch (_) {
+    // ignore storage errors
+  }
+  applyLanguage(saved);
+}
 
 function $(id) {
   return document.getElementById(id);
@@ -59,34 +244,110 @@ function warningKey(err) {
   return `${err.frame_id}|${err.annotation_id}|${err.error_type}`;
 }
 
+function humanProfile(profileId) {
+  return PROFILE_LABELS[profileId] || profileId || "--";
+}
+
+function displayRelativePath(rawPath) {
+  if (!rawPath) return "";
+  const normalized = String(rawPath).replace(/\\/g, "/");
+  const markers = ["/tests/fixtures/", "/private/"];
+  for (const m of markers) {
+    const idx = normalized.indexOf(m);
+    if (idx >= 0) {
+      return normalized.slice(idx + 1);
+    }
+  }
+  return normalized;
+}
+
 function showToast(message, kind = "info") {
   const container = $("toast-container");
   if (!container) return;
   const toast = document.createElement("div");
   toast.className = `toast toast-${kind}`;
-  toast.textContent = message;
+  if (kind === "error") {
+    toast.setAttribute("role", "alert");
+  }
+
+  const textSpan = document.createElement("span");
+  textSpan.textContent = message;
+  toast.appendChild(textSpan);
+
+  if (kind === "error") {
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "toast-close";
+    closeBtn.textContent = "Dismiss";
+    closeBtn.addEventListener("click", () => toast.remove());
+    toast.appendChild(closeBtn);
+    container.appendChild(toast);
+    return;
+  }
+
   container.appendChild(toast);
   window.setTimeout(() => {
     toast.style.opacity = "0";
     window.setTimeout(() => toast.remove(), 180);
-  }, 3000);
+  }, 3200);
+}
+
+function setSettingsDirty(dirty) {
+  state.settingsDirty = Boolean(dirty);
+  const dot = $("settings-dirty-dot");
+  const note = $("drawer-dirty-note");
+  if (dot) dot.classList.toggle("is-hidden", !state.settingsDirty);
+  if (note) note.classList.toggle("is-hidden", !state.settingsDirty);
+}
+
+function applyTheme(theme) {
+  const next = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  const btn = $("btn-theme-toggle");
+  const sun = $("theme-icon-sun");
+  const moon = $("theme-icon-moon");
+  if (btn) btn.setAttribute("aria-pressed", next === "dark" ? "true" : "false");
+  if (sun) sun.classList.toggle("is-hidden", next === "dark");
+  if (moon) moon.classList.toggle("is-hidden", next !== "dark");
+  try {
+    window.localStorage.setItem("t022_theme", next);
+  } catch (_) {
+    // ignore storage errors
+  }
+}
+
+function initTheme() {
+  let saved = "light";
+  try {
+    const stored = window.localStorage.getItem("t022_theme");
+    if (stored === "dark" || stored === "light") saved = stored;
+  } catch (_) {
+    // ignore storage errors
+  }
+  applyTheme(saved);
 }
 
 function updateGateAndTelemetry() {
+  const decision = String(state.gateDecision || "IDLE").toUpperCase();
+  const gateClass =
+    decision === "RELEASE"
+      ? "gate-release"
+      : decision === "HOLD"
+      ? "gate-hold"
+      : decision === "REWORK"
+      ? "gate-rework"
+      : "gate-idle";
+
   const badge = $("gate-badge");
   if (badge) {
-    const decision = String(state.gateDecision || "IDLE").toUpperCase();
     badge.textContent = decision;
-    badge.className = "gate-badge";
-    if (decision === "RELEASE") {
-      badge.classList.add("gate-release");
-    } else if (decision === "HOLD") {
-      badge.classList.add("gate-hold");
-    } else if (decision === "REWORK") {
-      badge.classList.add("gate-rework");
-    } else {
-      badge.classList.add("gate-idle");
-    }
+    badge.className = `gate-badge ${gateClass}`;
+  }
+
+  const ovStamp = $("ov-gate-stamp");
+  if (ovStamp) {
+    ovStamp.textContent = decision;
+    ovStamp.className = `gate-stamp ${gateClass}`;
   }
 
   const totalFrames = state.summary?.total_frames ?? state.frameList.length ?? 0;
@@ -95,6 +356,7 @@ function updateGateAndTelemetry() {
   const unreviewedWarnCount = state.errors.filter(
     (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
   ).length;
+  const latencyText = state.latencyMs !== null ? `${Math.round(state.latencyMs)} ms` : "-- ms";
 
   const strip = $("telemetry-strip");
   if (strip) {
@@ -106,7 +368,72 @@ function updateGateAndTelemetry() {
     setTele("annotations", totalAnnotations);
     setTele("errors", errCount);
     setTele("warnings", unreviewedWarnCount);
-    setTele("latency", state.latencyMs !== null ? `${Math.round(state.latencyMs)} ms` : "-- ms");
+    setTele("latency", latencyText);
+  }
+
+  const latInline = $("ov-latency-inline");
+  if (latInline) latInline.textContent = latencyText;
+
+  const ovRationale = $("ov-gate-rationale");
+  const ovPrimary = $("btn-ov-primary");
+  if (ovRationale) {
+    if (decision === "REWORK") {
+      ovRationale.textContent =
+        state.lang === "vi"
+          ? `Chặn nộp bài CVAT: phát hiện ${errCount} lỗi chặn (ERROR) trên ${totalFrames} frame — cần sửa trên CVAT và quét lại.`
+          : `Blocked for CVAT submission: ${errCount} blocking error${errCount === 1 ? "" : "s"} across ${totalFrames} frames — fix in CVAT and re-scan.`;
+    } else if (decision === "HOLD") {
+      ovRationale.textContent =
+        state.lang === "vi"
+          ? `0 lỗi chặn, nhưng còn ${unreviewedWarnCount} cảnh báo mở vượt ngưỡng giữ bài. Hãy rà soát và duyệt cảnh báo bên dưới.`
+          : `0 blocking errors, but ${unreviewedWarnCount} open warning${unreviewedWarnCount === 1 ? "" : "s"} exceed the hold threshold. Review and sign off below.`;
+    } else if (decision === "RELEASE") {
+      ovRationale.textContent =
+        state.lang === "vi"
+          ? `Đạt chuẩn nộp CVAT (Finish the job): 0 lỗi chặn và cảnh báo nằm trong ngưỡng cho phép trên ${totalFrames} frame.`
+          : `Cleared for CVAT Finish the job: 0 blocking errors and warnings within release threshold across ${totalFrames} frames.`;
+    } else {
+      ovRationale.textContent =
+        state.lang === "vi"
+          ? "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT."
+          : "Run QC to evaluate pre-submission readiness for CVAT.";
+    }
+  }
+
+  if (ovPrimary) {
+    if (decision === "REWORK") {
+      ovPrimary.textContent =
+        state.lang === "vi"
+          ? `Sửa ${errCount} Lỗi chặn ngay`
+          : `Fix ${errCount} Blocking Error${errCount === 1 ? "" : "s"}`;
+      ovPrimary.dataset.gateAction = "inspect-errors";
+      ovPrimary.className = "btn-primary";
+    } else if (decision === "HOLD") {
+      ovPrimary.textContent =
+        state.lang === "vi"
+          ? `Duyệt ${unreviewedWarnCount} Cảnh báo`
+          : `Review ${unreviewedWarnCount} Warning${unreviewedWarnCount === 1 ? "" : "s"}`;
+      ovPrimary.dataset.gateAction = "scroll-warnings";
+      ovPrimary.className = "btn-primary";
+    } else if (decision === "RELEASE") {
+      ovPrimary.textContent = t("btn_inspect");
+      ovPrimary.dataset.gateAction = "open-inspect";
+      ovPrimary.className = "btn-outline";
+    } else {
+      ovPrimary.textContent = t("btn_inspect");
+      ovPrimary.dataset.gateAction = "open-inspect";
+      ovPrimary.className = "btn-primary";
+    }
+  }
+
+  // Gate-adaptive Dashboard emphasis
+  const warnSection = $("warning-signoff-section");
+  const warnReworkNote = $("warn-rework-note");
+  if (warnSection) {
+    warnSection.classList.toggle("is-secondary", decision === "REWORK");
+  }
+  if (warnReworkNote) {
+    warnReworkNote.classList.toggle("is-hidden", decision !== "REWORK" || unreviewedWarnCount === 0);
   }
 
   const statusProfile = $("status-profile");
@@ -120,97 +447,312 @@ function updateGateAndTelemetry() {
   }
 
   const navProb = $("nav-problems-pill");
-  if (navProb) navProb.textContent = String(state.errors.length);
+  if (navProb) {
+    navProb.textContent = String(state.errors.length);
+    navProb.className = `nav-pill mono${errCount > 0 ? " pill-error" : ""}`;
+    navProb.setAttribute("aria-label", `${state.errors.length} findings (${errCount} errors)`);
+    navProb.title = `${state.errors.length} findings (${errCount} blocking errors)`;
+  }
+
   const navWarn = $("nav-warnings-pill");
-  if (navWarn) navWarn.textContent = String(unreviewedWarnCount);
+  if (navWarn) {
+    navWarn.textContent = String(unreviewedWarnCount);
+    navWarn.className = `nav-pill mono${unreviewedWarnCount > 0 ? " pill-warn" : ""}`;
+    navWarn.setAttribute("aria-label", `${unreviewedWarnCount} open warnings`);
+    navWarn.title = `${unreviewedWarnCount} open warnings pending sign-off`;
+  }
 
   const ovEyebrow = $("ov-profile-eyebrow");
   if (ovEyebrow && state.profile) {
-    ovEyebrow.textContent = `${state.profile} · ${state.datasetFormat || "cvat_xml"}`;
+    ovEyebrow.textContent = `${humanProfile(state.profile)} · ${state.datasetFormat || "cvat_xml"}`;
   }
   const ovTitle = $("ov-batch-title");
   if (ovTitle) {
     const srcText = ($("active-source-label")?.textContent || "").replace(/^Source:\s*/i, "").trim();
-    ovTitle.textContent = srcText || "Dataset Overview";
+    ovTitle.textContent = srcText || t("nav_dashboard");
   }
 
+  highlightActivePresetCard();
+  renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount);
   renderDecisionView(errCount, unreviewedWarnCount, totalFrames);
 }
 
+function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
+  const frames = state.frameList.length
+    ? state.frameList
+    : Array.from({ length: totalFrames }, (_, i) => ({ frame_id: `F${i + 1}` }));
+
+  const frameStatusMap = new Map();
+  for (const f of frames) {
+    frameStatusMap.set(f.frame_id, "pass");
+  }
+  for (const err of state.errors) {
+    const fid = err.frame_id;
+    const prev = frameStatusMap.get(fid) || "pass";
+    if (err.severity === "ERROR") {
+      frameStatusMap.set(fid, "error");
+    } else if (err.severity === "WARNING" && !state.reviewedWarnings[warningKey(err)] && prev !== "error") {
+      frameStatusMap.set(fid, "warn");
+    }
+  }
+
+  let errorFrames = 0;
+  let warnFrames = 0;
+  let cleanFrames = 0;
+  for (const status of frameStatusMap.values()) {
+    if (status === "error") errorFrames += 1;
+    else if (status === "warn") warnFrames += 1;
+    else cleanFrames += 1;
+  }
+
+  const denom = Math.max(1, frames.length);
+  const cleanPct = frames.length ? Math.round((cleanFrames / denom) * 100) : 0;
+
+  const pctEl = $("donut-pct");
+  if (pctEl) pctEl.textContent = `${cleanPct}%`;
+  const legErr = $("legend-error-val");
+  if (legErr) legErr.textContent = String(errorFrames);
+  const legWarn = $("legend-warn-val");
+  if (legWarn) legWarn.textContent = String(warnFrames);
+  const legClean = $("legend-clean-val");
+  if (legClean) legClean.textContent = String(cleanFrames);
+
+  // Animate SVG Batch Health Donut (circumference = 2 * pi * 38 = 238.76)
+  const C = 238.76;
+  const passLen = frames.length ? (cleanFrames / denom) * C : 0;
+  const warnLen = frames.length ? (warnFrames / denom) * C : 0;
+  const errLen = frames.length ? (errorFrames / denom) * C : 0;
+
+  const setArc = (id, len, offset) => {
+    const el = $(id);
+    if (!el) return;
+    el.style.strokeDasharray = `${len.toFixed(2)} ${(C - len).toFixed(2)}`;
+    el.style.strokeDashoffset = `${(-offset).toFixed(2)}`;
+  };
+
+  window.requestAnimationFrame(() => {
+    setArc("donut-arc-pass", passLen, 0);
+    setArc("donut-arc-warn", warnLen, passLen);
+    setArc("donut-arc-error", errLen, passLen + warnLen);
+  });
+
+  // Render clickable Frame QC Strip Map with WCAG 1.4.1 SVG status marks
+  const stripEl = $("frame-qc-strip");
+  const stripSummary = $("frame-strip-summary");
+  if (stripSummary) {
+    stripSummary.textContent = frames.length
+      ? state.lang === "vi"
+        ? `${cleanFrames}/${frames.length} đạt · bấm frame để soi`
+        : `${cleanFrames}/${frames.length} clean · click frame`
+      : state.lang === "vi"
+      ? "Chưa tải frame"
+      : "No frames loaded";
+  }
+
+  const tileIconSvg = (st) => {
+    if (st === "error") {
+      return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+    }
+    if (st === "warn") {
+      return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2.5v4.2"/><circle cx="6" cy="9.4" r="0.8" fill="currentColor" stroke="none"/></svg>';
+    }
+    return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.3l2.2 2.2L9.5 3.5"/></svg>';
+  };
+
+  if (stripEl) {
+    if (!frames.length) {
+      stripEl.innerHTML = `<span class="viz-hint">${state.lang === "vi" ? "Chạy QC để vẽ bản đồ frame." : "Run QC to plot frames."}</span>`;
+      stripEl.dataset.frameKey = "";
+    } else {
+      const nextKey = frames.map((f) => f.frame_id).join("|");
+      const sameFrames = stripEl.dataset.frameKey === nextKey && stripEl.children.length === frames.length;
+
+      if (sameFrames) {
+        frames.forEach((f, idx) => {
+          const st = frameStatusMap.get(f.frame_id) || "pass";
+          const statusLabel = st === "error" ? t("status_error") : st === "warn" ? t("status_warn") : t("status_clean");
+          const btn = stripEl.children[idx];
+          if (btn) {
+            btn.title = `${f.frame_id} — ${statusLabel}`;
+            btn.setAttribute("aria-label", `${f.frame_id} — ${statusLabel}`);
+            const bar = btn.querySelector(".frame-tile-bar");
+            if (bar) {
+              bar.className = `frame-tile-bar tile-${st}`;
+              bar.innerHTML = tileIconSvg(st);
+            }
+          }
+        });
+      } else {
+        stripEl.dataset.frameKey = nextKey;
+        stripEl.innerHTML = frames
+          .map((f, idx) => {
+            const st = frameStatusMap.get(f.frame_id) || "pass";
+            const shortName = String(f.frame_id).replace(/\.[^.]+$/, "");
+            const delay = Math.min(idx * 35, 240);
+            const statusLabel = st === "error" ? t("status_error") : st === "warn" ? t("status_warn") : t("status_clean");
+            return (
+              `<button type="button" class="frame-tile-btn" data-strip-frame="${escapeHtml(f.frame_id)}" title="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}" aria-label="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}">` +
+              `<span class="frame-tile-bar tile-${st} is-entering" style="--stagger:${delay}ms;">${tileIconSvg(st)}</span>` +
+              `<span class="frame-tile-tick mono">${escapeHtml(shortName)}</span>` +
+              `</button>`
+            );
+          })
+          .join("");
+
+        stripEl.querySelectorAll("[data-strip-frame]").forEach((btn) => {
+          btn.addEventListener("mouseenter", () => scheduleFrameLoupe(btn));
+          btn.addEventListener("focus", () => showFrameLoupe(btn));
+          btn.addEventListener("mouseleave", hideFrameLoupe);
+          btn.addEventListener("blur", hideFrameLoupe);
+          btn.addEventListener("click", () => {
+            const fid = btn.getAttribute("data-strip-frame");
+            if (!fid) return;
+            const loupeImg = $("loupe-img");
+            const morphEl = loupeImg && !loupeImg.classList.contains("is-hidden") ? loupeImg : null;
+            hideFrameLoupe();
+            state.filterExactRule = "";
+            state.filterExactClass = "";
+            withViewTransition(
+              () => {
+                switchView("workbench", { animate: false });
+                const matchIdx = state.errors.findIndex((e) => e.frame_id === fid);
+                if (matchIdx >= 0) {
+                  if ($("filter-severity")) $("filter-severity").value = "ALL";
+                  if ($("filter-category")) $("filter-category").value = "ALL";
+                  if ($("input-search")) $("input-search").value = "";
+                  applyFiltersAndRender();
+                  selectError(matchIdx, { scrollIntoView: true });
+                } else {
+                  selectCleanFrame(fid);
+                }
+              },
+              { morphSourceEl: morphEl }
+            );
+          });
+        });
+      }
+    }
+  }
+
+  // Animate Warning Hold Threshold Gauge (synced to lastRunWarnHoldPct + clamped tag)
+  const holdLimitPct = Math.max(1, Math.min(100, Number(state.lastRunWarnHoldPct || 10)));
+  const warnFrameRatioPct = frames.length ? Math.round((warnFrames / denom) * 100) : 0;
+  const fillEl = $("threshold-fill");
+  const markerRail = $("threshold-marker-rail");
+  const markerLabel = $("threshold-marker-label");
+  const readoutEl = $("warn-gauge-readout");
+  const gaugeEl = $("threshold-gauge");
+
+  if (markerRail) {
+    markerRail.style.transform = `translateX(${holdLimitPct}%)`;
+    markerRail.classList.toggle("is-near-start", holdLimitPct <= 6);
+    markerRail.classList.toggle("is-near-end", holdLimitPct >= 94);
+  }
+  if (markerLabel) markerLabel.textContent = `${holdLimitPct}%`;
+  if (readoutEl) {
+    readoutEl.textContent =
+      state.lang === "vi"
+        ? `${warnFrameRatioPct}% / ngưỡng ${holdLimitPct}%`
+        : `${warnFrameRatioPct}% / ${holdLimitPct}% limit`;
+  }
+  if (gaugeEl) {
+    gaugeEl.setAttribute("aria-valuenow", String(warnFrameRatioPct));
+  }
+  if (fillEl) {
+    const ratio = Math.min(1, warnFrameRatioPct / 100);
+    fillEl.className = "threshold-fill";
+    if (warnFrameRatioPct === 0) fillEl.classList.add("is-clear");
+    else if (warnFrameRatioPct >= holdLimitPct) fillEl.classList.add("is-exceeded");
+    window.requestAnimationFrame(() => {
+      fillEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
+    });
+  }
+}
+
 function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
-  const verdict = $("decision-verdict");
   const summaryLine = $("decision-summary-line");
   const warnMeta = $("decision-warn-meta");
   const listEl = $("decision-warnings-list");
+  const exportJsonBtn = $("btn-export-json");
+  const ackAllBtn = $("btn-ack-all-warnings");
+  const confirmBar = $("ack-all-confirm-bar");
+  const unackAllBtn = $("btn-unack-all-warnings");
 
   const decision = String(state.gateDecision || "IDLE").toUpperCase();
-  if (verdict) {
-    verdict.textContent = decision;
-    verdict.className = "decision-verdict";
-    if (decision === "REWORK") verdict.classList.add("is-rework");
-    else if (decision === "HOLD") verdict.classList.add("is-hold");
-    else if (decision === "RELEASE") verdict.classList.add("is-release");
-  }
+  const limitPct = Math.max(1, Math.min(100, Number(state.lastRunWarnHoldPct || 10)));
   if (summaryLine) {
     summaryLine.textContent =
-      decision === "IDLE"
-        ? "Run QC to evaluate release readiness."
-        : `${totalFrames} frames · ${errCount} blocking errors · ${unreviewedWarnCount} open warnings`;
+      state.lang === "vi"
+        ? `Tiêu chí RELEASE: 0 ERROR · <${limitPct}% frame WARNING chưa duyệt (${totalFrames} frame)`
+        : `RELEASE rule: 0 ERROR · <${limitPct}% unreviewed WARNING frames (${totalFrames} frames)`;
   }
-  if (warnMeta) {
-    warnMeta.textContent = `${unreviewedWarnCount} open`;
-  }
-  if (!listEl) return;
 
-  const warnings = state.errors
-    .map((err, idx) => ({ err, idx }))
+  if (exportJsonBtn) {
+    exportJsonBtn.className = decision === "RELEASE" ? "btn-primary" : "btn-outline";
+  }
+
+  const allWarnings = state.errors
+    .map((err, idx) => ({ err, idx, acked: Boolean(state.reviewedWarnings[warningKey(err)]) }))
     .filter(({ err }) => err.severity === "WARNING");
 
-  if (!warnings.length) {
-    listEl.innerHTML =
-      '<div class="empty-state empty-compact"><p class="empty-sub">No warnings pending review.</p></div>';
+  const ackedCount = allWarnings.length - unreviewedWarnCount;
+  if (warnMeta) {
+    warnMeta.textContent =
+      state.lang === "vi"
+        ? `${unreviewedWarnCount} chưa duyệt · ${ackedCount} đã duyệt`
+        : `${unreviewedWarnCount} open · ${ackedCount} acknowledged`;
+  }
+
+  if (ackAllBtn) {
+    ackAllBtn.classList.toggle("is-hidden", unreviewedWarnCount === 0);
+  }
+  if (confirmBar && unreviewedWarnCount === 0) {
+    confirmBar.classList.add("is-hidden");
+  }
+  if (unackAllBtn) {
+    unackAllBtn.classList.toggle("is-hidden", ackedCount === 0);
+  }
+
+  if (!listEl) return;
+
+  const filteredWarnings = allWarnings.filter((w) => {
+    if (state.warningFilter === "open") return !w.acked;
+    if (state.warningFilter === "acked") return w.acked;
+    return true;
+  });
+
+  if (!filteredWarnings.length) {
+    const emptyMsg =
+      allWarnings.length === 0
+        ? t("empty_warnings")
+        : state.lang === "vi"
+        ? "Không có cảnh báo phù hợp bộ lọc."
+        : `No ${state.warningFilter} warnings in this batch.`;
+    listEl.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${escapeHtml(emptyMsg)}</p></div>`;
     return;
   }
 
-  listEl.innerHTML = warnings
-    .map(({ err, idx }) => {
-      const acked = Boolean(state.reviewedWarnings[warningKey(err)]);
+  const usePrimaryAck = decision === "HOLD";
+  listEl.innerHTML = filteredWarnings
+    .map(({ err, idx, acked }) => {
+      const existingReason = state.reviewedWarnings[warningKey(err)]?.reason || "";
+      const ackBtnClass = acked ? "btn-outline" : usePrimaryAck ? "btn-primary" : "btn-outline";
       return (
         `<div class="decision-row">` +
-        `<span class="sev-pill sev-warning">${acked ? "ACK" : "WARN"}</span>` +
+        `<span class="sev-pill ${acked ? "sev-ack" : "sev-warning"}">${acked ? "ACK" : "WARN"}</span>` +
         `<div class="decision-row-main">` +
-        `<span class="decision-row-title">${escapeHtml(err.error_type)} · ${escapeHtml(err.frame_id)}</span>` +
+        `<span class="decision-row-title mono">${escapeHtml(err.error_type)} · ${escapeHtml(err.frame_id)}</span>` +
         `<span class="decision-row-sub">${escapeHtml(err.class_name)} (${escapeHtml(err.annotation_id)}) — ${escapeHtml(err.message)}</span>` +
         `</div>` +
-        `<div style="display:flex;gap:8px;align-items:center;">` +
-        `<button type="button" class="link-action" data-dec-inspect="${idx}">Inspect</button>` +
-        `<button type="button" class="${acked ? "btn-secondary-pill" : "btn-apple-primary"} btn-sm" data-dec-ack="${idx}" data-acked="${acked ? "1" : "0"}">${acked ? "Undo" : "Acknowledge"}</button>` +
+        `<input type="text" class="decision-row-reason" data-dec-reason="${idx}" value="${escapeHtml(existingReason)}" placeholder="${escapeHtml(t("placeholder_note"))}" aria-label="Warning sign-off note for ${escapeHtml(err.frame_id)}" />` +
+        `<div class="decision-row-actions">` +
+        `<button type="button" class="link-action" data-dec-inspect="${idx}">${escapeHtml(t("btn_inspect"))}</button>` +
+        `<button type="button" class="${ackBtnClass} btn-sm" data-dec-ack="${idx}" data-acked="${acked ? "1" : "0"}">${escapeHtml(acked ? t("btn_undo") : t("btn_ack"))}</button>` +
         `</div>` +
         `</div>`
       );
     })
     .join("");
-
-  listEl.querySelectorAll("[data-dec-inspect]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.getAttribute("data-dec-inspect"));
-      if (Number.isInteger(idx)) {
-        switchView("workbench");
-        selectError(idx, { scrollIntoView: true });
-      }
-    });
-  });
-
-  listEl.querySelectorAll("[data-dec-ack]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const idx = Number(btn.getAttribute("data-dec-ack"));
-      const wasAcked = btn.getAttribute("data-acked") === "1";
-      if (Number.isInteger(idx)) {
-        state.selectedErrorIndex = idx;
-        await submitWarningReview(!wasAcked);
-      }
-    });
-  });
 }
 
 function updateStatusProblemPos() {
@@ -247,11 +789,12 @@ function bindSliderDisplays() {
     const slider = $(sliderId);
     const label = $(valId);
     if (!slider || !label) continue;
-    const sync = () => {
+    const sync = (markDirty = false) => {
       label.textContent = fmt(slider.value);
+      if (markDirty && state.sessionId) setSettingsDirty(true);
     };
-    slider.addEventListener("input", sync);
-    sync();
+    slider.addEventListener("input", () => sync(true));
+    sync(false);
   }
 }
 
@@ -337,6 +880,8 @@ function bindViewportPanZoom() {
   };
   window.addEventListener("pointerup", endDrag);
   window.addEventListener("pointercancel", endDrag);
+  window.addEventListener("blur", endDrag);
+  wrap.addEventListener("pointerleave", endDrag);
 }
 
 function renderViewportTabs() {
@@ -465,11 +1010,21 @@ function applyFiltersAndRender() {
   const cat = $("filter-category")?.value || "ALL";
   const query = ($("input-search")?.value || "").trim().toLowerCase();
 
+  const clearBtn = $("btn-clear-filters");
+  if (clearBtn) {
+    clearBtn.classList.toggle(
+      "is-hidden",
+      sev === "ALL" && cat === "ALL" && !query && !state.filterExactRule && !state.filterExactClass
+    );
+  }
+
   const indices = [];
   for (let i = 0; i < state.errors.length; i += 1) {
     const err = state.errors[i];
     if (sev !== "ALL" && err.severity !== sev) continue;
     if (cat !== "ALL" && err.qc_category !== cat) continue;
+    if (state.filterExactRule && err.error_type !== state.filterExactRule) continue;
+    if (state.filterExactClass && err.class_name !== state.filterExactClass) continue;
     if (query) {
       const hay = `${err.frame_id} ${err.annotation_id} ${err.error_type} ${err.class_name} ${err.message}`.toLowerCase();
       if (!hay.includes(query)) continue;
@@ -498,6 +1053,23 @@ function applyFiltersAndRender() {
 
   renderProblemsList();
   updateStatusProblemPos();
+}
+
+function jumpToInspectWithFilter({ severity = "ALL", search = "", exactRule = "", exactClass = "" } = {}) {
+  const sevEl = $("filter-severity");
+  const catEl = $("filter-category");
+  const searchEl = $("input-search");
+  state.filterExactRule = exactRule;
+  state.filterExactClass = exactClass;
+  if (sevEl) sevEl.value = severity;
+  if (catEl) catEl.value = "ALL";
+  if (searchEl) searchEl.value = search;
+
+  switchView("workbench");
+  applyFiltersAndRender();
+  if (state.filteredIndices.length > 0) {
+    selectError(state.filteredIndices[0], { scrollIntoView: true });
+  }
 }
 
 function renderProblemsList() {
@@ -532,8 +1104,8 @@ function renderProblemsList() {
       const err = state.errors[origIdx];
       const isSelected = origIdx === state.selectedErrorIndex;
       const isAcked = Boolean(state.reviewedWarnings[warningKey(err)]);
-      const sevClass = err.severity === "ERROR" ? "sev-error" : "sev-warning";
-      const sevText = isAcked ? `${err.severity} ACK` : err.severity;
+      const sevClass = err.severity === "ERROR" ? "sev-error" : isAcked ? "sev-ack" : "sev-warning";
+      const sevText = isAcked ? "ACK" : err.severity === "ERROR" ? "ERR" : "WARN";
 
       return (
         `<div class="problem-row${isSelected ? " is-selected" : ""}" role="row" tabindex="0" ` +
@@ -541,8 +1113,7 @@ function renderProblemsList() {
         `<span class="sev-pill ${sevClass}">${escapeHtml(sevText)}</span>` +
         `<span class="problem-cell mono" title="${escapeHtml(err.error_type)}">${escapeHtml(err.error_type)}</span>` +
         `<span class="problem-cell mono" title="${escapeHtml(err.frame_id)}">${escapeHtml(err.frame_id)}</span>` +
-        `<span class="problem-cell" title="${escapeHtml(err.class_name)}">${escapeHtml(err.class_name)}</span>` +
-        `<span class="problem-cell" title="${escapeHtml(err.message)}">${escapeHtml(err.message)}</span>` +
+        `<span class="problem-msg" title="${escapeHtml(err.message)}">${escapeHtml(err.class_name)} — ${escapeHtml(err.message)}</span>` +
         `</div>`
       );
     })
@@ -615,6 +1186,7 @@ function renderInspector() {
   if (state.selectedErrorIndex === null || !state.errors[state.selectedErrorIndex]) {
     empty.classList.remove("is-hidden");
     content.classList.add("is-hidden");
+    if (reasonInput) reasonInput.value = "";
     return;
   }
 
@@ -632,15 +1204,15 @@ function renderInspector() {
 
   const metricsStr = err.metrics ? JSON.stringify(err.metrics) : "{}";
   detailsBox.innerHTML =
-    `<div class="review-header"><span class="mono" style="font-size:12px;font-weight:600;color:var(--apple-ink);">${escapeHtml(err.error_type)}</span>` +
+    `<div class="review-header"><span class="mono" style="font-size:12.5px;font-weight:600;">${escapeHtml(err.error_type)}</span>` +
     `<span class="sev-pill ${err.severity === "ERROR" ? "sev-error" : "sev-warning"}">${escapeHtml(err.severity)}</span></div>` +
-    `<div style="display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px 8px;font-size:12px;">` +
-    `<span style="color:var(--apple-muted);">Frame</span><span class="mono">${escapeHtml(err.frame_id)}</span>` +
-    `<span style="color:var(--apple-muted);">Object</span><span class="mono">${escapeHtml(err.annotation_id)} · ${escapeHtml(err.class_name)}</span>` +
-    `<span style="color:var(--apple-muted);">Rule</span><span>${escapeHtml(err.guideline_ref || err.cvat_issue_type || "--")}</span>` +
+    `<div style="display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px 8px;font-size:12.5px;">` +
+    `<span style="color:var(--survey-ink-dim);">Frame</span><span class="mono">${escapeHtml(err.frame_id)}</span>` +
+    `<span style="color:var(--survey-ink-dim);">Object</span><span class="mono">${escapeHtml(err.annotation_id)} · ${escapeHtml(err.class_name)}</span>` +
+    `<span style="color:var(--survey-ink-dim);">Rule</span><span>${escapeHtml(err.guideline_ref || err.cvat_issue_type || "--")}</span>` +
     `</div>` +
-    `<div style="font-size:12px;color:var(--apple-muted);margin-top:2px;">${escapeHtml(err.message)}</div>` +
-    `<details style="margin-top:2px;"><summary style="font-size:11.5px;color:var(--apple-blue);cursor:pointer;">Metrics</summary><pre class="code-box mono" style="margin-top:6px;">${escapeHtml(metricsStr)}</pre></details>`;
+    `<div style="font-size:12.5px;color:var(--survey-ink-2);margin-top:2px;">${escapeHtml(err.message)}</div>` +
+    `<details style="margin-top:2px;"><summary style="font-size:12px;color:var(--survey-link);cursor:pointer;">Metrics JSON</summary><pre class="code-box mono" style="margin-top:6px;">${escapeHtml(metricsStr)}</pre></details>`;
 
   if (reviewBox) {
     if (err.severity === "WARNING") {
@@ -651,6 +1223,7 @@ function renderInspector() {
       }
     } else {
       reviewBox.classList.add("is-hidden");
+      if (reasonInput) reasonInput.value = "";
     }
   }
 
@@ -660,80 +1233,777 @@ function renderInspector() {
   }
 }
 
-function renderBarChart(containerId, countsMap, barColor) {
+function renderBarChart(containerId, items, { filterKind }) {
   const el = $(containerId);
   if (!el) return;
-  const entries = Object.entries(countsMap).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) {
-    el.innerHTML = '<div class="empty-state empty-compact"><p class="empty-sub">No findings recorded.</p></div>';
+  if (!items.length) {
+    el.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${state.lang === "vi" ? "Chưa ghi nhận lỗi nào." : "No findings recorded."}</p></div>`;
     return;
   }
-  const maxVal = Math.max(1, ...entries.map(([, v]) => v));
-  el.innerHTML = entries
-    .map(([label, count]) => {
-      const pct = Math.round((count / maxVal) * 100);
+  const totalCount = Math.max(1, items.reduce((acc, item) => acc + item.count, 0));
+  el.innerHTML = items
+    .map((item, idx) => {
+      const sharePct = Math.round((item.count / totalCount) * 100);
+      const barPct = Math.max(6, sharePct);
+      const delay = Math.min(idx * 45, 225);
+      const fillClass =
+        item.severity === "ERROR"
+          ? "fill-error"
+          : item.severity === "WARNING"
+          ? "fill-warn"
+          : "fill-accent";
+      const sevBadge =
+        item.severity === "ERROR"
+          ? '<span class="sev-pill sev-error">ERROR</span>'
+          : item.severity === "WARNING"
+          ? '<span class="sev-pill sev-warning">WARN</span>'
+          : "";
       return (
-        `<div style="display:grid;grid-template-columns:150px 1fr 40px;align-items:center;gap:12px;font-size:12.5px;">` +
-        `<span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--apple-ink);" title="${escapeHtml(label)}">${escapeHtml(label)}</span>` +
-        `<div style="height:8px;background:var(--apple-bg);border-radius:980px;overflow:hidden;">` +
-        `<div style="height:100%;width:${pct}%;background:${barColor};border-radius:980px;"></div></div>` +
-        `<span class="mono" style="text-align:right;color:var(--apple-muted);">${count}</span>` +
-        `</div>`
+        `<button type="button" class="bar-queue-btn" data-chart-filter="${escapeHtml(item.label)}" data-chart-kind="${escapeHtml(filterKind)}" title="Filter Inspect by ${escapeHtml(item.label)}">` +
+        `<div class="bar-queue-head">` +
+        `<span class="bar-queue-label mono">${escapeHtml(item.label)}</span>` +
+        `<span class="bar-queue-right">${sevBadge}<span class="bar-queue-count mono">${item.count} · ${sharePct}%</span></span>` +
+        `</div>` +
+        `<div class="bar-track"><div class="bar-fill ${fillClass}" style="width:${barPct}%;--stagger:${delay}ms;"></div></div>` +
+        `</button>`
       );
     })
     .join("");
+
+  el.querySelectorAll("[data-chart-filter]").forEach((btn) => {
+    const value = btn.getAttribute("data-chart-filter") || "";
+    const kind = btn.getAttribute("data-chart-kind") || "";
+    const setFilter = () => {
+      state.spatialFilter = { kind, value };
+      renderSpatialMap();
+    };
+    const clearFilter = () => {
+      if (state.spatialFilter && state.spatialFilter.value === value && state.spatialFilter.kind === kind) {
+        state.spatialFilter = null;
+        renderSpatialMap();
+      }
+    };
+    btn.addEventListener("mouseenter", setFilter);
+    btn.addEventListener("focus", setFilter);
+    btn.addEventListener("mouseleave", clearFilter);
+    btn.addEventListener("blur", clearFilter);
+    btn.addEventListener("click", () => {
+      state.spatialFilter = null;
+      if (kind === "rule") {
+        jumpToInspectWithFilter({ severity: "ALL", exactRule: value });
+      } else if (kind === "class") {
+        jumpToInspectWithFilter({ severity: "ALL", exactClass: value });
+      } else {
+        jumpToInspectWithFilter({ severity: "ALL", search: value });
+      }
+    });
+  });
 }
 
 function renderAnalytics() {
-  const byType = {};
-  const byClass = {};
+  const byTypeMap = new Map();
+  const byClassMap = new Map();
+
   for (const err of state.errors) {
     const t = err.error_type || "UNKNOWN";
     const c = err.class_name || "(none)";
-    byType[t] = (byType[t] || 0) + 1;
-    byClass[c] = (byClass[c] || 0) + 1;
+
+    const existingType = byTypeMap.get(t) || { label: t, count: 0, hasError: false };
+    existingType.count += 1;
+    if (err.severity === "ERROR") existingType.hasError = true;
+    byTypeMap.set(t, existingType);
+
+    const existingClass = byClassMap.get(c) || { label: c, count: 0 };
+    existingClass.count += 1;
+    byClassMap.set(c, existingClass);
   }
-  renderBarChart("chart-by-type", byType, "var(--orca-error)");
-  renderBarChart("chart-by-class", byClass, "var(--orca-accent)");
+
+  const byTypeItems = Array.from(byTypeMap.values())
+    .map((item) => ({
+      label: item.label,
+      count: item.count,
+      severity: item.hasError ? "ERROR" : "WARNING",
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const byClassItems = Array.from(byClassMap.values())
+    .map((item) => ({ label: item.label, count: item.count, severity: "ACCENT" }))
+    .sort((a, b) => b.count - a.count);
+
+  const propBar = $("severity-proportion-bar");
+  const legRuleErr = $("legend-rule-err");
+  const legRuleWarn = $("legend-rule-warn");
+  const errTotal = state.errors.filter((e) => e.severity === "ERROR").length;
+  const warnTotal = state.errors.filter((e) => e.severity === "WARNING").length;
+  const sum = errTotal + warnTotal;
+  const errPct = sum > 0 ? Math.round((errTotal / sum) * 100) : 0;
+  const warnPct = sum > 0 ? 100 - errPct : 0;
+
+  if (legRuleErr) legRuleErr.textContent = sum > 0 ? `ERROR ${errTotal} (${errPct}%)` : "ERROR 0";
+  if (legRuleWarn) legRuleWarn.textContent = sum > 0 ? `WARNING ${warnTotal} (${warnPct}%)` : "WARNING 0";
+
+  if (propBar) {
+    if (sum === 0) {
+      propBar.setAttribute("aria-label", "0 errors, 0 warnings (clean)");
+      propBar.innerHTML = '<div class="prop-seg seg-pass" style="width:100%;"></div>';
+    } else {
+      propBar.setAttribute("aria-label", `${errTotal} errors (${errPct}%), ${warnTotal} warnings (${warnPct}%)`);
+      propBar.innerHTML =
+        (errPct > 0 ? `<div class="prop-seg seg-error" style="width:${errPct}%;" title="${errTotal} errors (${errPct}%)"></div>` : "") +
+        (warnPct > 0 ? `<div class="prop-seg seg-warn" style="width:${warnPct}%;" title="${warnTotal} warnings (${warnPct}%)"></div>` : "");
+    }
+  }
+
+  renderBarChart("chart-by-type", byTypeItems, { filterKind: "rule" });
+  renderBarChart("chart-by-class", byClassItems, { filterKind: "class" });
+  renderSpatialMap();
+}
+
+/* ==========================================================================
+   Overdrive 1: View Transitions & Optical Film-Loupe
+   ========================================================================== */
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+function withViewTransition(updateFn, { morphSourceEl = null } = {}) {
+  if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) {
+    updateFn();
+    return;
+  }
+  const targetStage = $("viewport-canvas-wrap");
+  if (morphSourceEl) {
+    morphSourceEl.style.viewTransitionName = "overlay-stage";
+  }
+  const transition = document.startViewTransition(() => {
+    if (morphSourceEl) {
+      morphSourceEl.style.viewTransitionName = "";
+    }
+    updateFn();
+    if (morphSourceEl && targetStage) {
+      targetStage.style.viewTransitionName = "overlay-stage";
+    }
+  });
+  transition.finished.finally(() => {
+    if (targetStage) targetStage.style.viewTransitionName = "";
+    if (morphSourceEl) morphSourceEl.style.viewTransitionName = "";
+  });
+}
+
+function scheduleFrameLoupe(btn) {
+  if (state.loupeTimer) window.clearTimeout(state.loupeTimer);
+  state.loupeTimer = window.setTimeout(() => showFrameLoupe(btn), 85);
+}
+
+function hideFrameLoupe() {
+  if (state.loupeTimer) {
+    window.clearTimeout(state.loupeTimer);
+    state.loupeTimer = null;
+  }
+  state.loupeActiveFrame = null;
+  const loupe = $("frame-loupe");
+  if (!loupe) return;
+  loupe.classList.remove("is-visible");
+  loupe.setAttribute("aria-hidden", "true");
+  window.setTimeout(() => {
+    if (!state.loupeActiveFrame) loupe.classList.add("is-hidden");
+  }, 160);
+}
+
+function showFrameLoupe(btn) {
+  const fid = btn?.getAttribute("data-strip-frame");
+  const loupe = $("frame-loupe");
+  const img = $("loupe-img");
+  const skeleton = $("loupe-skeleton");
+  if (!fid || !loupe || !img || !state.sessionId) return;
+
+  state.loupeActiveFrame = fid;
+  const frameErrors = state.errors.filter((e) => e.frame_id === fid);
+  const errCount = frameErrors.filter((e) => e.severity === "ERROR").length;
+  const openWarns = frameErrors.filter(
+    (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
+  ).length;
+
+  const idEl = $("loupe-frame-id");
+  const pillEl = $("loupe-status-pill");
+  const sumEl = $("loupe-summary");
+  if (idEl) idEl.textContent = fid;
+  if (pillEl) {
+    if (errCount > 0) {
+      pillEl.className = "sev-pill sev-error";
+      pillEl.textContent = `${errCount} ERROR`;
+    } else if (openWarns > 0) {
+      pillEl.className = "sev-pill sev-warning";
+      pillEl.textContent = `${openWarns} WARN`;
+    } else {
+      pillEl.className = "sev-pill sev-ack";
+      pillEl.textContent = state.lang === "vi" ? "ĐẠT" : "CLEAN";
+    }
+  }
+  if (sumEl) {
+    if (frameErrors.length > 0) {
+      sumEl.textContent = `${frameErrors[0].error_type}${frameErrors.length > 1 ? ` (+${frameErrors.length - 1})` : ""}`;
+    } else {
+      sumEl.textContent = state.lang === "vi" ? "0 lỗi kỹ thuật" : "0 technical defects";
+    }
+  }
+
+  // Position cleanly above or below trigger, clamped inside viewport
+  const rect = btn.getBoundingClientRect();
+  const loupeW = 312;
+  const loupeH = 236;
+  const pad = 12;
+  const lx = Math.max(pad, Math.min(window.innerWidth - loupeW - pad, rect.left + rect.width / 2 - loupeW / 2));
+  const fitsAbove = rect.top - loupeH - 10 >= pad;
+  const ly = fitsAbove ? rect.top - loupeH - 10 : Math.min(window.innerHeight - loupeH - pad, rect.bottom + 10);
+
+  loupe.style.setProperty("--lx", `${Math.round(lx)}px`);
+  loupe.style.setProperty("--ly", `${Math.round(ly)}px`);
+  loupe.classList.remove("is-hidden");
+  loupe.setAttribute("aria-hidden", "false");
+  window.requestAnimationFrame(() => loupe.classList.add("is-visible"));
+
+  const cacheKey = `${state.sessionId}|${fid}`;
+  const url = `/api/overlay/${encodeURIComponent(state.sessionId)}?frame_id=${encodeURIComponent(fid)}&show_all=true&zoom_crop=false&show_repair=true`;
+
+  if (state.loupeCache.has(cacheKey)) {
+    img.src = state.loupeCache.get(cacheKey);
+    img.classList.remove("is-hidden");
+    if (skeleton) skeleton.classList.add("is-hidden");
+    return;
+  }
+
+  img.classList.add("is-hidden");
+  if (skeleton) skeleton.classList.remove("is-hidden");
+  const loader = new Image();
+  loader.onload = () => {
+    state.loupeCache.set(cacheKey, url);
+    if (state.loupeActiveFrame !== fid) return;
+    img.src = url;
+    img.classList.remove("is-hidden");
+    if (skeleton) skeleton.classList.add("is-hidden");
+  };
+  loader.onerror = () => {
+    if (state.loupeActiveFrame !== fid) return;
+    if (skeleton) skeleton.classList.add("is-hidden");
+  };
+  loader.src = url;
+}
+
+/* ==========================================================================
+   Overdrive 2: Interactive 1280x720 Spatial Defect Projection Canvas
+   ========================================================================== */
+function getFrameDims(frameId) {
+  const f = state.frameList.find((item) => item.frame_id === frameId);
+  return {
+    w: Number(f?.width) > 0 ? Number(f.width) : 1280,
+    h: Number(f?.height) > 0 ? Number(f.height) : 720,
+  };
+}
+
+function updateSpatialHudAndCrossLit() {
+  const hud = $("spatial-hud-readout");
+  const idx = state.spatialHoverIdx;
+  const err = idx !== null ? state.errors[idx] : null;
+
+  document.querySelectorAll(".bar-queue-btn").forEach((b) => {
+    const kind = b.getAttribute("data-chart-kind");
+    const val = b.getAttribute("data-chart-filter");
+    const lit =
+      Boolean(err) &&
+      ((kind === "rule" && val === err.error_type) || (kind === "class" && val === err.class_name));
+    b.classList.toggle("is-cross-lit", lit);
+  });
+
+  if (!hud) return;
+  if (!err) {
+    hud.textContent = t("spatial_hint");
+    return;
+  }
+  const loc = err.location || {};
+  let coordText = "";
+  if (Array.isArray(loc.bbox) && loc.bbox.length === 4) {
+    coordText = `[${loc.bbox.map((n) => Math.round(n)).join(", ")}]`;
+  } else if (Array.isArray(loc.point) && loc.point.length === 2) {
+    coordText = `(${Math.round(loc.point[0])}, ${Math.round(loc.point[1])})`;
+  } else if (Array.isArray(loc.mask_bbox) && loc.mask_bbox.length === 4) {
+    coordText = `mask[${loc.mask_bbox.map((n) => Math.round(n)).join(", ")}]`;
+  }
+  hud.textContent = `${err.error_type} · ${err.class_name} · ${err.frame_id}${coordText ? ` · ${coordText}` : ""}`;
+}
+
+function renderSpatialMap(pulseTime = 0) {
+  const canvas = $("spatial-defect-canvas");
+  const shell = $("spatial-canvas-shell");
+  if (!canvas || !shell) return;
+  const rect = shell.getBoundingClientRect();
+  if (rect.width < 20 || rect.height < 20) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = Math.round(rect.width);
+  const ch = Math.round(rect.height);
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  // Dark optical stage ground
+  ctx.fillStyle = "#0D1422";
+  ctx.fillRect(0, 0, cw, ch);
+
+  // Fit 1280x720 safe frame inside canvas with outer OOB bleed margin
+  const padX = Math.max(36, cw * 0.06);
+  const padY = Math.max(24, ch * 0.1);
+  const availW = Math.max(100, cw - padX * 2);
+  const availH = Math.max(60, ch - padY * 2);
+  const aspect = 16 / 9;
+  let frameW = availW;
+  let frameH = frameW / aspect;
+  if (frameH > availH) {
+    frameH = availH;
+    frameW = frameH * aspect;
+  }
+  const fx = (cw - frameW) / 2;
+  const fy = (ch - frameH) / 2;
+
+  // Outer OOB bleed zone subtle hatch
+  ctx.fillStyle = "rgba(248, 113, 113, 0.045)";
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.fillStyle = "#101828";
+  ctx.fillRect(fx, fy, frameW, frameH);
+
+  // Fine 4x4 cartographic coordinate grid inside 1280x720
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+  ctx.lineWidth = 1;
+  ctx.font = '500 10px "JetBrains Mono", monospace';
+  ctx.fillStyle = "rgba(148, 163, 184, 0.65)";
+
+  for (let i = 0; i <= 4; i += 1) {
+    const gx = Math.round(fx + (frameW * i) / 4) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(gx, fy);
+    ctx.lineTo(gx, fy + frameH);
+    ctx.stroke();
+    const xLabel = String(Math.round((1280 * i) / 4));
+    ctx.textAlign = "center";
+    ctx.fillText(xLabel, gx, fy - 6);
+  }
+  for (let j = 0; j <= 4; j += 1) {
+    const gy = Math.round(fy + (frameH * j) / 4) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(fx, gy);
+    ctx.lineTo(fx + frameW, gy);
+    ctx.stroke();
+    const yLabel = String(Math.round((720 * j) / 4));
+    ctx.textAlign = "right";
+    ctx.fillText(yLabel, fx - 7, gy + 3);
+  }
+
+  // Safe 1280x720 boundary (dashed border so OOB boxes visibly poke outside)
+  ctx.save();
+  ctx.strokeStyle = "rgba(226, 232, 240, 0.48)";
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(fx, fy, frameW, frameH);
+  ctx.restore();
+
+  // Registration corner brackets
+  const arm = 8;
+  ctx.strokeStyle = "#93C5FD";
+  ctx.lineWidth = 1.5;
+  const corners = [
+    [fx, fy, 1, 1],
+    [fx + frameW, fy, -1, 1],
+    [fx, fy + frameH, 1, -1],
+    [fx + frameW, fy + frameH, -1, -1],
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * arm, cy);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx, cy + dy * arm);
+    ctx.stroke();
+  }
+
+  // Subtle cartographic side marginalia when canvas is wider than 16:9 frame
+  if (fx > 110) {
+    ctx.save();
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.fillStyle = "rgba(148, 163, 184, 0.52)";
+    ctx.textAlign = "left";
+    ctx.fillText("PLANE", 16, fy + 14);
+    ctx.fillStyle = "rgba(226, 232, 240, 0.8)";
+    ctx.fillText("1280×720", 16, fy + 28);
+    ctx.fillStyle = "rgba(148, 163, 184, 0.52)";
+    ctx.fillText("ORIGIN", 16, fy + 52);
+    ctx.fillStyle = "rgba(226, 232, 240, 0.8)";
+    ctx.fillText("(0, 0) TL", 16, fy + 66);
+
+    const rightX = fx + frameW + 24;
+    if (cw - rightX > 88) {
+      ctx.fillStyle = "rgba(148, 163, 184, 0.52)";
+      ctx.fillText("FOOTPRINTS", rightX, fy + 14);
+      ctx.fillStyle = "rgba(226, 232, 240, 0.85)";
+      ctx.fillText(`${state.errors.length} mapped`, rightX, fy + 28);
+      ctx.fillStyle = "rgba(248, 113, 113, 0.72)";
+      ctx.fillText("BLEED ZONE", rightX, fy + 52);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.6)";
+      ctx.fillText("x>1280 / y>720", rightX, fy + 66);
+    }
+    ctx.restore();
+  }
+
+  const hits = [];
+  const filter = state.spatialFilter;
+  const hoverIdx = state.spatialHoverIdx;
+  const hasFocus = Boolean(filter) || hoverIdx !== null;
+  let hasPointAnim = false;
+
+  const toX = (px, fw) => fx + (px / fw) * frameW;
+  const toY = (py, fh) => fy + (py / fh) * frameH;
+
+  state.errors.forEach((err, idx) => {
+    const loc = err.location || {};
+    const { w: fw, h: fh } = getFrameDims(err.frame_id);
+    const isAcked = err.severity === "WARNING" && Boolean(state.reviewedWarnings[warningKey(err)]);
+    const matchesFilter =
+      !filter ||
+      (filter.kind === "rule" && err.error_type === filter.value) ||
+      (filter.kind === "class" && err.class_name === filter.value);
+    const isFocused = hoverIdx === idx || (Boolean(filter) && matchesFilter);
+    const alpha = !hasFocus ? 0.92 : isFocused ? 1.0 : 0.18;
+
+    const strokeCol =
+      err.severity === "ERROR" ? "#EF4444" : isAcked ? "#22C55E" : "#F59E0B";
+    const glowRgba =
+      err.severity === "ERROR"
+        ? `rgba(239, 68, 68, ${isFocused ? 0.28 : 0.16})`
+        : isAcked
+        ? `rgba(34, 197, 94, ${isFocused ? 0.24 : 0.14})`
+        : `rgba(245, 158, 11, ${isFocused ? 0.28 : 0.16})`;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    if (Array.isArray(loc.bbox) && loc.bbox.length === 4) {
+      const [x1, y1, x2, y2] = loc.bbox;
+      const rx = toX(x1, fw);
+      const ry = toY(y1, fh);
+      const rw = Math.max(8, toX(x2, fw) - rx);
+      const rh = Math.max(8, toY(y2, fh) - ry);
+
+      ctx.fillStyle = glowRgba;
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = strokeCol;
+      ctx.lineWidth = isFocused ? 2.2 : 1.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      // OOB protrusion indicator when bbox exceeds [0..fw, 0..fh]
+      if (x1 < 0 || y1 < 0 || x2 > fw || y2 > fh) {
+        ctx.fillStyle = "#FEE2E2";
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = "right";
+        ctx.fillText("OOB", Math.min(cw - 8, rx + rw), Math.max(12, ry - 4));
+      }
+
+      hits.push({ idx, x: rx - 4, y: ry - 4, w: rw + 8, h: rh + 8, cx: rx + rw / 2, cy: ry });
+    }
+
+    if (Array.isArray(loc.mask_bbox) && loc.mask_bbox.length === 4) {
+      const [mx1, my1, mx2, my2] = loc.mask_bbox;
+      const mrx = toX(mx1, fw);
+      const mry = toY(my1, fh);
+      const mrw = Math.max(8, toX(mx2, fw) - mrx);
+      const mrh = Math.max(8, toY(my2, fh) - mry);
+      ctx.save();
+      ctx.strokeStyle = "#38BDF8";
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = isFocused ? 2 : 1.4;
+      ctx.strokeRect(mrx, mry, mrw, mrh);
+      ctx.restore();
+      if (!Array.isArray(loc.bbox)) {
+        hits.push({ idx, x: mrx - 4, y: mry - 4, w: mrw + 8, h: mrh + 8, cx: mrx + mrw / 2, cy: mry });
+      }
+    }
+
+    if (Array.isArray(loc.point) && loc.point.length === 2) {
+      hasPointAnim = true;
+      const px = toX(loc.point[0], fw);
+      const py = toY(loc.point[1], fh);
+      const phase = prefersReducedMotion() ? 0.35 : ((pulseTime / 1400) % 1);
+      const ringR = 6 + phase * 12;
+
+      ctx.beginPath();
+      ctx.arc(px, py, ringR, 0, Math.PI * 2);
+      ctx.strokeStyle = strokeCol;
+      ctx.globalAlpha = alpha * (1 - phase) * 0.75;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(px, py, isFocused ? 5.5 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = strokeCol;
+      ctx.fill();
+
+      // Surveyor crosshair (+)
+      ctx.strokeStyle = "#F8FAFC";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(px - 8, py);
+      ctx.lineTo(px + 8, py);
+      ctx.moveTo(px, py - 8);
+      ctx.lineTo(px, py + 8);
+      ctx.stroke();
+
+      hits.push({ idx, x: px - 12, y: py - 12, w: 24, h: 24, cx: px, cy: py - 10 });
+    }
+
+    ctx.restore();
+  });
+
+  // Draw floating coordinate callout pill on hovered/filtered target
+  const calloutHit =
+    hoverIdx !== null
+      ? hits.find((h) => h.idx === hoverIdx)
+      : filter
+      ? hits.find((h) => {
+          const e = state.errors[h.idx];
+          return (
+            (filter.kind === "rule" && e?.error_type === filter.value) ||
+            (filter.kind === "class" && e?.class_name === filter.value)
+          );
+        })
+      : null;
+
+  if (calloutHit) {
+    const err = state.errors[calloutHit.idx];
+    if (err) {
+      const label = `${err.error_type} · ${err.class_name}`;
+      ctx.font = '600 11px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(label).width;
+      const bw = tw + 14;
+      const bh = 22;
+      const bx = Math.max(8, Math.min(cw - bw - 8, calloutHit.cx - bw / 2));
+      const by = Math.max(8, calloutHit.cy - bh - 8);
+
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = err.severity === "ERROR" ? "#FCA5A5" : "#FCD34D";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#F8FAFC";
+      ctx.textAlign = "left";
+      ctx.fillText(label, bx + 7, by + 14.5);
+    }
+  }
+
+  if (state.errors.length === 0) {
+    ctx.fillStyle = "#86EFAC";
+    ctx.font = '600 12px "IBM Plex Sans", sans-serif';
+    ctx.textAlign = "center";
+    ctx.fillText(
+      state.lang === "vi" ? "0 vùng lỗi trên hệ tọa độ 1280×720 (RELEASE)" : "0 defect footprints on 1280×720 plane (RELEASE)",
+      cw / 2,
+      ch / 2
+    );
+  }
+
+  ctx.restore();
+  state.spatialHitBoxes = hits;
+
+  // Manage subtle 60fps pulse loop only when points exist, canvas visible, and not reduced-motion
+  if (hasPointAnim && state.spatialInView && !prefersReducedMotion() && !document.hidden) {
+    if (!state.spatialRafId) {
+      const tick = (ts) => {
+        state.spatialRafId = null;
+        if (!state.spatialInView || document.hidden || prefersReducedMotion()) return;
+        renderSpatialMap(ts);
+      };
+      state.spatialRafId = window.requestAnimationFrame(tick);
+    }
+  }
+}
+
+function initSpatialCanvas() {
+  const canvas = $("spatial-defect-canvas");
+  const shell = $("spatial-canvas-shell");
+  if (!canvas || !shell) return;
+
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(() => renderSpatialMap());
+    ro.observe(shell);
+  }
+
+  if (typeof IntersectionObserver === "function") {
+    const io = new IntersectionObserver((entries) => {
+      state.spatialInView = Boolean(entries[0]?.isIntersecting);
+      if (state.spatialInView) renderSpatialMap();
+    });
+    io.observe(shell);
+  } else {
+    state.spatialInView = true;
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && state.spatialInView) renderSpatialMap();
+  });
+
+  const hitTest = (clientX, clientY) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    for (let i = state.spatialHitBoxes.length - 1; i >= 0; i -= 1) {
+      const h = state.spatialHitBoxes[i];
+      if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+        return h.idx;
+      }
+    }
+    return null;
+  };
+
+  canvas.addEventListener("mousemove", (e) => {
+    const found = hitTest(e.clientX, e.clientY);
+    canvas.style.cursor = found !== null ? "pointer" : "crosshair";
+    if (found !== state.spatialHoverIdx) {
+      state.spatialHoverIdx = found;
+      updateSpatialHudAndCrossLit();
+      renderSpatialMap();
+    }
+  });
+
+  canvas.addEventListener("mouseleave", () => {
+    if (state.spatialHoverIdx !== null) {
+      state.spatialHoverIdx = null;
+      updateSpatialHudAndCrossLit();
+      renderSpatialMap();
+    }
+  });
+
+  canvas.addEventListener("click", (e) => {
+    const found = hitTest(e.clientX, e.clientY);
+    if (found === null) return;
+    withViewTransition(
+      () => {
+        state.filterExactRule = "";
+        state.filterExactClass = "";
+        if ($("filter-severity")) $("filter-severity").value = "ALL";
+        if ($("filter-category")) $("filter-category").value = "ALL";
+        if ($("input-search")) $("input-search").value = "";
+        switchView("workbench", { animate: false });
+        applyFiltersAndRender();
+        selectError(found, { scrollIntoView: true });
+      },
+      { morphSourceEl: shell }
+    );
+  });
 }
 
 function renderConsistency() {
   const tbody = $("consistency-tbody");
   if (!tbody) return;
-  const table = tbody.closest("table");
-  const thead = table?.querySelector("thead");
-  if (thead) {
-    thead.innerHTML =
-      "<tr><th>Class</th><th>Count</th><th>Median Area (px2)</th><th>Occluded Rate</th><th>Truncated Rate</th></tr>";
-  }
 
   if (!state.consistencyStats.length) {
     tbody.innerHTML =
-      '<tr><td colspan="5" style="text-align:center;color:var(--orca-text-dim);">No consistency statistics available.</td></tr>';
+      '<tr><td colspan="5" style="text-align:center;color:var(--survey-ink-dim);">No consistency statistics available.</td></tr>';
     return;
   }
 
+  const maxArea = Math.max(
+    1,
+    ...state.consistencyStats.map((r) => Number(r.median_area_px2) || 0)
+  );
+
+  const meterHtml = (pct, label, delay, warn = false) =>
+    `<div class="meter-cell">` +
+    `<div class="meter-track"><div class="meter-fill${warn ? " meter-warn" : ""}" style="width:${pct}%;--stagger:${delay}ms;"></div></div>` +
+    `<span class="meter-val mono">${escapeHtml(label)}</span>` +
+    `</div>`;
+
   tbody.innerHTML = state.consistencyStats
-    .map((row) => {
-      const area = row.median_area_px2 !== null && row.median_area_px2 !== undefined ? Number(row.median_area_px2).toFixed(1) : "--";
-      const occ = row.occluded_rate !== null && row.occluded_rate !== undefined ? `${Math.round(Number(row.occluded_rate) * 100)}%` : "--";
-      const trunc = row.truncated_rate !== null && row.truncated_rate !== undefined ? `${Math.round(Number(row.truncated_rate) * 100)}%` : "--";
+    .map((row, idx) => {
+      const delay = Math.min(idx * 35, 210);
+      const rawArea = row.median_area_px2;
+      let areaHtml = '<span class="muted-cell">--</span>';
+      if (rawArea !== null && rawArea !== undefined) {
+        const num = Number(rawArea);
+        if (num === 0) {
+          areaHtml = '<span class="muted-cell">N/A (polygon/mask)</span>';
+        } else {
+          const areaPct = Math.max(4, Math.round((num / maxArea) * 100));
+          areaHtml = meterHtml(areaPct, num.toLocaleString("en-US", { maximumFractionDigits: 0 }), delay, false);
+        }
+      }
+      const occPct =
+        row.occluded_rate !== null && row.occluded_rate !== undefined
+          ? Math.round(Number(row.occluded_rate) * 100)
+          : null;
+      const truncPct =
+        row.truncated_rate !== null && row.truncated_rate !== undefined
+          ? Math.round(Number(row.truncated_rate) * 100)
+          : null;
+
+      const occHtml = occPct === null ? '<span class="muted-cell">--</span>' : meterHtml(occPct, `${occPct}%`, delay, occPct >= 50);
+      const truncHtml = truncPct === null ? '<span class="muted-cell">--</span>' : meterHtml(truncPct, `${truncPct}%`, delay, truncPct >= 50);
+
       return (
         `<tr>` +
         `<td class="mono">${escapeHtml(row.class_name)}</td>` +
-        `<td class="mono">${escapeHtml(row.count)}</td>` +
-        `<td class="mono">${escapeHtml(area)}</td>` +
-        `<td class="mono">${escapeHtml(occ)}</td>` +
-        `<td class="mono">${escapeHtml(trunc)}</td>` +
+        `<td class="mono num-col">${escapeHtml(Number(row.count).toLocaleString("en-US"))}</td>` +
+        `<td>${areaHtml}</td>` +
+        `<td>${occHtml}</td>` +
+        `<td>${truncHtml}</td>` +
         `</tr>`
       );
     })
     .join("");
 }
 
-async function runQC() {
+let spinnerDelayTimer = null;
+
+function setRunningUi(running) {
   const btn = $("btn-run-qc");
-  if (btn) btn.disabled = true;
+  const drawerBtn = $("btn-drawer-run-qc");
+  const cancelBtn = $("btn-cancel-qc");
+  const spinner = $("run-qc-spinner");
+  const label = $("run-qc-label");
+  if (spinnerDelayTimer) {
+    window.clearTimeout(spinnerDelayTimer);
+    spinnerDelayTimer = null;
+  }
+  if (btn) {
+    btn.disabled = running;
+    btn.setAttribute("aria-busy", running ? "true" : "false");
+  }
+  if (drawerBtn) drawerBtn.disabled = running;
+  if (cancelBtn) cancelBtn.classList.toggle("is-hidden", !running);
+  if (spinner) {
+    if (running) {
+      spinnerDelayTimer = window.setTimeout(() => {
+        spinner.classList.remove("is-hidden");
+      }, 150);
+    } else {
+      spinner.classList.add("is-hidden");
+    }
+  }
+  if (label) label.textContent = running ? t("nav_running") : t("nav_run_qc");
+}
+
+async function runQC({ silent = false } = {}) {
+  if (state.runController) {
+    state.runController.abort();
+  }
+  const controller = new AbortController();
+  state.runController = controller;
+  setRunningUi(true);
 
   try {
     const fd = new FormData();
@@ -754,7 +2024,11 @@ async function runQC() {
     }
 
     const t0 = performance.now();
-    const resp = await fetch("/api/run", { method: "POST", body: fd });
+    const resp = await fetch("/api/run", {
+      method: "POST",
+      body: fd,
+      signal: controller.signal,
+    });
     const t1 = performance.now();
 
     if (!resp.ok) {
@@ -771,6 +2045,9 @@ async function runQC() {
 
     const data = await resp.json();
     state.sessionId = data.session_id;
+    state.loupeCache.clear();
+    state.spatialHoverIdx = null;
+    state.spatialFilter = null;
     state.profile = data.profile;
     state.datasetFormat = data.dataset_format;
     state.configSha256 = data.config_sha256 || "";
@@ -781,18 +2058,29 @@ async function runQC() {
     state.consistencyStats = Array.isArray(data.consistency_stats) ? data.consistency_stats : [];
     state.reviewedWarnings = data.reviewed_warnings || {};
     state.latencyMs = t1 - t0;
+    state.lastRunWarnHoldPct = Number($("slider-warn-hold")?.value || 10);
     state.selectedErrorIndex = null;
     state.activeFrameId = state.frameList[0]?.frame_id || null;
+    setSettingsDirty(false);
 
     const warnBanner = $("images-dir-warning");
-    if (warnBanner) {
-      if (data.images_dir_warning) {
+    const globalWarn = $("global-images-warning");
+    const globalWarnText = $("global-images-warning-text");
+    if (data.images_dir_warning) {
+      if (warnBanner) {
         warnBanner.textContent = data.images_dir_warning;
         warnBanner.classList.remove("is-hidden");
-      } else {
+      }
+      if (globalWarn && globalWarnText) {
+        globalWarnText.textContent = data.images_dir_warning;
+        globalWarn.classList.remove("is-hidden");
+      }
+    } else {
+      if (warnBanner) {
         warnBanner.textContent = "";
         warnBanner.classList.add("is-hidden");
       }
+      if (globalWarn) globalWarn.classList.add("is-hidden");
     }
 
     if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
@@ -817,20 +2105,34 @@ async function runQC() {
       if (empty) empty.classList.remove("is-hidden");
     }
 
-    showToast(`QC completed: ${state.gateDecision}`, "info");
+    if (!silent) {
+      showToast(`QC completed: ${state.gateDecision}`, "info");
+    }
   } catch (err) {
-    showToast(`Run QC error: ${err?.message || err}`, "error");
+    if (err?.name === "AbortError") {
+      showToast("QC run cancelled.", "info");
+    } else {
+      showToast(`Run QC error: ${err?.message || err}`, "error");
+    }
   } finally {
-    if (btn) btn.disabled = false;
+    if (state.runController === controller) {
+      state.runController = null;
+    }
+    setRunningUi(false);
   }
 }
 
-async function submitWarningReview(acknowledged) {
-  if (!state.sessionId || state.selectedErrorIndex === null) return;
-  const err = state.errors[state.selectedErrorIndex];
+async function submitWarningReview(acknowledged, explicitReason = null, { deferRender = false, explicitIndex = null } = {}) {
+  const targetIdx = explicitIndex !== null ? explicitIndex : state.selectedErrorIndex;
+  if (!state.sessionId || targetIdx === null) return;
+  const err = state.errors[targetIdx];
   if (!err || err.severity !== "WARNING") return;
 
-  const reason = ($("input-review-reason")?.value || "").trim();
+  const reason =
+    explicitReason !== null
+      ? String(explicitReason).trim()
+      : ($("input-review-reason")?.value || "").trim();
+
   try {
     const resp = await fetch("/api/reviewed", {
       method: "POST",
@@ -851,15 +2153,83 @@ async function submitWarningReview(acknowledged) {
     const data = await resp.json();
     state.reviewedWarnings = data.reviewed_warnings || {};
     state.gateDecision = data.gate_decision || state.gateDecision;
+    if (!deferRender) {
+      updateGateAndTelemetry();
+      renderProblemsList();
+      renderInspector();
+      showToast(
+        acknowledged
+          ? `Warning acknowledged. Gate: ${state.gateDecision}`
+          : `Warning unacknowledged. Gate: ${state.gateDecision}`,
+        "info"
+      );
+    }
+  } catch (e) {
+    showToast(`Review update error: ${e?.message || e}`, "error");
+  }
+}
+
+async function acknowledgeAllOpenWarnings() {
+  if (!state.sessionId) return;
+  const confirmBtn = $("btn-ack-all-confirm");
+  const cancelBtn = $("btn-ack-all-cancel");
+  const openWarnings = state.errors
+    .map((err, idx) => ({ err, idx }))
+    .filter(({ err }) => err.severity === "WARNING" && !state.reviewedWarnings[warningKey(err)]);
+
+  if (!openWarnings.length) return;
+  if (confirmBtn) confirmBtn.disabled = true;
+  if (cancelBtn) cancelBtn.disabled = true;
+  try {
+    for (let i = 0; i < openWarnings.length; i += 1) {
+      if (confirmBtn) confirmBtn.textContent = `${i + 1}/${openWarnings.length}...`;
+      await submitWarningReview(true, "Batch acknowledged after review", {
+        deferRender: true,
+        explicitIndex: openWarnings[i].idx,
+      });
+    }
+    $("ack-all-confirm-bar")?.classList.add("is-hidden");
     updateGateAndTelemetry();
     renderProblemsList();
     renderInspector();
     showToast(
-      acknowledged ? `Warning acknowledged. Gate: ${state.gateDecision}` : `Warning unacknowledged. Gate: ${state.gateDecision}`,
+      state.lang === "vi"
+        ? `Đã duyệt ${openWarnings.length} cảnh báo. Gate: ${state.gateDecision}`
+        : `Acknowledged ${openWarnings.length} warnings. Gate: ${state.gateDecision}`,
       "info"
     );
-  } catch (e) {
-    showToast(`Review update error: ${e?.message || e}`, "error");
+  } finally {
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = t("btn_confirm_ack_all");
+    }
+    if (cancelBtn) cancelBtn.disabled = false;
+  }
+}
+
+async function unacknowledgeAllWarnings() {
+  if (!state.sessionId) return;
+  const btn = $("btn-unack-all-warnings");
+  const ackedWarnings = state.errors
+    .map((err, idx) => ({ err, idx }))
+    .filter(({ err }) => err.severity === "WARNING" && Boolean(state.reviewedWarnings[warningKey(err)]));
+  if (!ackedWarnings.length) return;
+  if (btn) btn.disabled = true;
+  try {
+    for (const { idx } of ackedWarnings) {
+      await submitWarningReview(false, "", { deferRender: true, explicitIndex: idx });
+    }
+    updateGateAndTelemetry();
+    renderProblemsList();
+    renderInspector();
+    showToast(
+      state.lang === "vi"
+        ? `Đã hoàn tác ${ackedWarnings.length} cảnh báo. Gate: ${state.gateDecision}`
+        : `Reverted ${ackedWarnings.length} warnings. Gate: ${state.gateDecision}`,
+      "info"
+    );
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -897,28 +2267,105 @@ function triggerExport(kind) {
   link.remove();
 }
 
-function switchView(view) {
+function switchView(view, { animate = true } = {}) {
   if (!view) return;
-  document.querySelectorAll("[data-view]").forEach((b) => {
-    const match = b.getAttribute("data-view") === view;
-    const isAnalysisTab = view === "consistency" && b.classList.contains("nav-link") && b.getAttribute("data-view") === "analytics";
-    b.classList.toggle("is-active", match || isAnalysisTab);
-    if (b.classList.contains("nav-link")) {
-      if (match || isAnalysisTab) b.setAttribute("aria-current", "page");
+  hideFrameLoupe();
+  const apply = () => {
+    const isDashboardSub = view === "overview" || view === "analytics" || view === "consistency";
+    const activeTop = isDashboardSub ? "overview" : view;
+    const shell = $("orca-shell");
+    if (shell) shell.setAttribute("data-active-view", activeTop);
+
+    document.querySelectorAll(".nav-link[data-view]").forEach((b) => {
+      const isActive = b.getAttribute("data-view") === activeTop;
+      b.classList.toggle("is-active", isActive);
+      if (isActive) b.setAttribute("aria-current", "page");
       else b.removeAttribute("aria-current");
+    });
+
+    document.querySelectorAll(".workspace-view").forEach((v) => v.classList.remove("is-active"));
+    $(`view-${activeTop}`)?.classList.add("is-active");
+
+    if (view === "analytics" || view === "consistency") {
+      document.querySelectorAll(".seg-btn[data-view]").forEach((b) => {
+        const match = b.getAttribute("data-view") === view;
+        b.classList.toggle("is-active", match);
+        b.setAttribute("aria-selected", match ? "true" : "false");
+      });
+      $("view-analytics")?.classList.toggle("is-active", view === "analytics");
+      $("view-consistency")?.classList.toggle("is-active", view === "consistency");
     }
-  });
-  document.querySelectorAll(".workspace-view").forEach((v) => v.classList.remove("is-active"));
-  const target = $(`view-${view}`);
-  if (target) target.classList.add("is-active");
+    if (isDashboardSub) {
+      window.requestAnimationFrame(() => renderSpatialMap());
+    }
+  };
+  if (animate) {
+    withViewTransition(apply);
+  } else {
+    apply();
+  }
 }
 
 function setSidebarOpen(open) {
   const shell = $("orca-shell");
   const sidebar = $("sidebar");
+  const toggleBtn = $("btn-toggle-sidebar");
   if (!shell || !sidebar) return;
+
   shell.classList.toggle("sidebar-collapsed", !open);
   sidebar.classList.toggle("is-collapsed", !open);
+  sidebar.setAttribute("aria-hidden", open ? "false" : "true");
+
+  // Focus trap via inert on background landmarks when Settings dialog is open
+  const bgLandmarks = [
+    shell.querySelector("header.survey-nav"),
+    $("main-workspace"),
+    shell.querySelector("footer.survey-footer"),
+  ];
+  for (const el of bgLandmarks) {
+    if (!el) continue;
+    if (open) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }
+
+  if (open) {
+    state.lastDrawerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : toggleBtn;
+    sidebar.removeAttribute("inert");
+    $("btn-close-sidebar")?.focus();
+  } else {
+    sidebar.setAttribute("inert", "");
+    const restoreEl = state.lastDrawerTrigger || toggleBtn;
+    if (restoreEl && typeof restoreEl.focus === "function") restoreEl.focus();
+  }
+  if (toggleBtn) {
+    toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+}
+
+function highlightActivePresetCard() {
+  const grid = $("overview-presets-grid");
+  if (!grid) return;
+  grid.querySelectorAll(".preset-row").forEach((card) => {
+    const id = card.getAttribute("data-preset-id") || "";
+    const isDemoCard = id.toLowerCase().includes("demo");
+    const isActive = state.activePresetId
+      ? id === state.activePresetId
+      : state.useDemo && isDemoCard;
+    card.classList.toggle("is-active", isActive);
+    const badge = card.querySelector(".preset-badge");
+    if (badge) {
+      const baseLabel = badge.getAttribute("data-base-label") || badge.textContent;
+      badge.textContent = isActive ? t("badge_active") : baseLabel;
+    }
+    const loadBtn = card.querySelector("[data-preset-run]");
+    if (loadBtn && !loadBtn.disabled) {
+      loadBtn.textContent = isActive ? t("btn_rerun") : t("btn_load");
+    }
+    const inspectBtn = card.querySelector("[data-preset-inspect]");
+    if (inspectBtn && !inspectBtn.disabled) {
+      inspectBtn.textContent = t("btn_inspect");
+    }
+  });
 }
 
 function bindNavigationAndActions() {
@@ -926,11 +2373,69 @@ function bindNavigationAndActions() {
     btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
   });
 
+  // WAI-ARIA Tabs ArrowLeft/ArrowRight navigation for Analysis tablist
+  document.querySelectorAll('.segmented-control[role="tablist"]').forEach((tablist) => {
+    tablist.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+      if (!tabs.length) return;
+      const idx = tabs.indexOf(document.activeElement);
+      if (idx < 0) return;
+      e.preventDefault();
+      const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      switchView(next.getAttribute("data-view"));
+    });
+  });
+
+  // Delegated click handler for Warning Sign-off list (avoids per-render listener rebinding)
+  $("decision-warnings-list")?.addEventListener("click", async (e) => {
+    const inspectBtn = e.target.closest("[data-dec-inspect]");
+    if (inspectBtn) {
+      const idx = Number(inspectBtn.getAttribute("data-dec-inspect"));
+      if (Number.isInteger(idx)) {
+        switchView("workbench");
+        selectError(idx, { scrollIntoView: true });
+      }
+      return;
+    }
+    const ackBtn = e.target.closest("[data-dec-ack]");
+    if (ackBtn) {
+      const idx = Number(ackBtn.getAttribute("data-dec-ack"));
+      const wasAcked = ackBtn.getAttribute("data-acked") === "1";
+      const reasonInput = $("decision-warnings-list")?.querySelector(`[data-dec-reason="${idx}"]`);
+      const explicitReason = (reasonInput?.value || "").trim();
+      if (Number.isInteger(idx)) {
+        state.selectedErrorIndex = idx;
+        await submitWarningReview(!wasAcked, explicitReason);
+      }
+    }
+  });
+
   document.querySelectorAll("[data-view-jump]").forEach((el) => {
     el.addEventListener("click", (e) => {
+      if (el.id === "btn-ov-primary") return;
       e.preventDefault();
       switchView(el.getAttribute("data-view-jump"));
     });
+  });
+
+  $("btn-legend-error")?.addEventListener("click", () => {
+    jumpToInspectWithFilter({ severity: "ERROR", search: "" });
+  });
+  $("btn-legend-warn")?.addEventListener("click", () => {
+    jumpToInspectWithFilter({ severity: "WARNING", search: "" });
+  });
+
+  $("btn-ov-primary")?.addEventListener("click", () => {
+    const action = $("btn-ov-primary")?.dataset.gateAction || "open-inspect";
+    if (action === "inspect-errors") {
+      jumpToInspectWithFilter({ severity: "ERROR", search: "" });
+    } else if (action === "scroll-warnings") {
+      $("warning-signoff-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      switchView("workbench");
+    }
   });
 
   $("btn-toggle-sidebar")?.addEventListener("click", () => {
@@ -940,18 +2445,76 @@ function bindNavigationAndActions() {
   $("btn-close-sidebar")?.addEventListener("click", () => setSidebarOpen(false));
   $("drawer-backdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
+  $("btn-drawer-run-qc")?.addEventListener("click", async () => {
+    setSidebarOpen(false);
+    await runQC();
+  });
+
+  $("btn-cancel-qc")?.addEventListener("click", () => {
+    if (state.runController) state.runController.abort();
+  });
+
+  $("btn-dismiss-global-warn")?.addEventListener("click", () => {
+    $("global-images-warning")?.classList.add("is-hidden");
+  });
+
   $("btn-overview-upload")?.addEventListener("click", () => {
     setSidebarOpen(true);
     $("input-file")?.focus();
   });
 
-  $("btn-theme-toggle")?.addEventListener("click", () => {
-    const root = document.documentElement;
-    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    root.setAttribute("data-theme", next);
+  $("btn-lang-toggle")?.addEventListener("click", () => {
+    applyLanguage(state.lang === "vi" ? "en" : "vi");
   });
 
-  $("select-format")?.addEventListener("change", syncInsSegVisibility);
+  $("btn-reset-thresholds")?.addEventListener("click", () => {
+    const defs = state.config?.defaults || {
+      tolerance_px: 1.0,
+      min_width_px: 8,
+      iou_error_threshold: 0.9,
+      warn_ratio_hold_pct: 10,
+    };
+    if ($("slider-tol")) {
+      $("slider-tol").value = String(defs.tolerance_px ?? 1.0);
+      if ($("val-tol")) $("val-tol").textContent = Number(defs.tolerance_px ?? 1.0).toFixed(1);
+    }
+    if ($("slider-min-w")) {
+      $("slider-min-w").value = String(defs.min_width_px ?? 8);
+      if ($("val-min-w")) $("val-min-w").textContent = String(Math.round(Number(defs.min_width_px ?? 8)));
+    }
+    if ($("slider-dup-iou")) {
+      $("slider-dup-iou").value = String(defs.iou_error_threshold ?? 0.9);
+      if ($("val-dup-iou")) $("val-dup-iou").textContent = Number(defs.iou_error_threshold ?? 0.9).toFixed(2);
+    }
+    if ($("slider-warn-hold")) {
+      $("slider-warn-hold").value = String(defs.warn_ratio_hold_pct ?? 10);
+      if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(defs.warn_ratio_hold_pct ?? 10)));
+    }
+    setSettingsDirty(true);
+    showToast(state.lang === "vi" ? "Đã khôi phục ngưỡng mặc định." : "Thresholds reset to defaults.", "info");
+  });
+
+  $("btn-theme-toggle")?.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  const helpDialog = $("help-dialog");
+  $("btn-help-open")?.addEventListener("click", () => {
+    if (helpDialog && typeof helpDialog.showModal === "function") {
+      helpDialog.showModal();
+    }
+  });
+  $("btn-help-close")?.addEventListener("click", () => helpDialog?.close());
+  helpDialog?.addEventListener("click", (e) => {
+    if (e.target === helpDialog) helpDialog.close();
+  });
+
+  $("select-profile")?.addEventListener("change", () => setSettingsDirty(true));
+  $("select-format")?.addEventListener("change", () => {
+    syncInsSegVisibility();
+    setSettingsDirty(true);
+  });
 
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
@@ -961,8 +2524,20 @@ function bindNavigationAndActions() {
       if (presetSel) presetSel.value = "";
       state.uploadedFile = file;
       state.useDemo = false;
+      const lower = file.name.toLowerCase();
+      const fmtSelect = $("select-format");
+      if (fmtSelect) {
+        if (lower.endsWith(".json")) {
+          fmtSelect.value = "bdd100k";
+          syncInsSegVisibility();
+        } else if (lower.endsWith(".xml")) {
+          fmtSelect.value = "cvat_xml";
+          syncInsSegVisibility();
+        }
+      }
       const label = $("active-source-label");
       if (label) label.textContent = `Source: ${file.name}`;
+      setSettingsDirty(true);
     }
   });
 
@@ -978,22 +2553,64 @@ function bindNavigationAndActions() {
     if (label) label.textContent = "Source: Demo Sample";
     const imgDir = $("input-images-dir");
     if (imgDir && state.config?.default_demo_images_dir) {
-      imgDir.value = state.config.default_demo_images_dir;
+      imgDir.value = displayRelativePath(state.config.default_demo_images_dir);
     }
     const fmtSelect = $("select-format");
     if (fmtSelect) fmtSelect.value = "cvat_xml";
     syncInsSegVisibility();
+    setSettingsDirty(true);
   });
 
   $("select-preset")?.addEventListener("change", runSelectedPreset);
   $("btn-run-preset")?.addEventListener("click", runSelectedPreset);
-  $("btn-run-qc")?.addEventListener("click", runQC);
+  $("btn-run-qc")?.addEventListener("click", () => runQC());
   $("btn-export-csv")?.addEventListener("click", () => triggerExport("csv"));
   $("btn-export-json")?.addEventListener("click", () => triggerExport("json"));
 
   $("filter-severity")?.addEventListener("change", applyFiltersAndRender);
   $("filter-category")?.addEventListener("change", applyFiltersAndRender);
-  $("input-search")?.addEventListener("input", applyFiltersAndRender);
+  $("input-search")?.addEventListener("input", () => {
+    state.filterExactRule = "";
+    state.filterExactClass = "";
+    applyFiltersAndRender();
+  });
+  $("btn-clear-filters")?.addEventListener("click", () => {
+    state.filterExactRule = "";
+    state.filterExactClass = "";
+    if ($("filter-severity")) $("filter-severity").value = "ALL";
+    if ($("filter-category")) $("filter-category").value = "ALL";
+    if ($("input-search")) $("input-search").value = "";
+    applyFiltersAndRender();
+  });
+
+  document.querySelectorAll("[data-warn-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.warningFilter = btn.getAttribute("data-warn-filter") || "all";
+      document.querySelectorAll("[data-warn-filter]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      const errCount = state.errors.filter((e) => e.severity === "ERROR").length;
+      const unrev = state.errors.filter(
+        (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
+      ).length;
+      renderDecisionView(errCount, unrev, state.summary?.total_frames ?? state.frameList.length ?? 0);
+    });
+  });
+
+  $("btn-ack-all-warnings")?.addEventListener("click", () => {
+    $("btn-ack-all-warnings")?.classList.add("is-hidden");
+    $("ack-all-confirm-bar")?.classList.remove("is-hidden");
+    $("btn-ack-all-confirm")?.focus();
+  });
+  $("btn-ack-all-cancel")?.addEventListener("click", () => {
+    $("ack-all-confirm-bar")?.classList.add("is-hidden");
+    $("btn-ack-all-warnings")?.classList.remove("is-hidden");
+    $("btn-ack-all-warnings")?.focus();
+  });
+  $("btn-ack-all-confirm")?.addEventListener("click", acknowledgeAllOpenWarnings);
+  $("btn-unack-all-warnings")?.addEventListener("click", unacknowledgeAllWarnings);
 
   $("toggle-show-all")?.addEventListener("change", refreshCurrentOverlay);
   $("toggle-zoom-crop")?.addEventListener("change", refreshCurrentOverlay);
@@ -1016,7 +2633,9 @@ function bindNavigationAndActions() {
 function bindKeyboardShortcuts() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      setSidebarOpen(false);
+      if (!$("sidebar")?.classList.contains("is-collapsed")) {
+        setSidebarOpen(false);
+      }
       return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -1030,6 +2649,23 @@ function bindKeyboardShortcuts() {
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active?.isContentEditable) {
       return;
     }
+
+    if (e.key === "1") {
+      switchView("overview");
+      return;
+    }
+    if (e.key === "2") {
+      switchView("workbench");
+      return;
+    }
+    if (e.key === "?") {
+      const dlg = $("help-dialog");
+      if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      return;
+    }
+
+    const isInspectActive = $("view-workbench")?.classList.contains("is-active");
+    if (!isInspectActive) return;
 
     if (e.key === "ArrowDown") {
       if (!state.filteredIndices.length) return;
@@ -1085,30 +2721,57 @@ async function loadPresets() {
     const grid = $("overview-presets-grid");
     if (grid && presets.length > 0) {
       grid.innerHTML = presets
-        .map(
-          (p) =>
-            `<div class="preset-tile">` +
-            `<div class="preset-tile-top">` +
-            `<span class="preset-eyebrow">${escapeHtml(p.profile || "")}</span>` +
+        .map((p) => {
+          const shortTag =
+            p.profile === "cvat_semantic_seg"
+              ? "Profile B"
+              : p.profile === "bdd100k"
+              ? "Profile C"
+              : "Profile A";
+          return (
+            `<div class="preset-row" data-preset-id="${escapeHtml(p.id)}">` +
+            `<div class="preset-row-head">` +
             `<h3 class="preset-title">${escapeHtml(p.label)}</h3>` +
-            `<p class="preset-meta mono">${escapeHtml(p.dataset_format || "")}</p>` +
+            `<span class="preset-badge mono" data-base-label="${escapeHtml(shortTag)}">${escapeHtml(shortTag)}</span>` +
             `</div>` +
-            `<div class="preset-tile-foot">` +
-            `<button type="button" class="link-action" data-preset-run="${escapeHtml(p.id)}">Load &amp; Inspect</button>` +
+            `<div class="preset-row-foot">` +
+            `<span class="preset-meta mono">${escapeHtml(p.dataset_format || "")}</span>` +
+            `<div class="preset-actions">` +
+            `<button type="button" class="link-action" data-preset-run="${escapeHtml(p.id)}">${escapeHtml(t("btn_load"))}</button>` +
+            `<button type="button" class="link-action link-muted" data-preset-inspect="${escapeHtml(p.id)}">${escapeHtml(t("btn_inspect"))}</button>` +
+            `</div>` +
             `</div>` +
             `</div>`
-        )
+          );
+        })
         .join("");
 
-      grid.querySelectorAll("[data-preset-run]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const id = btn.getAttribute("data-preset-run");
-          if (!id) return;
+      const runPresetFromCard = async (btn, id, openInspect) => {
+        if (!id) return;
+        btn.disabled = true;
+        btn.textContent = t("btn_loading");
+        try {
           if ($("select-preset")) $("select-preset").value = id;
           await runSelectedPreset();
-          switchView("workbench");
-        });
+          if (openInspect) {
+            switchView("workbench");
+          } else {
+            $("overview-gate-plate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } finally {
+          btn.disabled = false;
+          highlightActivePresetCard();
+        }
+      };
+
+      grid.querySelectorAll("[data-preset-run]").forEach((btn) => {
+        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-run"), false));
       });
+      grid.querySelectorAll("[data-preset-inspect]").forEach((btn) => {
+        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-inspect"), true));
+      });
+
+      highlightActivePresetCard();
     }
   } catch (err) {
     showToast(`Failed to load presets: ${err?.message || err}`, "error");
@@ -1145,10 +2808,14 @@ async function runSelectedPreset() {
 }
 
 async function boot() {
+  initTheme();
+  initLanguage();
   bindSliderDisplays();
   bindViewportPanZoom();
   bindNavigationAndActions();
   bindKeyboardShortcuts();
+  initSpatialCanvas();
+  $("view-overview")?.addEventListener("scroll", hideFrameLoupe, { passive: true });
 
   try {
     const resp = await fetch("/api/config");
@@ -1192,13 +2859,13 @@ async function boot() {
       if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(defs.warn_ratio_hold_pct)));
     }
     if ($("input-images-dir") && cfg.default_demo_images_dir) {
-      $("input-images-dir").value = cfg.default_demo_images_dir;
+      $("input-images-dir").value = displayRelativePath(cfg.default_demo_images_dir);
     }
 
     await loadPresets();
 
     if (cfg.demo_available) {
-      await runQC();
+      await runQC({ silent: true });
     }
   } catch (err) {
     showToast(`Boot error: ${err?.message || err}`, "error");
