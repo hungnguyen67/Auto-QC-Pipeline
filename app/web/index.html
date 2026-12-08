@@ -449,6 +449,27 @@
         </section>
 
         <section class="drawer-group">
+          <h3 class="drawer-group-title" data-i18n="cvat_section_title">CVAT Local (Read-Only)</h3>
+          <div class="field">
+            <label for="input-cvat-url">CVAT Server URL</label>
+            <input id="input-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
+          </div>
+          <div class="field">
+            <label for="input-cvat-job-id">Job ID</label>
+            <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Job ID (e.g. 12)" />
+          </div>
+          <div class="field">
+            <label for="input-cvat-token">API Token (RAM only)</label>
+            <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="API Token (optional)" />
+          </div>
+          <div class="drawer-row-actions">
+            <button type="button" id="btn-cvat-test" class="btn-outline btn-sm" data-i18n="cvat_btn_test">Test</button>
+            <button type="button" id="btn-cvat-pull" class="btn-primary btn-sm" data-i18n="cvat_btn_pull">Pull &amp; Run QC</button>
+          </div>
+          <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite">Not connected</div>
+        </section>
+
+        <section class="drawer-group">
           <div class="drawer-group-head">
             <h3 class="drawer-group-title" data-i18n="drawer_thresholds">Ngưỡng kiểm tra (Rule Thresholds)</h3>
             <button type="button" id="btn-reset-thresholds" class="btn-micro" data-i18n="btn_reset_defaults">Mặc định</button>
@@ -843,6 +864,7 @@
                         <option value="markdown">CVAT Text</option>
                       </select>
                       <button type="button" id="btn-copy-issue" class="btn-outline btn-sm">Copy</button>
+                      <a id="btn-open-cvat-frame" class="btn-secondary-pill btn-sm is-hidden" target="_blank" rel="noopener noreferrer" data-i18n="cvat_btn_open_frame">Open Frame in CVAT</a>
                     </div>
                     <pre id="issue-code-box" class="code-box mono"></pre>
                   </div>

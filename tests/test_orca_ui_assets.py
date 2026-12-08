@@ -220,3 +220,35 @@ def test_app_js_served_and_binds_all_api_routes_without_emojis() -> None:
 
     matches = EMOJI_PATTERN.findall(js)
     assert not matches, f"Found forbidden emoji characters in app.js: {matches}"
+
+
+def test_cvat_local_landmarks_and_bindings_present() -> None:
+    assert INDEX_HTML.is_file(), f"Missing {INDEX_HTML}"
+    assert STYLES_CSS.is_file(), f"Missing {STYLES_CSS}"
+    assert APP_JS.is_file(), f"Missing {APP_JS}"
+
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    for element_id in (
+        "input-cvat-url",
+        "input-cvat-job-id",
+        "input-cvat-token",
+        "btn-cvat-test",
+        "btn-cvat-pull",
+        "cvat-conn-status",
+        "btn-open-cvat-frame",
+    ):
+        assert f'id="{element_id}"' in html, f"Missing CVAT landmark id={element_id!r}"
+
+    js = APP_JS.read_text(encoding="utf-8")
+    for token in (
+        "/api/cvat/test",
+        "/api/cvat/pull",
+        "X-CVAT-Token",
+        "cvat_context",
+    ):
+        assert token in js, f"Missing CVAT binding/token in app.js: {token}"
+
+    for path in (INDEX_HTML, STYLES_CSS, APP_JS):
+        content = path.read_text(encoding="utf-8")
+        matches = EMOJI_PATTERN.findall(content)
+        assert not matches, f"Found forbidden emoji characters in {path.name}: {matches}"
