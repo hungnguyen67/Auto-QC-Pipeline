@@ -2113,6 +2113,7 @@ async function runQC({ silent = false } = {}) {
       new CustomEvent("orca:session-updated", {
         detail: {
           sessionId: state.sessionId,
+          sourceName: state.activePresetId || (state.useDemo ? "demo_sample" : (state.uploadedFile?.name || "upload")),
           gateDecision: state.gateDecision,
           profile: state.profile,
           summary: state.summary,

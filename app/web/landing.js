@@ -6,24 +6,27 @@
 
 const FALLBACK_SAMPLES = [
   {
+    key: "oob",
     label: "Vượt biên",
     rule: "BBOX_OUT_OF_BOUNDS",
     gate: "REWORK",
-    metrics: "Public Demo Sample · Đang nạp overlay...",
+    metrics: "1280 × 720 · car · x_max=1315 > W=1280",
     errorIndex: 0,
   },
   {
+    key: "bowtie",
     label: "Tự cắt",
     rule: "POLYGON_SELF_INTERSECTION",
     gate: "REWORK",
-    metrics: "Public Demo Sample · Đang nạp overlay...",
+    metrics: "1280 × 720 · area/alternative · cross=(420, 510)",
     errorIndex: 1,
   },
   {
+    key: "trunc",
     label: "Chạm mép",
     rule: "TRUNCATED_BOUNDARY_MISMATCH",
     gate: "HOLD",
-    metrics: "Public Demo Sample · Đang nạp overlay...",
+    metrics: "1280 × 720 · bus · x_min=0 · truncated=false",
     errorIndex: 2,
   },
 ];
@@ -107,6 +110,8 @@ function renderActiveSlot(slotIndex, { focusTab = false } = {}) {
   }
 
   if (stageImg && liveState.sessionId) {
+    const svg = document.getElementById("hero-stage-svg");
+    if (svg) svg.style.display = "none";
     const params = new URLSearchParams({
       show_all: "true",
       zoom_crop: "false",
@@ -118,12 +123,22 @@ function renderActiveSlot(slotIndex, { focusTab = false } = {}) {
       params.set("frame_id", String(item.frameId));
     }
     stageImg.src = `/api/overlay/${encodeURIComponent(liveState.sessionId)}?${params.toString()}`;
+  } else {
+    const svg = document.getElementById("hero-stage-svg");
+    if (svg) svg.style.display = "";
+    ["oob", "bowtie", "trunc"].forEach((k) => {
+      const layer = document.getElementById(`layer-${k}`);
+      if (layer) layer.classList.toggle("is-active", item.key === k);
+    });
   }
 }
 
 function handleSessionUpdated(event) {
   const detail = event?.detail;
   if (!detail || !detail.sessionId) return;
+  // Keep clean real street photo fallback for initial demo_sample;
+  // switch to live OpenCV overlay when user runs a custom upload or non-synthetic preset.
+  if (detail.sourceName === "demo_sample") return;
 
   const errors = Array.isArray(detail.errors) ? detail.errors : [];
   const frames = Array.isArray(detail.frameList) ? detail.frameList : [];

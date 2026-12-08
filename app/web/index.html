@@ -90,6 +90,27 @@
                 height="720"
                 draggable="false"
               />
+              <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
+                <g id="layer-oob" class="defect-layer is-active">
+                  <rect x="1080" y="380" width="235" height="150" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A" stroke-width="3" />
+                  <line x1="1280" y1="355" x2="1280" y2="555" stroke="#FF453A" stroke-width="2" stroke-dasharray="8 6" />
+                  <rect x="970" y="346" width="248" height="28" rx="6" fill="#FF453A" />
+                  <text x="982" y="365" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">BBOX_OUT_OF_BOUNDS +35px</text>
+                </g>
+                <g id="layer-bowtie" class="defect-layer">
+                  <polygon points="280,410 560,610 560,410 280,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A" stroke-width="3" />
+                  <polygon points="280,410 420,510 280,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
+                  <polygon points="560,410 420,510 560,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
+                  <circle cx="420" cy="510" r="7" fill="#FF453A" />
+                  <rect x="280" y="376" width="242" height="28" rx="6" fill="#FF453A" />
+                  <text x="292" y="395" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">POLYGON_SELF_INTERSECTION</text>
+                </g>
+                <g id="layer-trunc" class="defect-layer">
+                  <rect x="2" y="280" width="240" height="260" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A" stroke-width="3" />
+                  <rect x="14" y="246" width="276" height="28" rx="6" fill="#FF9F0A" />
+                  <text x="26" y="265" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
+                </g>
+              </svg>
             </div>
           </div>
         </div>
