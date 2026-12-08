@@ -86,6 +86,8 @@ def test_get_config_returns_three_profiles_and_defaults(client: TestClient) -> N
         "bdd100k",
     ]
     assert data["formats"] == ["cvat_xml", "bdd100k"]
+    assert data["default_profile"] == "cvat_bbox_polygon_polyline"
+    assert data["default_format"] == "cvat_xml"
     assert isinstance(data["demo_available"], bool)
     assert data["demo_available"] is True
     assert isinstance(data["default_demo_images_dir"], str)
@@ -98,6 +100,142 @@ def test_get_config_returns_three_profiles_and_defaults(client: TestClient) -> N
         "iou_error_threshold",
         "warn_ratio_hold_pct",
     }
+
+
+def test_download_guideline_template_returns_vietnamese_docx(client: TestClient) -> None:
+    response = client.get("/api/guideline/template")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+    assert 'filename="T022_Guideline_Form_VI.docx"' in response.headers["content-disposition"]
+    assert response.content.startswith(b"PK")
+    with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
+        document_xml = archive.read("word/document.xml")
+    assert b'id: ""' in document_xml
+    assert b'version: ""' in document_xml
+    assert b'profile: ""' in document_xml
+
+
+def test_blank_guideline_form_can_be_previewed_after_required_fields_are_filled(
+    client: TestClient,
+) -> None:
+    template = (ROOT / "docs" / "GUIDELINE_TEMPLATE.md").read_text(encoding="utf-8")
+    filled = (
+        template.replace('id: ""', 'id: "test-job"', 1)
+        .replace('version: ""', 'version: "1.0"', 1)
+        .replace('profile: ""', 'profile: "cvat_bbox_polygon_polyline"', 1)
+        .replace('format: ""', 'format: "cvat_xml"', 1)
+    )
+
+    response = client.post(
+        "/api/guideline/preview",
+        files={"file": ("filled-template.md", filled.encode("utf-8"), "text/markdown")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["guideline"]["id"] == "test-job"
+    assert response.json()["profile"] == "cvat_bbox_polygon_polyline"
+
+
+def test_guideline_preview_confirmation_and_run_provenance(client: TestClient) -> None:
+    sample_path = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.md"
+    preview_resp = client.post(
+        "/api/guideline/preview",
+        files={"file": (sample_path.name, sample_path.read_bytes(), "text/markdown")},
+    )
+    assert preview_resp.status_code == 200
+    preview = preview_resp.json()
+    assert preview["guideline"]["id"] == "t022-drive-640x640"
+    assert preview["profile"] == "cvat_bbox_polygon_polyline"
+    assert preview["dataset_format"] == "cvat_xml"
+    assert preview["config"]["dataset"]["expected_image_size"] == [640, 640]
+    profile_config = preview["config"]["profiles"]["cvat_bbox_polygon_polyline"]
+    assert profile_config["allowed_shapes_by_class"]["van"] == ["bbox"]
+    assert "truncated" not in profile_config["required_attributes"]["by_shape"]["bbox"]
+    assert any(item["label"].endswith("allowed_shapes_by_class.van") for item in preview["thresholds"])
+    assert any(
+        item["label"].endswith("required_attributes.by_shape.bbox.occluded")
+        for item in preview["thresholds"]
+    )
+    assert any(item["label"] == "rules.bbox_bounds.tolerance_px" for item in preview["thresholds"])
+
+    mismatch_resp = client.post(
+        "/api/run",
+        data={
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "use_demo": "false",
+            "guideline_config": json.dumps(preview["config"]),
+            "guideline_id": preview["guideline"]["id"],
+            "guideline_version": preview["guideline"]["version"],
+        },
+    )
+    assert mismatch_resp.status_code == 400
+    assert "must match" in mismatch_resp.json()["detail"]
+
+    confirmed_config = json.loads(json.dumps(preview["config"]))
+    confirmed_config["rules"]["bbox_tiny"]["min_height_px"] = 12.0
+    run_resp = client.post(
+        "/api/run",
+        data={
+            "profile": preview["profile"],
+            "dataset_format": preview["dataset_format"],
+            "use_demo": "true",
+            "tolerance_px": str(preview["defaults"]["tolerance_px"]),
+            "min_width_px": str(preview["defaults"]["min_width_px"]),
+            "iou_error_threshold": str(preview["defaults"]["iou_error_threshold"]),
+            "warn_ratio_hold_pct": str(preview["defaults"]["warn_ratio_hold_pct"]),
+            "guideline_config": json.dumps(confirmed_config),
+            "guideline_id": preview["guideline"]["id"],
+            "guideline_version": preview["guideline"]["version"],
+        },
+    )
+    assert run_resp.status_code == 200
+    result = run_resp.json()
+    assert result["guideline"] == {"id": "t022-drive-640x640", "version": "1.1"}
+    cached = orca_server._get_session(result["session_id"])
+    assert cached.config.rules["bbox_tiny"]["min_height_px"] == 12.0
+
+    restored = client.get(f"/api/session/{result['session_id']}")
+    assert restored.status_code == 200
+    assert restored.json()["guideline"] == result["guideline"]
+
+
+def test_drive_guideline_accepts_van_and_optional_truncated(client: TestClient) -> None:
+    sample_path = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.md"
+    preview_resp = client.post(
+        "/api/guideline/preview",
+        files={"file": (sample_path.name, sample_path.read_bytes(), "text/markdown")},
+    )
+    assert preview_resp.status_code == 200
+    preview = preview_resp.json()
+    xml = b"""<?xml version="1.0" encoding="utf-8"?>
+    <annotations><version>1.1</version>
+      <image id="0" name="drive_001.jpg" width="640" height="640">
+        <box label="van" source="manual" occluded="0" xtl="100" ytl="100" xbr="120" ybr="120" z_order="0">
+          <attribute name="occluded">false</attribute>
+        </box>
+      </image>
+    </annotations>"""
+    run_resp = client.post(
+        "/api/run",
+        data={
+            "profile": preview["profile"],
+            "dataset_format": preview["dataset_format"],
+            "use_demo": "false",
+            "guideline_config": json.dumps(preview["config"]),
+            "guideline_id": preview["guideline"]["id"],
+            "guideline_version": preview["guideline"]["version"],
+        },
+        files={"file": ("drive.xml", xml, "application/xml")},
+    )
+    assert run_resp.status_code == 200
+    error_types = {error["error_type"] for error in run_resp.json()["errors"]}
+    assert "MISSING_REQUIRED_ATTRIBUTE" not in error_types
+    assert "INVALID_CLASS_NAME" not in error_types
+    assert "IMAGE_SPEC_MISMATCH" not in error_types
 
 
 def test_post_run_demo_sample_profile_a_and_overlay_png(client: TestClient) -> None:

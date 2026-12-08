@@ -39,11 +39,12 @@ Giao diện ORCA Web IDE được tổ chức theo bố cục bàn làm việc c
      - Chọn `cvat_xml` cho Profile A / Profile B (upload `.xml` hoặc bấm **Use Demo Dataset** để dùng `tests/fixtures/demo_sample/annotations.xml`).
      - Chọn `bdd100k` cho Profile C (upload `.json`; ô **Instance Seg Directory** sẽ tự động hiển thị để nhập thư mục mask `10K ins_seg` PNG nếu cần).
    - **Images Directory:** Nhập đường dẫn thư mục chứa ảnh `.jpg`/`.png` tương ứng. Nếu bạn upload file nhãn của bộ dữ liệu khác mà vẫn để đường dẫn demo mặc định, hệ thống sẽ tự bỏ qua và hiển thị cảnh báo để tránh báo nhầm `Image file not found`.
+   - **QC Guideline theo lượt:** Bấm **Tải form guideline DOCX tiếng Việt** để tải biểu mẫu trống, điền khối YAML rồi upload lại để xem trước profile, format và toàn bộ rules/gate; chỉ áp dụng sau khi bấm **Xác nhận dùng guideline**. Không hỗ trợ PDF scan/OCR hoặc guideline chỉ có văn xuôi. Xem [hướng dẫn và form Markdown trống](./GUIDELINE_TEMPLATE.md) hoặc [guideline mẫu đã điền](./GUIDELINE_UPLOAD_SAMPLE.md). Cấu hình áp dụng cho lượt QC kế tiếp, không ghi đè cấu hình mặc định.
    - **Thresholds:** Điều chỉnh các thanh trượt (`Bounds Tolerance`, `Min Box Width`, `Duplicate IoU`, `Warn Hold Ratio (%)`) rồi bấm **Run QC** (`Ctrl+Enter`).
 4. **Pan/Zoom Viewport (trung tâm phía trên):**
    - Thanh tab theo từng `frame_id` cho phép chuyển frame nhanh (kể cả khi `0` lỗi ở trạng thái `RELEASE`).
-   - Các nút bật/tắt lớp phủ: **All Boxes** (`A`), **Crop** (`Z`), **Repair** (`R`), và **Reset Zoom** (khôi phục `100%`).
-   - Cuộn chuột để phóng to/thu nhỏ (`50%` – `500%`) và kéo chuột trái để di chuyển khung ảnh.
+   - Các nút bật/tắt lớp phủ: **All Boxes** (`A`), **Crop** (`Z`), **Repair** (`R`), và **Fit** (vừa ảnh vào khung). Double-click ảnh hoặc nút **Fit** để xem ở `100%` kích thước gốc.
+   - Cuộn chuột để phóng to/thu nhỏ và kéo chuột trái để di chuyển khung ảnh.
 5. **Problems Panel (bên dưới Viewport):**
    - Lọc theo **Severity** (`ALL` / `ERROR` / `WARNING`), **Category**, hoặc tìm kiếm nhanh theo `frame_id`, `annotation_id`, `error_type`, `class_name`.
    - Khi có `0` lỗi (`RELEASE`), bảng hiển thị trạng thái sạch và vẫn cho phép xem từng frame trên Viewport.

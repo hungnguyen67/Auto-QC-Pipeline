@@ -12,6 +12,7 @@ const LAST_SESSION_STORAGE_KEY = "t022_last_qc_session";
 const UPLOAD_DB_NAME = "t022_qc_uploads";
 const UPLOAD_DB_STORE = "files";
 const SAVED_UPLOAD_KEY = "last";
+const SAVED_GUIDELINE_KEY = "guideline";
 
 const I18N = {
   vi: {
@@ -145,6 +146,8 @@ const state = {
   useDemo: true,
   uploadedFile: null,
   uploadSavePromise: null,
+  activeGuideline: null,
+  pendingGuideline: null,
   profile: "",
   datasetFormat: "cvat_xml",
   configSha256: "",
@@ -254,6 +257,193 @@ async function clearSavedUpload() {
     });
   } finally {
     db.close();
+  }
+}
+
+async function saveConfirmedGuideline(guideline) {
+  const db = await openUploadDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
+      tx.objectStore(UPLOAD_DB_STORE).put(guideline, SAVED_GUIDELINE_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not save guideline settings"));
+      tx.onabort = () => reject(tx.error || new Error("Guideline save was aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function loadSavedGuideline() {
+  const db = await openUploadDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readonly");
+      const request = tx.objectStore(UPLOAD_DB_STORE).get(SAVED_GUIDELINE_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Could not restore guideline settings"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function clearSavedGuideline() {
+  const db = await openUploadDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
+      tx.objectStore(UPLOAD_DB_STORE).delete(SAVED_GUIDELINE_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not clear guideline settings"));
+      tx.onabort = () => reject(tx.error || new Error("Guideline removal was aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+function setThresholdValues(defaults) {
+  const values = defaults || {};
+  if ($("slider-tol")) {
+    $("slider-tol").value = String(values.tolerance_px ?? 1.0);
+    if ($("val-tol")) $("val-tol").textContent = Number(values.tolerance_px ?? 1.0).toFixed(1);
+  }
+  if ($("slider-min-w")) {
+    $("slider-min-w").value = String(values.min_width_px ?? 8);
+    if ($("val-min-w")) $("val-min-w").textContent = String(Math.round(Number(values.min_width_px ?? 8)));
+  }
+  if ($("slider-dup-iou")) {
+    $("slider-dup-iou").value = String(values.iou_error_threshold ?? 0.9);
+    if ($("val-dup-iou")) $("val-dup-iou").textContent = Number(values.iou_error_threshold ?? 0.9).toFixed(2);
+  }
+  if ($("slider-warn-hold")) {
+    $("slider-warn-hold").value = String(values.warn_ratio_hold_pct ?? 10);
+    if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(values.warn_ratio_hold_pct ?? 10)));
+  }
+}
+
+function setActiveGuideline(guideline, { markDirty = true } = {}) {
+  state.activeGuideline = guideline;
+  state.pendingGuideline = null;
+  const profileSelect = $("select-profile");
+  const formatSelect = $("select-format");
+  if (profileSelect) {
+    profileSelect.value = guideline.config.dataset.profile;
+    profileSelect.disabled = true;
+  }
+  if (formatSelect) {
+    formatSelect.value = guideline.config.dataset.format;
+    formatSelect.disabled = true;
+  }
+  setThresholdValues(guideline.defaults);
+
+  const active = $("guideline-active");
+  const activeLabel = $("guideline-active-label");
+  if (activeLabel) {
+    activeLabel.textContent = `Đang dùng: ${guideline.guideline.id} v${guideline.guideline.version}`;
+  }
+  active?.classList.remove("is-hidden");
+  $("guideline-preview")?.classList.add("is-hidden");
+  $("btn-apply-guideline")?.setAttribute("disabled", "disabled");
+  $("guideline-upload-status")?.replaceChildren();
+  if (markDirty) {
+    try {
+      window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+    } catch (_) {
+      // The confirmed guideline remains available in IndexedDB.
+    }
+    setSettingsDirty(true);
+  }
+  syncInsSegVisibility();
+}
+
+function clearActiveGuideline({ clearStored = true, markDirty = true } = {}) {
+  state.activeGuideline = null;
+  state.pendingGuideline = null;
+  const profileSelect = $("select-profile");
+  const formatSelect = $("select-format");
+  if (profileSelect) {
+    profileSelect.disabled = false;
+    profileSelect.value = state.config?.default_profile || "cvat_bbox_polygon_polyline";
+  }
+  if (formatSelect) {
+    formatSelect.disabled = false;
+    formatSelect.value = state.config?.default_format || "cvat_xml";
+  }
+  setThresholdValues(state.config?.defaults);
+  $("guideline-active")?.classList.add("is-hidden");
+  $("guideline-preview")?.classList.add("is-hidden");
+  $("btn-apply-guideline")?.setAttribute("disabled", "disabled");
+  $("guideline-upload-status")?.replaceChildren();
+  syncInsSegVisibility();
+  if (clearStored) {
+    clearSavedGuideline().catch((err) =>
+      showToast(`Could not clear saved guideline: ${err?.message || err}`, "error")
+    );
+  }
+  if (markDirty) setSettingsDirty(true);
+}
+
+function renderGuidelinePreview(data) {
+  const metadata = data.guideline;
+  const title = $("guideline-preview-title");
+  const details = $("guideline-preview-meta");
+  const list = $("guideline-preview-thresholds");
+  if (title) title.textContent = `${metadata.id} v${metadata.version}`;
+  if (details) {
+    details.textContent = `${metadata.approval_status} · ${data.profile} · ${data.dataset_format}`;
+  }
+  if (list) {
+    list.replaceChildren();
+    for (const item of data.thresholds || []) {
+      const row = document.createElement("li");
+      row.textContent = `${item.label}: ${item.value}`;
+      list.appendChild(row);
+    }
+  }
+  $("guideline-preview")?.classList.remove("is-hidden");
+  $("btn-apply-guideline")?.removeAttribute("disabled");
+}
+
+async function previewGuidelineFile(file) {
+  const status = $("guideline-upload-status");
+  state.pendingGuideline = null;
+  $("guideline-preview")?.classList.add("is-hidden");
+  $("btn-apply-guideline")?.setAttribute("disabled", "disabled");
+  if (status) status.textContent = `Đang đọc ${file.name}...`;
+
+  try {
+    const body = new FormData();
+    body.append("file", file);
+    const response = await fetch("/api/guideline/preview", { method: "POST", body });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+    if (!data.config || !data.guideline || !data.defaults) {
+      throw new Error("Máy chủ trả về bản xem trước guideline không hợp lệ.");
+    }
+    state.pendingGuideline = data;
+    renderGuidelinePreview(data);
+    if (status) status.textContent = `Đã trích xuất: ${file.name}. Kiểm tra giá trị rồi xác nhận.`;
+  } catch (err) {
+    if (status) status.textContent = `Không đọc được guideline: ${err?.message || err}`;
+    showToast(`Guideline preview failed: ${err?.message || err}`, "error");
+  }
+}
+
+async function restoreSavedGuideline() {
+  try {
+    const saved = await loadSavedGuideline();
+    if (!saved) return false;
+    if (!saved.config?.dataset || !saved.guideline?.id || !saved.guideline?.version || !saved.defaults) {
+      throw new Error("Saved guideline settings are incomplete.");
+    }
+    setActiveGuideline(saved, { markDirty: false });
+    return true;
+  } catch (err) {
+    showToast(`Could not restore saved guideline: ${err?.message || err}`, "error");
+    return false;
   }
 }
 
@@ -2276,6 +2466,12 @@ async function runQC({ silent = false } = {}) {
     fd.append("iou_error_threshold", $("slider-dup-iou")?.value || "0.90");
     fd.append("warn_ratio_hold_pct", $("slider-warn-hold")?.value || "10");
 
+    if (state.activeGuideline) {
+      fd.append("guideline_config", JSON.stringify(state.activeGuideline.config));
+      fd.append("guideline_id", state.activeGuideline.guideline.id);
+      fd.append("guideline_version", state.activeGuideline.guideline.version);
+    }
+
     if (state.activePresetId) {
       fd.append("preset_id", state.activePresetId);
     } else if (!state.useDemo && state.uploadedFile) {
@@ -2663,28 +2859,13 @@ function bindNavigationAndActions() {
   });
 
   $("btn-reset-thresholds")?.addEventListener("click", () => {
-    const defs = state.config?.defaults || {
+    const defs = state.activeGuideline?.defaults || state.config?.defaults || {
       tolerance_px: 1.0,
       min_width_px: 8,
       iou_error_threshold: 0.9,
       warn_ratio_hold_pct: 10,
     };
-    if ($("slider-tol")) {
-      $("slider-tol").value = String(defs.tolerance_px ?? 1.0);
-      if ($("val-tol")) $("val-tol").textContent = Number(defs.tolerance_px ?? 1.0).toFixed(1);
-    }
-    if ($("slider-min-w")) {
-      $("slider-min-w").value = String(defs.min_width_px ?? 8);
-      if ($("val-min-w")) $("val-min-w").textContent = String(Math.round(Number(defs.min_width_px ?? 8)));
-    }
-    if ($("slider-dup-iou")) {
-      $("slider-dup-iou").value = String(defs.iou_error_threshold ?? 0.9);
-      if ($("val-dup-iou")) $("val-dup-iou").textContent = Number(defs.iou_error_threshold ?? 0.9).toFixed(2);
-    }
-    if ($("slider-warn-hold")) {
-      $("slider-warn-hold").value = String(defs.warn_ratio_hold_pct ?? 10);
-      if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(defs.warn_ratio_hold_pct ?? 10)));
-    }
+    setThresholdValues(defs);
     setSettingsDirty(true);
     showToast(state.lang === "vi" ? "Đã khôi phục ngưỡng mặc định." : "Thresholds reset to defaults.", "info");
   });
@@ -2723,6 +2904,52 @@ function bindNavigationAndActions() {
     }
   });
 
+  const guidelineInput = $("input-guideline-file");
+  const guidelineDropZone = $("guideline-drop-zone");
+  guidelineDropZone?.addEventListener("click", () => guidelineInput?.click());
+  guidelineDropZone?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      guidelineInput?.click();
+    }
+  });
+  for (const eventName of ["dragenter", "dragover"]) {
+    guidelineDropZone?.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      guidelineDropZone.classList.add("is-dragover");
+    });
+  }
+  for (const eventName of ["dragleave", "drop"]) {
+    guidelineDropZone?.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      guidelineDropZone.classList.remove("is-dragover");
+    });
+  }
+  guidelineDropZone?.addEventListener("drop", (event) => {
+    const file = event.dataTransfer?.files?.[0];
+    if (file) previewGuidelineFile(file);
+  });
+  guidelineInput?.addEventListener("change", (event) => {
+    const file = event.target?.files?.[0];
+    if (file) previewGuidelineFile(file);
+    guidelineInput.value = "";
+  });
+  $("btn-apply-guideline")?.addEventListener("click", async () => {
+    const guideline = state.pendingGuideline;
+    if (!guideline) return;
+    setActiveGuideline(guideline);
+    try {
+      await saveConfirmedGuideline(guideline);
+      $("guideline-upload-status").textContent = "Đã xác nhận và lưu guideline cho các lượt QC tiếp theo.";
+      showToast("Guideline confirmed for the next QC run.", "info");
+    } catch (err) {
+      $("guideline-upload-status").textContent =
+        `Đã áp dụng, nhưng không lưu được sau khi tải lại: ${err?.message || err}`;
+      showToast(`Guideline is active but could not be persisted: ${err?.message || err}`, "error");
+    }
+  });
+  $("btn-clear-guideline")?.addEventListener("click", () => clearActiveGuideline());
+
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
     if (file) {
@@ -2760,6 +2987,10 @@ function bindNavigationAndActions() {
   });
 
   $("btn-use-demo")?.addEventListener("click", () => {
+    if (state.activeGuideline && state.activeGuideline.config.dataset.format !== "cvat_xml") {
+      showToast("Demo Sample only supports CVAT XML. Choose a matching CVAT guideline or clear the current one.", "error");
+      return;
+    }
     state.activePresetId = "";
     const presetSel = $("select-preset");
     if (presetSel) presetSel.value = "";
@@ -2774,7 +3005,11 @@ function bindNavigationAndActions() {
       imgDir.value = displayRelativePath(state.config.default_demo_images_dir);
     }
     const fmtSelect = $("select-format");
-    if (fmtSelect) fmtSelect.value = "cvat_xml";
+    if (!state.activeGuideline) {
+      if (fmtSelect) fmtSelect.value = "cvat_xml";
+      const profileSelect = $("select-profile");
+      if (profileSelect) profileSelect.value = state.config?.default_profile || "cvat_bbox_polygon_polyline";
+    }
     syncInsSegVisibility();
     setSettingsDirty(true);
     clearSavedUpload().catch((err) =>
@@ -3007,6 +3242,15 @@ async function runSelectedPreset() {
     return;
   }
 
+  if (
+    state.activeGuideline &&
+    (preset.profile !== state.activeGuideline.config.dataset.profile ||
+      preset.dataset_format !== state.activeGuideline.config.dataset.format)
+  ) {
+    if ($("select-preset")) $("select-preset").value = "";
+    showToast("This preset does not match the confirmed guideline profile and format.", "error");
+    return;
+  }
   const profileSel = $("select-profile");
   if (profileSel && preset.profile) {
     profileSel.value = preset.profile;
@@ -3090,6 +3334,7 @@ async function boot() {
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();
+    await restoreSavedGuideline();
     if (!restored && hasSavedUpload) {
       await runQC({ silent: true });
     } else if (!restored && cfg.demo_available) {

@@ -417,6 +417,43 @@
         </section>
 
         <section class="drawer-group">
+          <h3 class="drawer-group-title">QC Guideline theo lượt</h3>
+          <a
+            id="btn-download-guideline-template"
+            class="btn-outline btn-sm"
+            href="/api/guideline/template"
+            download
+          >Tải form guideline DOCX tiếng Việt</a>
+          <span class="field-hint">Tải form trống, điền các trường bắt buộc rồi upload lại để xem trước.</span>
+          <div
+            id="guideline-drop-zone"
+            class="guideline-drop-zone"
+            role="button"
+            tabindex="0"
+            aria-controls="input-guideline-file"
+            aria-describedby="guideline-format-hint"
+          >
+            <strong>Thả guideline vào đây</strong>
+            <span>hoặc bấm để chọn PDF, DOCX, Markdown</span>
+          </div>
+          <input id="input-guideline-file" type="file" accept=".pdf,.docx,.md" class="is-hidden" />
+          <span id="guideline-format-hint" class="field-hint">
+            File cần có một khối YAML ```yaml chứa guideline và qc_config. PDF scan/OCR chưa hỗ trợ.
+          </span>
+          <div id="guideline-upload-status" class="field-hint" role="status"></div>
+          <div id="guideline-active" class="source-caption mono is-hidden">
+            <span id="guideline-active-label"></span>
+            <button type="button" id="btn-clear-guideline" class="btn-micro">Bỏ guideline</button>
+          </div>
+          <div id="guideline-preview" class="guideline-preview is-hidden">
+            <strong id="guideline-preview-title"></strong>
+            <span id="guideline-preview-meta" class="field-hint"></span>
+            <ul id="guideline-preview-thresholds" class="guideline-threshold-list"></ul>
+            <button type="button" id="btn-apply-guideline" class="btn-primary btn-sm">Xác nhận dùng guideline</button>
+          </div>
+        </section>
+
+        <section class="drawer-group">
           <h3 class="drawer-group-title">Dataset Source</h3>
           <div class="field">
             <label for="select-preset">Preset</label>
