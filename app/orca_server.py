@@ -377,6 +377,15 @@ def serve_index() -> Response:
     return JSONResponse({"detail": "Web UI not found"}, status_code=404)
 
 
+@app.get("/landing")
+def serve_landing() -> Response:
+    """Serve the T022 Auto-QC landing page HTML if present, or 404 JSON otherwise."""
+    landing_path = WEB_DIR / "landing.html"
+    if landing_path.is_file():
+        return FileResponse(landing_path)
+    return JSONResponse({"detail": "Landing page not found"}, status_code=404)
+
+
 @app.get("/api/config")
 def get_config() -> dict[str, Any]:
     """Return available QC profiles, formats, default thresholds, and demo status."""
