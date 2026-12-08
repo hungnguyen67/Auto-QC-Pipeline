@@ -40,11 +40,6 @@ let liveState = {
 
 function setShellMode(mode) {
   const isApp = mode === "app";
-  const cssApp = document.getElementById("css-app");
-  const cssLanding = document.getElementById("css-landing");
-  if (cssApp) cssApp.disabled = !isApp;
-  if (cssLanding) cssLanding.disabled = isApp;
-
   document.body.classList.toggle("mode-app", isApp);
   document.body.classList.toggle("mode-landing", !isApp);
 
