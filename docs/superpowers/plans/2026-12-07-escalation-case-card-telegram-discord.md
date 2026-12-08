@@ -1,12 +1,12 @@
 nọ 
 
-# Kế hoạch: Vòng lặp "Ca khó" — Phân luồng, Case Card, Sổ phán quyết & Telegram/Discord
+# Kế hoạch: Vòng lặp "Ca khó" — Phân luồng, Case Card, Sổ phán quyết & private discussion
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Biến Auto-QC từ "công cụ bắt lỗi" thành "công cụ chốt ca khó": mỗi ca khó được phân luồng tự động tới đúng người (Annotator / Lead / Modeling), gửi thành một Case Card đầy đủ ngữ cảnh qua Telegram hoặc Discord, câu trả lời được lưu thành phán quyết có người chịu trách nhiệm, và lần sau ca tương tự tự hiện tiền lệ — đo được bằng số vòng trả/job, % lỗi bắt trước cross-review và các chỉ số quy trình mới.
+**Goal:** Biến Auto-QC từ "công cụ bắt lỗi" thành "công cụ chốt ca khó": mỗi ca khó được phân luồng tự động tới đúng người (Annotator / Lead / Modeling), gửi thành một Case Card đầy đủ ngữ cảnh qua private discussion thread trong ứng dụng, câu trả lời được lưu thành phán quyết có người chịu trách nhiệm, và lần sau ca tương tự tự hiện tiền lệ — đo được bằng số vòng trả/job, % lỗi bắt trước cross-review và các chỉ số quy trình mới.
 
-**Architecture:** Giữ nguyên lõi quy tắc tất định `src/qc_engine/`. Thêm 3 module nhỏ độc lập: `triage.py` (bảng quy tắc phân luồng cấu hình bằng YAML), `rulings.py` (sổ ca + nhật ký kiểm toán lưu JSON, ghi nguyên tử), `notify.py` (dựng Case Card và gửi Telegram/Discord qua `httpx`). `app/orca_server.py` thêm các endpoint `/api/cases*`, `/api/precedents`, `/api/process-metrics`; `app/web/` thêm khối "Hỏi ý kiến" trong Inspector và hộp thư ca khó. Phán quyết chỉ mang tính tư vấn: **không bao giờ đổi `gate_decision`**.
+**Architecture:** Giữ nguyên lõi quy tắc tất định `src/qc_engine/`. Thêm 3 module nhỏ độc lập: `triage.py` (bảng quy tắc phân luồng cấu hình bằng YAML), `rulings.py` (sổ ca + nhật ký kiểm toán lưu JSON, ghi nguyên tử), `case_discussion.py` (dựng Case Card và gửi private discussion qua `httpx`). `app/orca_server.py` thêm các endpoint `/api/cases*`, `/api/precedents`, `/api/process-metrics`; `app/web/` thêm khối "Hỏi ý kiến" trong Inspector và hộp thư ca khó. Phán quyết chỉ mang tính tư vấn: **không bao giờ đổi `gate_decision`**.
 
 **Tech Stack:** Python `>= 3.10`, FastAPI, `httpx >= 0.27` (đã có), PyYAML, Vanilla HTML/CSS/ES6, `pytest`.
 
@@ -30,7 +30,7 @@ nọ
 **Sau — với Auto-QC có vòng lặp ca khó:**
 
 1. Trước khi bấm *Finish the job*, Minh chạy Auto-QC. Ca xe tải xuất hiện kèm nhãn luồng **"Hỏi Modeling"** và nếu đã từng có phán quyết tương tự, một banner tiền lệ hiện ngay: *"2 ca tương tự đã được chốt là Hợp lệ"* — Minh không cần hỏi.
-2. Nếu chưa có tiền lệ, Minh bấm **Hỏi ý kiến**, nhập một câu hỏi. Hệ thống tạo Case Card gồm ảnh overlay, quy tắc và số đo, câu hỏi, tham chiếu guideline và link mở đúng frame trên CVAT, rồi gửi vào kênh Telegram/Discord của nhóm.
+2. Nếu chưa có tiền lệ, Minh bấm **Hỏi ý kiến**, nhập một câu hỏi. Hệ thống tạo Case Card gồm ảnh overlay, quy tắc và số đo, câu hỏi, tham chiếu guideline và link mở đúng frame trên CVAT, rồi gửi vào kênh private discussion của nhóm.
 3. Dũng trả lời ngay trong kênh bằng `/ruling C-1a2b3c4d VALID <giải thích>` (hoặc Hưng nhập trên giao diện). Hệ thống ghi: ai quyết định, vai trò gì, lúc nào, quyết định gì.
 4. Lần sau, ca tương tự tự có tiền lệ. Hưng mở bảng chỉ số và thấy số câu hỏi lặp giảm, thời gian chốt ca rút ngắn.
 
@@ -53,7 +53,6 @@ nọ
 
 - **Read-Only tuyệt đối:** không sửa ảnh/nhãn gốc, không ghi ngược lên CVAT (Quy tắc #6 `cohort-5a`).
 - **Phán quyết chỉ tư vấn:** không endpoint nào được thay đổi `gate_decision` hoặc ẩn lỗi `ERROR`.
-- **Bí mật chỉ qua biến môi trường:** `DISCORD_WEBHOOK_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ROLE_MAP`; không bao giờ ghi vào file lưu, log hay response API.
 - **Vai trò hợp lệ:** `Annotator`, `QC`, `Lead`, `Modeling`. Chỉ `Lead` và `Modeling` được ghi phán quyết.
 - **Không emoji** trong `index.html`, `styles.css`, `app.js`; mọi chuỗi động hiển thị bằng `escapeHtml()`/`textContent`.
 - **Chạy được ở chế độ cục bộ (phương án A):** dữ liệu ca lưu `reports/rulings.json` (đổi bằng biến `T022_RULINGS_PATH`); không cần tài khoản hay cơ sở dữ liệu.
@@ -63,9 +62,7 @@ nọ
 
 - **Hai người cùng mở một ca (cùng frame, annotation, lỗi):** phải trả về cùng một `case_id`, không tạo bản sao.
 - **File `rulings.json` bị hỏng hoặc ghi dở khi mất điện:** ghi nguyên tử (`os.replace`); nếu file hỏng thì sao lưu thành `.corrupt` và khởi tạo rỗng, không trả `500`.
-- **Webhook Discord trỏ tới địa chỉ lạ (SSRF):** chỉ chấp nhận tiền tố `https://discord.com/api/webhooks/` hoặc `https://discordapp.com/api/webhooks/`.
-- **Người lạ trong kênh Telegram gõ `/ruling`:** chỉ chấp nhận ID nằm trong `TELEGRAM_ROLE_MAP`; còn lại bị bỏ qua.
-- **Nội dung phán quyết có HTML/script hoặc tiếng Việt có dấu, xuống dòng:** hiển thị an toàn, lưu đúng UTF-8, Case Card cắt gọn dưới 1800 ký tự để không vượt giới hạn Discord/Telegram.
+- **Nội dung phán quyết có HTML/script hoặc tiếng Việt có dấu, xuống dòng:** hiển thị an toàn, lưu đúng UTF-8, Case Card cắt gọn dưới 1800 ký tự để không vượt giới hạn private discussion thread.
 
 ---
 
@@ -166,53 +163,45 @@ git commit -m "feat(rulings): add case store, precedents and append-only audit t
 
 ---
 
-### Task 3: Case Card & kênh Telegram/Discord (`src/qc_engine/notify.py`)
+### Task 3: Private Case Discussion (src/qc_engine/case_discussion.py)
 
 **Files:**
 
-- Create: `src/qc_engine/notify.py`
-- Modify: `app/orca_server.py`
-- Test: `tests/test_notify.py`
+- Create: src/qc_engine/case_discussion.py
+- Modify: app/orca_server.py
+- Test: tests/test_case_discussion.py, tests/test_orca_cases_api.py
 
 **Interfaces:**
 
-- Consumes: `CaseRecord`, `RulingStore` từ Task 2.
+- Consumes: CaseRecord and RulingStore from Task 2.
 - Produces:
-  - `@dataclass(frozen=True) class ParsedRuling`: `case_id: str`, `decision: str`, `answer: str`
-  - `build_case_card(case: CaseRecord, cvat_url: Optional[str] = None, app_url: Optional[str] = None) -> str` (văn bản thuần tiếng Việt, tối đa 1800 ký tự: mã ca, luồng, quy tắc, đối tượng, câu hỏi, link CVAT, hướng dẫn trả lời bằng `/ruling`)
-  - `send_discord(webhook_url: str, text: str, image_png: Optional[bytes] = None, transport: Optional[httpx.BaseTransport] = None) -> None` (ném `ValueError` nếu URL sai tiền tố cho phép)
-  - `send_telegram(bot_token: str, chat_id: str, text: str, image_png: Optional[bytes] = None, transport: Optional[httpx.BaseTransport] = None) -> None` (dùng `sendPhoto` khi có ảnh, ngược lại `sendMessage`)
-  - `parse_ruling_command(text: str) -> Optional[ParsedRuling]` — định dạng `/ruling C-1a2b3c4d VALID <giải thích>`; trả `None` nếu sai định dạng hoặc `decision` không hợp lệ.
-  - `poll_telegram_once(bot_token: str, store: RulingStore, offset: int, role_map: dict[str, tuple[str, str]], transport: Optional[httpx.BaseTransport] = None) -> int` (đọc `getUpdates`, chỉ nhận người gửi có trong `role_map` với vai trò `Lead`/`Modeling`, trả `offset` kế tiếp).
-  - Endpoint `POST /api/cases/{case_id}/notify` với body `{"channel": "discord" | "telegram" | "both"}`; đọc bí mật từ biến môi trường; lỗi gửi trả `502` với thông báo không chứa URL hay token.
+  - add_case_message(case_id, actor, role, text) for an append-only private discussion thread.
+  - list_case_messages(case_id) for the private case thread.
+  - build_case_card(case, cvat_url, app_url) for the in-app Case Card view.
+  - POST /api/cases/{case_id}/messages for Annotator, QC, Lead and Modeling messages.
+  - GET /api/cases/{case_id}/messages for the private case thread.
+  - POST /api/cases/{case_id}/ruling remains restricted to Lead and Modeling.
 
-- [ ] **Step 1: Viết test thất bại với `httpx.MockTransport`**
+- [ ] Step 1: Write failing tests
 
-(1) `build_case_card` dưới 1800 ký tự ngay cả khi câu hỏi dài 5000 ký tự, và chứa `case_id`, tên quy tắc, link CVAT; (2) `send_discord` từ chối `https://evil.example/api/webhooks/1` bằng `ValueError`; gửi hợp lệ gọi đúng URL và có tệp ảnh khi truyền `image_png`; (3) `send_telegram` gọi `sendPhoto` khi có ảnh, `sendMessage` khi không; (4) `parse_ruling_command` chấp nhận `/ruling C-1a2b3c4d VALID Xe tải bị cột che là hợp lệ`, từ chối `/ruling C-1 MAYBE x`; (5) `poll_telegram_once` ghi phán quyết từ người trong `role_map`, bỏ qua người lạ, và trả `offset` tăng; (6) endpoint `notify` không để lộ token trong body lỗi.
+Test that messages are append-only, preserve UTF-8 text and timestamps, reject unknown roles, return 404 for unknown cases, and keep gate_decision unchanged after discussion or ruling.
 
-- [ ] **Step 2: Chạy để xác nhận FAIL**
+- [ ] Step 2: Run to confirm FAIL
 
-Chạy: `pytest tests/test_notify.py -v`
-Kỳ vọng: FAIL (`ModuleNotFoundError: qc_engine.notify`).
+pytest tests/test_case_discussion.py tests/test_orca_cases_api.py -v
 
-- [ ] **Step 3: Cài đặt `notify.py` và endpoint `notify` trong `app/orca_server.py`**
+- [ ] Step 3: Implement private discussion storage and API
 
-Ảnh đính kèm là overlay PNG của lỗi tương ứng, lấy từ bộ dựng overlay hiện có của phiên QC.
+Store discussion events together with the case record using the same atomic JSON write and lock strategy as the ruling store. Do not send data outside the application.
 
-- [ ] **Step 4: Chạy để xác nhận PASS**
+- [ ] Step 4: Run to confirm PASS
 
-Chạy: `pytest tests/test_notify.py -v`
-Kỳ vọng: PASS.
+pytest tests/test_case_discussion.py tests/test_orca_cases_api.py -v
 
-- [ ] **Step 5: Commit**
+- [ ] Step 5: Commit
 
-```bash
-git add src/qc_engine/notify.py app/orca_server.py tests/test_notify.py
-git commit -m "feat(notify): add case card with Telegram and Discord delivery"
-```
-
----
-
+git add src/qc_engine/case_discussion.py app/orca_server.py tests/test_case_discussion.py tests/test_orca_cases_api.py
+git commit -m feat(cases):-add-private-in-app-discussion-thread
 ### Task 4: Giao diện "Hỏi ý kiến", tiền lệ & hộp thư ca khó (`app/web/`)
 
 **Files:**
@@ -239,7 +228,7 @@ Kỳ vọng: FAIL (thiếu ID mới).
 
 - [ ] **Step 3: Cài đặt giao diện**
 
-Khi chọn một lỗi: hiện `#lane-chip`, gọi `/api/precedents` và hiện `#precedent-banner` nếu có tiền lệ; nút **Hỏi ý kiến** mở ca rồi cho phép gửi Telegram/Discord. `#cases-list` liệt kê ca mở/đã trả lời, ca đang mở có biểu mẫu ghi phán quyết (chỉ hiện khi vai trò đang chọn là `Lead` hoặc `Modeling`). Mọi chuỗi từ API đi qua `escapeHtml()`; hỗ trợ VI/EN theo cơ chế i18n hiện có.
+Khi chọn một lỗi: hiện `#lane-chip`, gọi `/api/precedents` và hiện `#precedent-banner` nếu có tiền lệ; nút **Hỏi ý kiến** mở ca rồi cho phép gửi private discussion. `#cases-list` liệt kê ca mở/đã trả lời, ca đang mở có biểu mẫu ghi phán quyết (chỉ hiện khi vai trò đang chọn là `Lead` hoặc `Modeling`). Mọi chuỗi từ API đi qua `escapeHtml()`; hỗ trợ VI/EN theo cơ chế i18n hiện có.
 
 - [ ] **Step 4: Chạy toàn bộ test**
 
