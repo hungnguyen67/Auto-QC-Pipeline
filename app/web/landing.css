@@ -18,6 +18,8 @@
   --survey-accent-hover: #162C49;
   --survey-link: #1A4B84;
   --survey-accent-soft: #E5EDF6;
+  --btn-primary-bg: #1E3A5F;
+  --btn-primary-hover: #162C49;
 
   --topbar-bg: #1E3A5F;
   --topbar-border: #162C49;
@@ -76,9 +78,11 @@
 
   --topbar-bg: #0B1324;
   --topbar-border: #283548;
-  --topbar-cta-bg: #3B82F6;
-  --topbar-cta-ink: #FFFFFF;
-  --topbar-cta-hover: #2563EB;
+  --topbar-cta-bg: #F8FAFC;
+  --topbar-cta-ink: #0F172A;
+  --topbar-cta-hover: #E2E8F0;
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
 
   --sig-error: #EF4444;
   --sig-error-ink: #FCA5A5;
@@ -294,7 +298,7 @@ code {
   padding: 0 16px;
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
-  background-color: var(--survey-accent);
+  background-color: var(--btn-primary-bg);
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
@@ -303,7 +307,7 @@ code {
 }
 
 .btn-primary:hover {
-  background-color: var(--survey-accent-hover);
+  background-color: var(--btn-primary-hover);
 }
 
 .btn-nav-cta {

@@ -121,7 +121,7 @@
                 class="stage-tab is-active"
                 data-layer="oob"
                 aria-selected="true"
-                aria-controls="hero-stage-svg"
+                aria-controls="stage-tabpanel"
               >
                 <span class="mono">01</span> OOB BBox
               </button>
@@ -132,7 +132,7 @@
                 class="stage-tab"
                 data-layer="bowtie"
                 aria-selected="false"
-                aria-controls="hero-stage-svg"
+                aria-controls="stage-tabpanel"
               >
                 <span class="mono">02</span> Bowtie Poly
               </button>
@@ -143,7 +143,7 @@
                 class="stage-tab"
                 data-layer="trunc"
                 aria-selected="false"
-                aria-controls="hero-stage-svg"
+                aria-controls="stage-tabpanel"
               >
                 <span class="mono">03</span> Truncated
               </button>
@@ -154,7 +154,7 @@
             </div>
           </div>
 
-          <div class="stage-canvas-wrap">
+          <div id="stage-tabpanel" class="stage-canvas-wrap" role="tabpanel" aria-labelledby="tab-oob">
             <svg
               id="hero-stage-svg"
               viewBox="0 0 640 360"
@@ -398,14 +398,14 @@
             <span class="rules-sub">FR-00 &rarr; FR-07</span>
           </div>
           <ul class="rules-list">
-            <li class="rule-chip"><span class="rule-id mono">FR-00</span> Schema &amp; Ingestion</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-01</span> Image &amp; 1280&times;720</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-02</span> Geometry &amp; Bounds</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-03</span> Tiny &amp; Click Noise</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-04</span> Duplicate &amp; IoU</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-05</span> Taxonomy &amp; Attrs</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-06</span> Mask &amp; Polyline</li>
-            <li class="rule-chip"><span class="rule-id mono">FR-07</span> Release Gate &amp; Audit</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-00</span> Image Spec &amp; Taxonomy</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-01</span> BBox Out-of-Bounds</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-02</span> Tiny Box &amp; Click Noise</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-03</span> Duplicate BBox &amp; Track</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-04</span> Attributes &amp; Truncated</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-05</span> Polygon &amp; Lane Polyline</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-06</span> Mask-BBox Alignment</li>
+            <li class="rule-chip"><span class="rule-id mono">FR-07</span> SemSeg Overlap &amp; Gaps</li>
           </ul>
         </div>
       </div>
