@@ -63,10 +63,10 @@ def test_landing_css_and_js_served_and_accessible() -> None:
     assert css_resp.status_code == 200
     css = css_resp.text.lower()
     for token in (
-        "#000000",
-        "#161617",
+        "#ffffff",
         "#f5f5f7",
-        "#86868b",
+        "#1d1d1f",
+        "#6e6e73",
         "#0071e3",
         "sf pro display",
         "letter-spacing: -0.03em",
