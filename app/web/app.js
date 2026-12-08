@@ -174,6 +174,7 @@ const state = {
   settingsDirty: false,
   runController: null,
   zoom: 1.0,
+  zoomMode: "fit",
   panX: 0,
   panY: 0,
   isDragging: false,
@@ -906,15 +907,48 @@ function applyTransform() {
     img.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
   }
   if (indicator) {
-    indicator.textContent = `${Math.round(state.zoom * 100)}%`;
+    if (state.zoomMode === "fit") {
+      indicator.textContent = "Fit";
+    } else if (state.zoomMode === "actual") {
+      indicator.textContent = "100%";
+    } else {
+      const actualSizeScale = getActualSizeScale();
+      const zoomPercent = actualSizeScale ? (state.zoom / actualSizeScale) * 100 : state.zoom * 100;
+      indicator.textContent = `${Math.round(zoomPercent)}%`;
+    }
   }
+}
+
+function getActualSizeScale() {
+  const img = $("overlay-img");
+  if (!img || !img.naturalWidth || !img.clientWidth) return null;
+  return img.naturalWidth / img.clientWidth;
 }
 
 function resetZoom() {
   state.zoom = 1.0;
+  state.zoomMode = "fit";
   state.panX = 0;
   state.panY = 0;
   applyTransform();
+}
+
+function zoomToActualSize() {
+  const actualSizeScale = getActualSizeScale();
+  if (!actualSizeScale) return;
+  state.zoom = actualSizeScale;
+  state.zoomMode = "actual";
+  state.panX = 0;
+  state.panY = 0;
+  applyTransform();
+}
+
+function toggleFitAndActualSize() {
+  if (state.zoomMode === "actual") {
+    resetZoom();
+  } else {
+    zoomToActualSize();
+  }
 }
 
 function bindViewportPanZoom() {
@@ -925,9 +959,14 @@ function bindViewportPanZoom() {
 
   if (resetBtn) {
     resetBtn.addEventListener("click", resetZoom);
+    resetBtn.addEventListener("dblclick", zoomToActualSize);
   }
   if (img) {
     img.addEventListener("dragstart", (e) => e.preventDefault());
+    img.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      toggleFitAndActualSize();
+    });
   }
   if (!wrap) return;
 
@@ -938,6 +977,7 @@ function bindViewportPanZoom() {
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.15 : -0.15;
       state.zoom = Math.min(5.0, Math.max(0.5, Number((state.zoom + delta).toFixed(2))));
+      state.zoomMode = "custom";
       applyTransform();
     },
     { passive: false }
@@ -1042,6 +1082,10 @@ function loadOverlay({ errorIndex = null, frameId = null }) {
     if (seq !== state.overlaySeq) return;
     img.classList.remove("is-hidden");
     if (empty) empty.classList.add("is-hidden");
+    if (state.zoomMode === "actual") {
+      state.zoom = getActualSizeScale() || state.zoom;
+    }
+    applyTransform();
   };
   img.onerror = () => {
     if (seq !== state.overlaySeq) return;
