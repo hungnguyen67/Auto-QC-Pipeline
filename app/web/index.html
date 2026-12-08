@@ -449,24 +449,24 @@
         </section>
 
         <section class="drawer-group">
-          <h3 class="drawer-group-title" data-i18n="cvat_section_title">CVAT Local (Read-Only)</h3>
+          <h3 class="drawer-group-title" data-i18n="cvat_section_title">Kết nối CVAT Local (Chỉ đọc)</h3>
           <div class="field">
             <label for="input-cvat-url">CVAT Server URL</label>
             <input id="input-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
           </div>
           <div class="field">
             <label for="input-cvat-job-id">Job ID</label>
-            <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Job ID (e.g. 12)" />
+            <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Ví dụ: 12" />
           </div>
           <div class="field">
-            <label for="input-cvat-token">API Token (RAM only)</label>
-            <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="API Token (optional)" />
+            <label for="input-cvat-token">API Token (chỉ giữ trong RAM)</label>
+            <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="Token (nếu job yêu cầu đăng nhập)" />
           </div>
           <div class="drawer-row-actions">
-            <button type="button" id="btn-cvat-test" class="btn-outline btn-sm" data-i18n="cvat_btn_test">Test</button>
-            <button type="button" id="btn-cvat-pull" class="btn-primary btn-sm" data-i18n="cvat_btn_pull">Pull &amp; Run QC</button>
+            <button type="button" id="btn-cvat-test" class="btn-outline btn-sm" data-i18n="cvat_btn_test">Kiểm tra kết nối</button>
+            <button type="button" id="btn-cvat-pull" class="btn-primary btn-sm" data-i18n="cvat_btn_pull">Kéo CVAT &amp; Chạy QC</button>
           </div>
-          <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite">Not connected</div>
+          <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite">Chưa kết nối</div>
         </section>
 
         <section class="drawer-group">
