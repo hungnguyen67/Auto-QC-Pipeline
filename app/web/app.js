@@ -112,6 +112,10 @@ const I18N = {
     opt_errors: "ERROR",
     opt_warnings: "WARNING",
     opt_all_cats: "Tất cả nhóm",
+    lbl_frame: "Frame",
+    lbl_object: "Object",
+    lbl_rule: "Rule",
+    lbl_metrics: "Metrics JSON",
     ph_search: "Tìm rule, frame, class...",
     no_findings: "Không có kết quả lỗi.",
     select_finding: "Chọn một kết quả để soi.",
@@ -251,6 +255,10 @@ const I18N = {
     opt_errors: "Errors",
     opt_warnings: "Warnings",
     opt_all_cats: "All Categories",
+    lbl_frame: "Frame",
+    lbl_object: "Object",
+    lbl_rule: "Rule",
+    lbl_metrics: "Metrics JSON",
     ph_search: "Search rule, frame, class...",
     no_findings: "No findings.",
     select_finding: "Select a finding to inspect.",
@@ -671,6 +679,9 @@ function applyLanguage(lang) {
     renderSpatialMap();
     highlightActivePresetCard();
   }
+  populateCategoryFilter();
+  renderProblemsList();
+  renderInspector();
 }
 
 function initLanguage() {
@@ -1514,7 +1525,7 @@ function populateCategoryFilter() {
   ).sort();
 
   select.innerHTML =
-    '<option value="ALL">All Categories</option>' +
+    `<option value="ALL">${escapeHtml(t("opt_all_cats"))}</option>` +
     categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
 
   if (categories.includes(prev)) {
@@ -1724,12 +1735,12 @@ function renderInspector() {
     `<div class="review-header"><span class="mono" style="font-size:12.5px;font-weight:600;">${escapeHtml(err.error_type)}</span>` +
     `<span class="sev-pill ${err.severity === "ERROR" ? "sev-error" : "sev-warning"}">${escapeHtml(err.severity)}</span></div>` +
     `<div style="display:grid;grid-template-columns:68px minmax(0,1fr);gap:4px 8px;font-size:12.5px;">` +
-    `<span style="color:var(--survey-ink-dim);">Frame</span><span class="mono">${escapeHtml(err.frame_id)}</span>` +
-    `<span style="color:var(--survey-ink-dim);">Object</span><span class="mono">${escapeHtml(err.annotation_id)} · ${escapeHtml(err.class_name)}</span>` +
-    `<span style="color:var(--survey-ink-dim);">Rule</span><span>${escapeHtml(err.guideline_ref || err.cvat_issue_type || "--")}</span>` +
+    `<span style="color:var(--survey-ink-dim);">${escapeHtml(t("lbl_frame"))}</span><span class="mono">${escapeHtml(err.frame_id)}</span>` +
+    `<span style="color:var(--survey-ink-dim);">${escapeHtml(t("lbl_object"))}</span><span class="mono">${escapeHtml(err.annotation_id)} · ${escapeHtml(err.class_name)}</span>` +
+    `<span style="color:var(--survey-ink-dim);">${escapeHtml(t("lbl_rule"))}</span><span>${escapeHtml(err.guideline_ref || err.cvat_issue_type || "--")}</span>` +
     `</div>` +
     `<div style="font-size:12.5px;color:var(--survey-ink-2);margin-top:2px;">${escapeHtml(err.message)}</div>` +
-    `<details style="margin-top:2px;"><summary style="font-size:12px;color:var(--survey-link);cursor:pointer;">Metrics JSON</summary><pre class="code-box mono" style="margin-top:6px;">${escapeHtml(metricsStr)}</pre></details>`;
+    `<details style="margin-top:2px;"><summary style="font-size:12px;color:var(--survey-link);cursor:pointer;">${escapeHtml(t("lbl_metrics"))}</summary><pre class="code-box mono" style="margin-top:6px;">${escapeHtml(metricsStr)}</pre></details>`;
 
   if (reviewBox) {
     if (err.severity === "WARNING") {

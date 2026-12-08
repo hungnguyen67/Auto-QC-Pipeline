@@ -22,17 +22,6 @@
       display: none !important;
     }
   </style>
-
-  <!-- ===== Tailwind CSS — TEST RUN ONLY (Play CDN) =====
-       Preflight is disabled so the existing styles.css design system is NOT reset.
-       Production follow-up: replace this script with an npm/PostCSS Tailwind build. -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      corePlugins: { preflight: false },
-      theme: { extend: {} },
-    };
-  </script>
 </head>
 
 <body class="mode-landing">
@@ -621,52 +610,6 @@
       <!-- PAGE 1: UNIFIED DASHBOARD (Overview + Analysis & Decision) -->
       <section id="view-overview" class="workspace-view is-active" aria-label="Dashboard">
         <div class="survey-container">
-
-          <!-- ===== 21st.dev + Tailwind TEST PREVIEW (remove before production) =====
-               Component ported from 21st.dev: micka_design / badge-fluid-functionalism
-               Variants: solid · dot · ghost; colors: green / amber / red / blue / gray. -->
-          <section id="tailwind-preview" class="mb-4 rounded-md border border-[#9E9A8F] bg-white p-4"
-            aria-label="Tailwind and 21st.dev component preview">
-            <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <strong class="text-[15px] font-semibold text-[#151C26]">21st.dev Badge · Tailwind test</strong>
-              <span class="mono text-xs text-[#525B68]">source: 21st.dev/@micka_design/badge-fluid-functionalism · solid
-                / dot / ghost</span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <!-- Dot variant -->
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                <span class="h-1.5 w-1.5 rounded-full bg-green-600"></span>Released
-              </span>
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
-                <span class="h-1.5 w-1.5 rounded-full bg-amber-600"></span>Pending
-              </span>
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20">
-                <span class="h-1.5 w-1.5 rounded-full bg-red-600"></span>Failed
-              </span>
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
-                <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>Info
-              </span>
-
-              <!-- Ghost variant -->
-              <span
-                class="inline-flex items-center rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-gray-700">Neutral</span>
-
-              <!-- Solid variant -->
-              <span
-                class="inline-flex items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-medium text-white">Solid</span>
-
-              <!-- Compact size -->
-              <span
-                class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
-                <span class="h-1 w-1 rounded-full bg-green-600"></span>Compact
-              </span>
-            </div>
-          </section>
 
           <!-- Unified Release Gate & Visual Telemetry Plate -->
           <section class="gate-plate" id="overview-gate-plate" aria-label="Release gate and decision">
