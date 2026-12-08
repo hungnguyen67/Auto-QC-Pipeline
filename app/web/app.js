@@ -144,6 +144,15 @@ const I18N = {
     ttl_dirty: "Ngưỡng đã đổi — bấm Chạy QC để cập nhật",
     ttl_legend_err: "Lọc frame có lỗi chặn trong Soi lỗi",
     ttl_legend_warn: "Lọc frame có cảnh báo trong Soi lỗi",
+    // CVAT local connection
+    cvat_section_title: "Kết nối CVAT Local (Chỉ đọc)",
+    cvat_remember_token: "Ghi nhớ phiên & Token trên trình duyệt này",
+    cvat_btn_test: "Kiểm tra kết nối",
+    cvat_btn_pull: "Kéo CVAT & Chạy QC",
+    cvat_btn_disconnect: "Ngắt kết nối (Về Demo)",
+    cvat_history_title: "Lịch sử phiên gần đây",
+    cvat_btn_clear_history: "Xóa",
+    cvat_btn_open_frame: "Mở Frame trên CVAT",
   },
   en: {
     nav_dashboard: "Dashboard",
@@ -274,6 +283,15 @@ const I18N = {
     ttl_dirty: "Thresholds changed — Run QC to apply",
     ttl_legend_err: "Filter error frames in Inspect",
     ttl_legend_warn: "Filter warning frames in Inspect",
+    // CVAT local connection
+    cvat_section_title: "CVAT Local Connection (Read-Only)",
+    cvat_remember_token: "Remember session & Token in this browser",
+    cvat_btn_test: "Test Connection",
+    cvat_btn_pull: "Pull CVAT & Run QC",
+    cvat_btn_disconnect: "Disconnect (Back to Demo)",
+    cvat_history_title: "Recent CVAT Sessions",
+    cvat_btn_clear_history: "Clear",
+    cvat_btn_open_frame: "Open Frame in CVAT",
   },
 };
 
@@ -326,6 +344,7 @@ const state = {
   panStartX: 0,
   panStartY: 0,
   overlaySeq: 0,
+  cvatContext: null,
 };
 
 function openUploadDatabase() {
@@ -625,7 +644,9 @@ function applyLanguage(lang) {
   }
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (key) el.textContent = t(key);
+    if (!key) return;
+    const translated = (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key];
+    if (translated) el.textContent = translated;
   });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
     const key = el.getAttribute("data-i18n-ph");
@@ -1727,6 +1748,30 @@ function renderInspector() {
     const mode = modeSelect?.value || "json";
     codeBox.textContent = formatIssuePayload(err, mode);
   }
+
+  const openCvatBtn = $("btn-open-cvat-frame");
+  if (openCvatBtn) {
+    const activeFrameId = state.activeFrameId || err.frame_id;
+    const rawUrl = activeFrameId ? state.cvatContext?.frame_urls?.[activeFrameId] : null;
+    let safeHref = "";
+    if (typeof rawUrl === "string" && rawUrl) {
+      try {
+        const parsed = new URL(rawUrl);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          safeHref = parsed.href;
+        }
+      } catch (_) {
+        safeHref = "";
+      }
+    }
+    if (safeHref) {
+      openCvatBtn.href = safeHref;
+      openCvatBtn.classList.remove("is-hidden");
+    } else {
+      openCvatBtn.removeAttribute("href");
+      openCvatBtn.classList.add("is-hidden");
+    }
+  }
 }
 
 function renderBarChart(containerId, items, { filterKind }) {
@@ -2495,6 +2540,7 @@ function setRunningUi(running) {
 
 function renderQCResult(data, latencyMs, { silent = false, restored = false } = {}) {
   state.sessionId = data.session_id;
+  state.cvatContext = data.cvat_context || null;
   state.loupeCache.clear();
   state.spatialHoverIdx = null;
   state.spatialFilter = null;
@@ -2524,6 +2570,15 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
   if ($("select-format")) $("select-format").value = state.datasetFormat;
   syncInsSegVisibility();
 
+  const srcLabel = $("active-source-label");
+  if (srcLabel && typeof data.source_name === "string" && data.source_name) {
+    if (data.source_name.startsWith("cvat://")) {
+      srcLabel.textContent = `Source: ${data.source_name}`;
+    } else if (data.source_name === "demo_sample") {
+      srcLabel.textContent = "Source: Demo Sample";
+    }
+  }
+
   const warnBanner = $("images-dir-warning");
   const globalWarn = $("global-images-warning");
   const globalWarnText = $("global-images-warning-text");
@@ -2546,6 +2601,7 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
 
   if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
   if ($("btn-export-json")) $("btn-export-json").disabled = false;
+  if ($("btn-cvat-disconnect")) $("btn-cvat-disconnect").disabled = !Boolean(state.cvatContext);
 
   populateCategoryFilter();
   updateGateAndTelemetry();
@@ -2565,6 +2621,18 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
     if (img) img.classList.add("is-hidden");
     if (empty) empty.classList.remove("is-hidden");
   }
+
+  window.dispatchEvent(
+    new CustomEvent("orca:session-updated", {
+      detail: {
+        sessionId: state.sessionId,
+        sourceName: data.source_name || "",
+        gateDecision: state.gateDecision,
+        errors: state.errors,
+        frameList: state.frameList,
+      },
+    })
+  );
 
   if (!silent) {
     showToast(`QC completed: ${state.gateDecision}`, "info");
@@ -2601,9 +2669,20 @@ async function restoreLastRun() {
 }
 
 async function runQC({ silent = false } = {}) {
+  if (!silent && state.cvatContext && state.cvatContext.job_id) {
+    if ($("input-cvat-job-id") && !$("input-cvat-job-id").value) {
+      $("input-cvat-job-id").value = String(state.cvatContext.job_id);
+    }
+    if ($("input-cvat-url") && state.cvatContext.base_url) {
+      $("input-cvat-url").value = state.cvatContext.base_url;
+    }
+    await pullCvatAndRunQC();
+    return;
+  }
   if (state.runController) {
     state.runController.abort();
   }
+  state.cvatContext = null;
   const controller = new AbortController();
   state.runController = controller;
   setRunningUi(true);
@@ -2670,6 +2749,272 @@ async function runQC({ silent = false } = {}) {
     if (state.runController === controller) {
       state.runController = null;
     }
+    setRunningUi(false);
+  }
+}
+
+const CVAT_HISTORY_KEY = "t022_cvat_history";
+const CVAT_TOKEN_KEY = "t022_cvat_token";
+const CVAT_REMEMBER_KEY = "t022_cvat_remember";
+
+function syncCvatTokenPersistence() {
+  const remember = Boolean($("chk-cvat-remember")?.checked);
+  const token = ($("input-cvat-token")?.value || "").trim();
+  const baseUrl = ($("input-cvat-url")?.value || "").trim();
+  try {
+    window.localStorage.setItem(CVAT_REMEMBER_KEY, remember ? "1" : "0");
+    if (remember) {
+      if (token) window.localStorage.setItem(CVAT_TOKEN_KEY, token);
+      if (baseUrl) window.localStorage.setItem("t022_cvat_last_url", baseUrl);
+    } else {
+      window.localStorage.removeItem(CVAT_TOKEN_KEY);
+    }
+  } catch (_) {
+    // ignore storage errors
+  }
+}
+
+function loadCvatHistory() {
+  try {
+    const raw = window.localStorage.getItem(CVAT_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function renderCvatHistory() {
+  const wrap = $("cvat-history-wrap");
+  const list = $("cvat-history-list");
+  if (!wrap || !list) return;
+
+  const items = loadCvatHistory();
+  if (!items.length) {
+    wrap.classList.add("is-hidden");
+    list.innerHTML = "";
+    return;
+  }
+
+  wrap.classList.remove("is-hidden");
+  list.innerHTML = items
+    .map(
+      (item, idx) =>
+        `<button type="button" class="cvat-history-item" data-cvat-hist-idx="${idx}">` +
+        `<span class="mono">Job #${escapeHtml(item.jobId)}</span>` +
+        `<span class="cvat-history-sub mono">${escapeHtml(item.gateDecision || item.profile || "")}</span>` +
+        `</button>`
+    )
+    .join("");
+
+  list.querySelectorAll("[data-cvat-hist-idx]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const idx = Number(btn.getAttribute("data-cvat-hist-idx"));
+      const item = items[idx];
+      if (!item) return;
+      if ($("input-cvat-url") && item.baseUrl) $("input-cvat-url").value = item.baseUrl;
+      if ($("input-cvat-job-id") && item.jobId) $("input-cvat-job-id").value = String(item.jobId);
+      if ($("select-profile") && item.profile) $("select-profile").value = item.profile;
+      await pullCvatAndRunQC();
+    });
+  });
+}
+
+function saveCvatHistoryEntry({ baseUrl, jobId, profile, gateDecision }) {
+  syncCvatTokenPersistence();
+  const existing = loadCvatHistory().filter(
+    (entry) => !(String(entry.jobId) === String(jobId) && entry.baseUrl === baseUrl)
+  );
+  const updated = [{ baseUrl, jobId, profile, gateDecision }, ...existing].slice(0, 8);
+  try {
+    window.localStorage.setItem(CVAT_HISTORY_KEY, JSON.stringify(updated));
+  } catch (_) {
+    // ignore storage errors
+  }
+  renderCvatHistory();
+}
+
+function clearCvatHistory() {
+  try {
+    window.localStorage.removeItem(CVAT_HISTORY_KEY);
+    window.localStorage.removeItem(CVAT_TOKEN_KEY);
+  } catch (_) {
+    // ignore storage errors
+  }
+  if ($("input-cvat-token")) $("input-cvat-token").value = "";
+  renderCvatHistory();
+  showToast("Cleared CVAT session history.", "info");
+}
+
+function restoreCvatSessionPrefs() {
+  try {
+    const rememberRaw = window.localStorage.getItem(CVAT_REMEMBER_KEY);
+    const remember = rememberRaw !== "0";
+    if ($("chk-cvat-remember")) $("chk-cvat-remember").checked = remember;
+
+    const lastUrl = window.localStorage.getItem("t022_cvat_last_url");
+    if (lastUrl && $("input-cvat-url")) $("input-cvat-url").value = lastUrl;
+
+    if (remember) {
+      const savedToken = window.localStorage.getItem(CVAT_TOKEN_KEY);
+      if (savedToken && $("input-cvat-token")) $("input-cvat-token").value = savedToken;
+    }
+
+    const hist = loadCvatHistory();
+    if (hist[0] && $("input-cvat-job-id") && !$("input-cvat-job-id").value) {
+      $("input-cvat-job-id").value = String(hist[0].jobId);
+    }
+  } catch (_) {
+    // ignore storage errors
+  }
+  renderCvatHistory();
+}
+
+async function disconnectCvatToDemo() {
+  state.cvatContext = null;
+  state.activePresetId = "";
+  state.uploadedFile = null;
+  state.useDemo = true;
+  if ($("select-preset")) $("select-preset").value = "";
+  if ($("input-file")) $("input-file").value = "";
+  if ($("active-source-label")) $("active-source-label").textContent = "Source: Demo Sample";
+  if ($("select-format")) $("select-format").value = "cvat_xml";
+  syncInsSegVisibility();
+  if ($("btn-cvat-disconnect")) $("btn-cvat-disconnect").disabled = true;
+  setCvatStatus("Disconnected — reverted to Demo Sample");
+  setSidebarOpen(false);
+  await runQC();
+}
+
+function buildCvatHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  const token = ($("input-cvat-token")?.value || "").trim();
+  if (token) {
+    headers["X-CVAT-Token"] = token;
+  }
+  return headers;
+}
+
+function setCvatStatus(message, kind = "") {
+  const el = $("cvat-conn-status");
+  if (!el) return;
+  el.textContent = message;
+  el.classList.remove("cvat-status-ok", "cvat-status-error");
+  if (kind === "ok") el.classList.add("cvat-status-ok");
+  if (kind === "error") el.classList.add("cvat-status-error");
+}
+
+async function testCvatConnection() {
+  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
+  const btn = $("btn-cvat-test");
+  if (btn) btn.disabled = true;
+  setCvatStatus("Testing CVAT connection...");
+
+  try {
+    const resp = await fetch("/api/cvat/test", {
+      method: "POST",
+      headers: buildCvatHeaders(),
+      body: JSON.stringify({ base_url: baseUrl }),
+    });
+    const body = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const detail = body.detail || `HTTP ${resp.status}`;
+      setCvatStatus(`Error: ${detail}`, "error");
+      showToast(`CVAT test failed: ${detail}`, "error");
+      return;
+    }
+    syncCvatTokenPersistence();
+    const ver = body.cvat_version ? ` (v${body.cvat_version})` : "";
+    setCvatStatus(`Connected: ${body.base_url || baseUrl}${ver}`, "ok");
+    showToast("CVAT connection OK.", "info");
+  } catch (err) {
+    const msg = err?.message || String(err);
+    setCvatStatus(`Error: ${msg}`, "error");
+    showToast(`CVAT test error: ${msg}`, "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function pullCvatAndRunQC() {
+  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
+  const jobIdRaw = ($("input-cvat-job-id")?.value || "").trim();
+  const jobId = Number.parseInt(jobIdRaw, 10);
+  if (!Number.isInteger(jobId) || jobId < 1) {
+    setCvatStatus("Enter a valid Job ID (>= 1).", "error");
+    showToast("Please enter a valid CVAT Job ID (>= 1).", "error");
+    $("input-cvat-job-id")?.focus();
+    return;
+  }
+
+  if (state.runController) {
+    state.runController.abort();
+  }
+  const controller = new AbortController();
+  state.runController = controller;
+  setRunningUi(true);
+  const btn = $("btn-cvat-pull");
+  if (btn) btn.disabled = true;
+  setCvatStatus(`Pulling job #${jobId}...`);
+
+  try {
+    const payload = {
+      base_url: baseUrl,
+      job_id: jobId,
+      profile: $("select-profile")?.value || "cvat_bbox_polygon_polyline",
+      fetch_images: true,
+      tolerance_px: Number($("slider-tol")?.value || "1.0"),
+      min_width_px: Number($("slider-min-w")?.value || "8"),
+      iou_error_threshold: Number($("slider-dup-iou")?.value || "0.90"),
+      warn_ratio_hold_pct: Number($("slider-warn-hold")?.value || "10"),
+    };
+
+    const t0 = performance.now();
+    const resp = await fetch("/api/cvat/pull", {
+      method: "POST",
+      headers: buildCvatHeaders(),
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const t1 = performance.now();
+
+    if (!resp.ok) {
+      let detail = `HTTP ${resp.status}`;
+      try {
+        const errBody = await resp.json();
+        detail = errBody.detail || detail;
+      } catch (_) {
+        // ignore JSON parse errors
+      }
+      setCvatStatus(`Pull failed: ${detail}`, "error");
+      showToast(`CVAT pull failed: ${detail}`, "error");
+      return;
+    }
+
+    const data = await resp.json();
+    setCvatStatus(`Loaded job #${jobId}`, "ok");
+    saveCvatHistoryEntry({
+      baseUrl,
+      jobId,
+      profile: payload.profile,
+      gateDecision: data.gate_decision || "",
+    });
+    setSidebarOpen(false);
+    renderQCResult(data, t1 - t0, { silent: false });
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      setCvatStatus("Cancelled.");
+      showToast("CVAT pull cancelled.", "info");
+    } else {
+      const msg = err?.message || String(err);
+      setCvatStatus(`Error: ${msg}`, "error");
+      showToast(`CVAT pull error: ${msg}`, "error");
+    }
+  } finally {
+    if (state.runController === controller) {
+      state.runController = null;
+    }
+    if (btn) btn.disabled = false;
     setRunningUi(false);
   }
 }
@@ -3000,6 +3345,26 @@ function bindNavigationAndActions() {
   $("btn-drawer-run-qc")?.addEventListener("click", async () => {
     setSidebarOpen(false);
     await runQC();
+  });
+
+  $("btn-cvat-test")?.addEventListener("click", async () => {
+    await testCvatConnection();
+  });
+
+  $("btn-cvat-pull")?.addEventListener("click", async () => {
+    await pullCvatAndRunQC();
+  });
+
+  $("btn-cvat-disconnect")?.addEventListener("click", async () => {
+    await disconnectCvatToDemo();
+  });
+
+  $("chk-cvat-remember")?.addEventListener("change", () => {
+    syncCvatTokenPersistence();
+  });
+
+  $("btn-cvat-clear-history")?.addEventListener("click", () => {
+    clearCvatHistory();
   });
 
   $("btn-cancel-qc")?.addEventListener("click", () => {
@@ -3492,6 +3857,7 @@ async function boot() {
     }
 
     await loadPresets();
+    restoreCvatSessionPrefs();
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();
