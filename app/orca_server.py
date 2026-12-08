@@ -20,10 +20,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import cv2
+import httpx
 import numpy as np
 import pandas as pd
 import uvicorn
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -35,6 +36,14 @@ if str(SRC_DIR) not in sys.path:
 
 from qc_engine.config import QCConfig, load_config  # noqa: E402
 from qc_engine.engine import QCRunResult, run_qc  # noqa: E402
+from qc_engine.integrations.cvat_client import (  # noqa: E402
+    CVATAuthError,
+    CVATClientError,
+    CVATExportTimeoutError,
+    CVATForbiddenHostError,
+    CVATLocalClient,
+    build_cvat_frame_url,
+)
 from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa: E402
 from qc_engine.parsers.bdd100k_parser import BDD100KParser  # noqa: E402
 from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
@@ -76,6 +85,25 @@ class ReviewedUpdateRequest(BaseModel):
     error_type: str
     acknowledged: bool
     reason: str = ""
+
+
+class CVATConnectionRequest(BaseModel):
+    """Payload for testing connectivity to a local read-only CVAT instance."""
+
+    base_url: str = "http://localhost:8080"
+
+
+class CVATPullRunRequest(BaseModel):
+    """Payload for pulling annotations and frames from local CVAT and running QC."""
+
+    base_url: str = "http://localhost:8080"
+    job_id: int
+    profile: str = "cvat_bbox_polygon_polyline"
+    fetch_images: bool = True
+    tolerance_px: float = 1.0
+    min_width_px: float = 8.0
+    iou_error_threshold: float = 0.90
+    warn_ratio_hold_pct: float = 10.0
 
 
 _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
@@ -830,6 +858,219 @@ def export_errors_json(session_id: str) -> Response:
         media_type="application/json",
         headers={"Content-Disposition": 'attachment; filename="errors.json"'},
     )
+
+
+def _ensure_cvat_enabled() -> None:
+    if os.environ.get("ORCA_UPLOAD_ONLY", "").strip() == "1":
+        raise HTTPException(
+            status_code=403,
+            detail="CVAT local integration is disabled in ORCA_UPLOAD_ONLY mode",
+        )
+
+
+def _resolve_cvat_token(x_cvat_token: Optional[str]) -> Optional[str]:
+    token = (x_cvat_token or "").strip()
+    if token:
+        return token
+    env_token = os.environ.get("CVAT_LOCAL_TOKEN", "").strip()
+    return env_token or None
+
+
+def _safe_cvat_frame_target(assets_dir: Path, frame_name: str) -> Path:
+    rel_path = Path(frame_name)
+    if rel_path.is_absolute() or ".." in rel_path.parts or not rel_path.name:
+        raise CVATClientError(f"Unsafe CVAT frame path: {frame_name}")
+    assets_resolved = assets_dir.resolve()
+    target = (assets_dir / rel_path).resolve()
+    if not target.is_relative_to(assets_resolved):
+        raise CVATClientError(f"Unsafe CVAT frame path: {frame_name}")
+    return target
+
+
+@app.post("/api/cvat/test")
+def post_cvat_test(
+    body: CVATConnectionRequest,
+    x_cvat_token: Optional[str] = Header(default=None, alias="X-CVAT-Token"),
+) -> dict[str, Any]:
+    """Verify read-only connectivity to a local CVAT server."""
+    _ensure_cvat_enabled()
+    token = _resolve_cvat_token(x_cvat_token)
+    try:
+        with CVATLocalClient(base_url=body.base_url, token=token) as cvat_client:
+            info = cvat_client.check_connection()
+            normalized_url = cvat_client.base_url
+    except CVATForbiddenHostError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CVATAuthError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail="CVAT authentication failed. Verify X-CVAT-Token or CVAT_LOCAL_TOKEN.",
+        ) from exc
+    except (
+        httpx.ConnectError,
+        httpx.TimeoutException,
+        httpx.RequestError,
+        CVATExportTimeoutError,
+        CVATClientError,
+    ) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"CVAT server error: {type(exc).__name__}",
+        ) from exc
+
+    return {
+        "ok": True,
+        "cvat_version": info.get("version", ""),
+        "base_url": normalized_url,
+    }
+
+
+@app.post("/api/cvat/pull")
+def post_cvat_pull(
+    body: CVATPullRunRequest,
+    x_cvat_token: Optional[str] = Header(default=None, alias="X-CVAT-Token"),
+) -> dict[str, Any]:
+    """Pull job XML and optional frame images from local CVAT (read-only) and run Auto-QC."""
+    _ensure_cvat_enabled()
+    base_cfg = load_config(CONFIG_PATH)
+    if body.profile not in base_cfg.profiles:
+        raise HTTPException(status_code=400, detail=f"Unknown profile: {body.profile}")
+
+    token = _resolve_cvat_token(x_cvat_token)
+    cvat_assets_dir: Optional[Path] = None
+
+    try:
+        with CVATLocalClient(base_url=body.base_url, token=token) as cvat_client:
+            normalized_url = cvat_client.base_url
+            job_meta = cvat_client.fetch_job_meta(body.job_id)
+            xml_bytes = cvat_client.export_job_cvat_xml(body.job_id)
+            if body.fetch_images and job_meta.frame_index_by_name:
+                cvat_assets_dir = Path(tempfile.mkdtemp(prefix="orca-cvat-frames-"))
+                for frame_name, frame_idx in job_meta.frame_index_by_name.items():
+                    target = _safe_cvat_frame_target(cvat_assets_dir, frame_name)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    img_bytes = cvat_client.fetch_frame_image(body.job_id, frame_idx)
+                    target.write_bytes(img_bytes)
+    except CVATForbiddenHostError as exc:
+        if cvat_assets_dir is not None and cvat_assets_dir.exists():
+            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CVATAuthError as exc:
+        if cvat_assets_dir is not None and cvat_assets_dir.exists():
+            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+        raise HTTPException(
+            status_code=401,
+            detail="CVAT authentication failed. Verify X-CVAT-Token or CVAT_LOCAL_TOKEN.",
+        ) from exc
+    except (
+        httpx.ConnectError,
+        httpx.TimeoutException,
+        httpx.RequestError,
+        CVATExportTimeoutError,
+        CVATClientError,
+    ) as exc:
+        if cvat_assets_dir is not None and cvat_assets_dir.exists():
+            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+        raise HTTPException(
+            status_code=502,
+            detail=f"CVAT server error: {type(exc).__name__}",
+        ) from exc
+
+    warn_hold_ratio = float(body.warn_ratio_hold_pct) / 100.0
+    active_cfg = _build_override_config(
+        base_cfg,
+        tol_px=body.tolerance_px,
+        min_w=body.min_width_px,
+        dup_iou=body.iou_error_threshold,
+        warn_hold_ratio=warn_hold_ratio,
+    )
+
+    try:
+        frames = _parse_frames_from_bytes(
+            ann_bytes=xml_bytes,
+            cfg=active_cfg,
+            profile=body.profile,
+            dataset_format="cvat_xml",
+            images_dir_str=str(cvat_assets_dir) if cvat_assets_dir is not None else "",
+            ins_seg_dir_str="",
+        )
+    except (ET.ParseError, json.JSONDecodeError, ValueError, UnicodeDecodeError) as exc:
+        if cvat_assets_dir is not None and cvat_assets_dir.exists():
+            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+        raise HTTPException(status_code=400, detail=f"Invalid CVAT annotation XML: {exc}") from exc
+
+    frames = normalize_frames(frames, active_cfg)
+    result = run_qc(
+        frames=frames,
+        config=active_cfg,
+        profile_name=body.profile,
+        dataset_format="cvat_xml",
+    )
+
+    reviewed = _load_initial_reviewed()
+    gate_decision, _, _, _, _ = _compute_gate_with_reviewed(result, reviewed, warn_hold_ratio)
+
+    session_id = uuid.uuid4().hex
+    source_name = f"cvat://job/{job_meta.job_id}"
+    _store_session(
+        CachedSession(
+            session_id=session_id,
+            profile=body.profile,
+            dataset_format="cvat_xml",
+            config=active_cfg,
+            warn_hold_ratio=warn_hold_ratio,
+            frames=frames,
+            result=result,
+            gate_decision=gate_decision,
+            reviewed_warnings=dict(reviewed),
+            assets_dir=cvat_assets_dir,
+            source_name=source_name,
+        )
+    )
+
+    frame_urls: dict[str, str] = {}
+    for fr in frames:
+        frame_idx = job_meta.frame_index_by_name.get(fr.frame_id)
+        if frame_idx is None:
+            frame_idx = job_meta.frame_index_by_name.get(Path(fr.frame_id).name)
+        if frame_idx is not None:
+            frame_urls[fr.frame_id] = build_cvat_frame_url(
+                base_url=normalized_url,
+                task_id=job_meta.task_id,
+                job_id=job_meta.job_id,
+                frame_number=frame_idx,
+            )
+
+    frame_list = [
+        {
+            "frame_id": f.frame_id,
+            "width": f.width,
+            "height": f.height,
+            "annotation_count": len(f.annotations),
+        }
+        for f in frames
+    ]
+
+    return {
+        "session_id": session_id,
+        "source_name": source_name,
+        "profile": body.profile,
+        "dataset_format": "cvat_xml",
+        "config_sha256": active_cfg.config_sha256,
+        "gate_decision": gate_decision,
+        "summary": result.summary,
+        "errors": [_error_to_dict(e) for e in result.errors],
+        "frame_list": frame_list,
+        "consistency_stats": _compute_consistency_stats(frames),
+        "reviewed_warnings": reviewed,
+        "images_dir_warning": None,
+        "cvat_context": {
+            "base_url": normalized_url,
+            "task_id": job_meta.task_id,
+            "job_id": job_meta.job_id,
+            "frame_urls": frame_urls,
+        },
+    }
 
 
 if __name__ == "__main__":
