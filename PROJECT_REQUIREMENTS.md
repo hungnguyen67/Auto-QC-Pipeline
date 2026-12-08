@@ -555,3 +555,8 @@ Chi tiết lời thoại xem tại [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT
 | `httpx` | Kiểm thử API FastAPI trong `pytest` | `>= 0.27` | Bắt buộc |
 | `streamlit` | Giao diện Web Demo dự phòng (`app/streamlit_app.py`) | `>= 1.35` | Tùy chọn |
 | `pytest` | Kiểm thử đơn vị, lỗi giả lập, API và E2E | `>= 8.0` | Bắt buộc |
+
+
+## Current deployment note
+
+The current production path is FastAPI `app/orca_server.py` serving `app/web/`, configured by `render.yaml`. The former Streamlit fallback and Dockerfile are no longer part of the deployment.

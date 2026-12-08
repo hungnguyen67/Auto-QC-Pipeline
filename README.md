@@ -278,3 +278,8 @@ Pilot tách riêng **Tập hiệu chỉnh (Calibration Set)** và **Tập đo m�
 - [DESIGN.md](./DESIGN.md) & [docs/UI_CHANGELOG.md](./docs/UI_CHANGELOG.md) — Hệ thống thiết kế UI & ghi chép thay đổi giao diện.
 - [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT_4MIN.md) — Kịch bản thuyết trình Demo Day 4 phút.
 - [private/mentor_test/HUONG_DAN_MENTOR_TEST.md](./private/mentor_test/HUONG_DAN_MENTOR_TEST.md) — Tài liệu kiểm thử UAT độc lập cho Mentor.
+
+
+## Current deployment note
+
+The current production path is FastAPI `app/orca_server.py` serving `app/web/`, configured by `render.yaml`. The former Streamlit fallback and Dockerfile are no longer part of the deployment.

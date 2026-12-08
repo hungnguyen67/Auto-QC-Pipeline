@@ -30,3 +30,8 @@
 - **An toàn truy cập Web App:** API `/api/run` giới hạn đường dẫn trong `tests/fixtures/` và `private/` (trả `403` nếu vượt phạm vi); hỗ trợ biến môi trường `ORCA_UPLOAD_ONLY=1` khi triển khai công khai.
 - **Kiểm thử bắt buộc:** Chạy `pytest` sau mỗi thay đổi mã nguồn; kiểm tra đồng thời ca dương (lỗi thật/giả lập) và ca âm khó (nhãn hợp lệ dễ báo giả); tách **Calibration Set** và **Blind Test Set** (`MANIFEST.csv`) khi đo Pilot.
 - **Bẫy kỹ thuật cần nhớ:** Dịch tọa độ `(+left, +top)` cho CVAT XML `<mask>` RLE; rời rạc hóa Bezier `'C'` cho BDD100K; dùng `shapely.make_valid(method="structure", keep_collapsed=False)` thay cho `buffer(0)` và không kiểm tra `area == 0` trước khi sửa thử hình nơ (bowtie); rasterize theo `z_order` trước khi kiểm tra chồng lấn Semantic Segmentation (`FR-07`).
+
+
+## Current deployment note
+
+The current production path is FastAPI `app/orca_server.py` serving `app/web/`, configured by `render.yaml`. The former Streamlit fallback and Dockerfile are no longer part of the deployment.
