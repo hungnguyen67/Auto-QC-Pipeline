@@ -15,6 +15,7 @@ import uuid
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Optional
@@ -944,20 +945,9 @@ def post_cvat_pull(
             normalized_url = cvat_client.base_url
             job_meta = cvat_client.fetch_job_meta(body.job_id)
             xml_bytes = cvat_client.export_job_cvat_xml(body.job_id)
-            if body.fetch_images and job_meta.frame_index_by_name:
-                cvat_assets_dir = Path(tempfile.mkdtemp(prefix="orca-cvat-frames-"))
-                for frame_name, frame_idx in job_meta.frame_index_by_name.items():
-                    target = _safe_cvat_frame_target(cvat_assets_dir, frame_name)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    img_bytes = cvat_client.fetch_frame_image(body.job_id, frame_idx)
-                    target.write_bytes(img_bytes)
     except CVATForbiddenHostError as exc:
-        if cvat_assets_dir is not None and cvat_assets_dir.exists():
-            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
         raise HTTPException(status_code=403, detail=str(exc)) from exc
     except CVATAuthError as exc:
-        if cvat_assets_dir is not None and cvat_assets_dir.exists():
-            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
         raise HTTPException(
             status_code=401,
             detail="CVAT authentication failed. Verify X-CVAT-Token or CVAT_LOCAL_TOKEN.",
@@ -969,8 +959,6 @@ def post_cvat_pull(
         CVATExportTimeoutError,
         CVATClientError,
     ) as exc:
-        if cvat_assets_dir is not None and cvat_assets_dir.exists():
-            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
         raise HTTPException(
             status_code=502,
             detail=f"CVAT server error: {type(exc).__name__}",
@@ -991,12 +979,10 @@ def post_cvat_pull(
             cfg=active_cfg,
             profile=body.profile,
             dataset_format="cvat_xml",
-            images_dir_str=str(cvat_assets_dir) if cvat_assets_dir is not None else "",
+            images_dir_str="",
             ins_seg_dir_str="",
         )
     except (ET.ParseError, json.JSONDecodeError, ValueError, UnicodeDecodeError) as exc:
-        if cvat_assets_dir is not None and cvat_assets_dir.exists():
-            shutil.rmtree(cvat_assets_dir, ignore_errors=True)
         raise HTTPException(status_code=400, detail=f"Invalid CVAT annotation XML: {exc}") from exc
 
     frames = normalize_frames(frames, active_cfg)
@@ -1006,6 +992,73 @@ def post_cvat_pull(
         profile_name=body.profile,
         dataset_format="cvat_xml",
     )
+
+    if body.fetch_images and job_meta.frame_index_by_name:
+        error_frame_ids = {e.frame_id for e in result.errors}
+        first_frame_ids = {fr.frame_id for fr in frames[:5]}
+        fetch_all = len(job_meta.frame_index_by_name) <= 24
+        wanted_names = (
+            set(job_meta.frame_index_by_name.keys())
+            if fetch_all
+            else {
+                name
+                for name in job_meta.frame_index_by_name
+                if name in error_frame_ids
+                or name in first_frame_ids
+                or Path(name).name in error_frame_ids
+                or Path(name).name in first_frame_ids
+            }
+        )
+        # Cap eager image downloads on huge jobs to keep pull snappy while covering error frames.
+        download_items = [
+            (name, idx)
+            for name, idx in job_meta.frame_index_by_name.items()
+            if name in wanted_names
+        ][:60]
+
+        if download_items:
+            cvat_assets_dir = Path(tempfile.mkdtemp(prefix="orca-cvat-frames-"))
+            try:
+                def _download_one(item: tuple[str, int]) -> tuple[str, Path]:
+                    f_name, f_idx = item
+                    target = _safe_cvat_frame_target(cvat_assets_dir, f_name)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with CVATLocalClient(base_url=body.base_url, token=token) as worker_client:
+                        img_bytes = worker_client.fetch_frame_image(body.job_id, f_idx)
+                    target.write_bytes(img_bytes)
+                    return f_name, target
+
+                downloaded_paths: dict[str, Path] = {}
+                with ThreadPoolExecutor(max_workers=6) as pool:
+                    for f_name, target_path in pool.map(_download_one, download_items):
+                        downloaded_paths[f_name] = target_path
+                        downloaded_paths[Path(f_name).name] = target_path
+
+                for fr in frames:
+                    matched = downloaded_paths.get(fr.frame_id) or downloaded_paths.get(Path(fr.frame_id).name)
+                    if matched is not None:
+                        fr.image_path = str(matched)
+            except CVATForbiddenHostError as exc:
+                shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+                raise HTTPException(status_code=403, detail=str(exc)) from exc
+            except CVATAuthError as exc:
+                shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+                raise HTTPException(
+                    status_code=401,
+                    detail="CVAT authentication failed. Verify X-CVAT-Token or CVAT_LOCAL_TOKEN.",
+                ) from exc
+            except (
+                httpx.ConnectError,
+                httpx.TimeoutException,
+                httpx.RequestError,
+                CVATExportTimeoutError,
+                CVATClientError,
+            ) as exc:
+                shutil.rmtree(cvat_assets_dir, ignore_errors=True)
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"CVAT server error: {type(exc).__name__}",
+                ) from exc
 
     reviewed = _load_initial_reviewed()
     gate_decision, _, _, _, _ = _compute_gate_with_reviewed(result, reviewed, warn_hold_ratio)
