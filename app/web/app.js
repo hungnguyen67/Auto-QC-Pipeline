@@ -8,6 +8,10 @@ const PROFILE_LABELS = {
   cvat_semantic_seg: "Profile B · CVAT Semantic Segmentation",
   bdd100k: "Profile C · BDD100K + 10K ins_seg",
 };
+const LAST_SESSION_STORAGE_KEY = "t022_last_qc_session";
+const UPLOAD_DB_NAME = "t022_qc_uploads";
+const UPLOAD_DB_STORE = "files";
+const SAVED_UPLOAD_KEY = "last";
 
 const I18N = {
   vi: {
@@ -140,6 +144,7 @@ const state = {
   activePresetId: "",
   useDemo: true,
   uploadedFile: null,
+  uploadSavePromise: null,
   profile: "",
   datasetFormat: "cvat_xml",
   configSha256: "",
@@ -178,6 +183,102 @@ const state = {
   panStartY: 0,
   overlaySeq: 0,
 };
+
+function openUploadDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error("IndexedDB is unavailable"));
+      return;
+    }
+    const request = window.indexedDB.open(UPLOAD_DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(UPLOAD_DB_STORE)) {
+        db.createObjectStore(UPLOAD_DB_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open upload storage"));
+  });
+}
+
+async function saveUploadedFile(file) {
+  const db = await openUploadDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
+      tx.objectStore(UPLOAD_DB_STORE).put(
+        {
+          blob: file,
+          name: file.name,
+          type: file.type,
+          lastModified: file.lastModified,
+          profile: $("select-profile")?.value || "cvat_bbox_polygon_polyline",
+          datasetFormat: $("select-format")?.value || "cvat_xml",
+        },
+        SAVED_UPLOAD_KEY
+      );
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not save uploaded file"));
+      tx.onabort = () => reject(tx.error || new Error("Upload save was aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function loadSavedUpload() {
+  const db = await openUploadDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readonly");
+      const request = tx.objectStore(UPLOAD_DB_STORE).get(SAVED_UPLOAD_KEY);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Could not restore uploaded file"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function clearSavedUpload() {
+  const db = await openUploadDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
+      tx.objectStore(UPLOAD_DB_STORE).delete(SAVED_UPLOAD_KEY);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Could not clear saved upload"));
+      tx.onabort = () => reject(tx.error || new Error("Upload removal was aborted"));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function restoreSavedUpload() {
+  try {
+    const saved = await loadSavedUpload();
+    if (!saved?.blob) return false;
+    state.uploadedFile = new File([saved.blob], saved.name, {
+      type: saved.type || "application/octet-stream",
+      lastModified: saved.lastModified || Date.now(),
+    });
+    state.useDemo = false;
+    state.activePresetId = "";
+    state.profile = saved.profile;
+    state.datasetFormat = saved.datasetFormat;
+    if ($("select-profile")) $("select-profile").value = saved.profile;
+    if ($("select-format")) $("select-format").value = saved.datasetFormat;
+    if ($("active-source-label")) $("active-source-label").textContent = `Source: ${saved.name}`;
+    if ($("input-file")) $("input-file").value = "";
+    syncInsSegVisibility();
+    return true;
+  } catch (err) {
+    showToast(`Could not restore uploaded file: ${err?.message || err}`, "error");
+    return false;
+  }
+}
 
 function t(key) {
   return (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key] || key;
@@ -1997,6 +2098,113 @@ function setRunningUi(running) {
   if (label) label.textContent = running ? t("nav_running") : t("nav_run_qc");
 }
 
+function renderQCResult(data, latencyMs, { silent = false, restored = false } = {}) {
+  state.sessionId = data.session_id;
+  state.loupeCache.clear();
+  state.spatialHoverIdx = null;
+  state.spatialFilter = null;
+  state.profile = data.profile;
+  state.datasetFormat = data.dataset_format;
+  state.configSha256 = data.config_sha256 || "";
+  state.gateDecision = data.gate_decision || "IDLE";
+  state.summary = data.summary || {};
+  state.errors = Array.isArray(data.errors) ? data.errors : [];
+  state.frameList = Array.isArray(data.frame_list) ? data.frame_list : [];
+  state.consistencyStats = Array.isArray(data.consistency_stats) ? data.consistency_stats : [];
+  state.reviewedWarnings = data.reviewed_warnings || {};
+  state.latencyMs = latencyMs;
+  state.lastRunWarnHoldPct = Number($("slider-warn-hold")?.value || 10);
+  state.selectedErrorIndex = null;
+  state.activeFrameId = state.frameList[0]?.frame_id || null;
+  setSettingsDirty(false);
+
+  if (!restored) {
+    try {
+      window.localStorage.setItem(LAST_SESSION_STORAGE_KEY, state.sessionId);
+    } catch (_) {
+      // Session restoration is best-effort when browser storage is unavailable.
+    }
+  }
+  if ($("select-profile")) $("select-profile").value = state.profile;
+  if ($("select-format")) $("select-format").value = state.datasetFormat;
+  syncInsSegVisibility();
+
+  const warnBanner = $("images-dir-warning");
+  const globalWarn = $("global-images-warning");
+  const globalWarnText = $("global-images-warning-text");
+  if (data.images_dir_warning) {
+    if (warnBanner) {
+      warnBanner.textContent = data.images_dir_warning;
+      warnBanner.classList.remove("is-hidden");
+    }
+    if (globalWarn && globalWarnText) {
+      globalWarnText.textContent = data.images_dir_warning;
+      globalWarn.classList.remove("is-hidden");
+    }
+  } else {
+    if (warnBanner) {
+      warnBanner.textContent = "";
+      warnBanner.classList.add("is-hidden");
+    }
+    if (globalWarn) globalWarn.classList.add("is-hidden");
+  }
+
+  if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
+  if ($("btn-export-json")) $("btn-export-json").disabled = false;
+
+  populateCategoryFilter();
+  updateGateAndTelemetry();
+  renderAnalytics();
+  renderConsistency();
+  applyFiltersAndRender();
+
+  if (state.filteredIndices.length > 0) {
+    selectError(state.filteredIndices[0]);
+  } else if (state.frameList.length > 0) {
+    selectCleanFrame(state.frameList[0].frame_id);
+  } else {
+    renderViewportTabs();
+    renderInspector();
+    const img = $("overlay-img");
+    const empty = $("viewport-empty");
+    if (img) img.classList.add("is-hidden");
+    if (empty) empty.classList.remove("is-hidden");
+  }
+
+  if (!silent) {
+    showToast(`QC completed: ${state.gateDecision}`, "info");
+  } else if (restored) {
+    showToast("Restored previous QC run.", "info");
+  }
+}
+
+async function restoreLastRun() {
+  let sessionId = "";
+  try {
+    sessionId = window.localStorage.getItem(LAST_SESSION_STORAGE_KEY) || "";
+  } catch (_) {
+    return false;
+  }
+  if (!sessionId) return false;
+
+  try {
+    const startedAt = performance.now();
+    const response = await fetch(`/api/session/${encodeURIComponent(sessionId)}`);
+    if (response.status === 404) {
+      window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+      return false;
+    }
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    renderQCResult(await response.json(), performance.now() - startedAt, { silent: true, restored: true });
+    return true;
+  } catch (err) {
+    showToast(`Could not restore previous QC run: ${err?.message || err}`, "error");
+    return true;
+  }
+}
+
 async function runQC({ silent = false } = {}) {
   if (state.runController) {
     state.runController.abort();
@@ -2006,6 +2214,13 @@ async function runQC({ silent = false } = {}) {
   setRunningUi(true);
 
   try {
+    if (!state.useDemo && state.uploadedFile && state.uploadSavePromise) {
+      const uploadSaved = await state.uploadSavePromise;
+      if (!uploadSaved) {
+        throw new Error("Cannot start QC because the uploaded file was not saved for recovery.");
+      }
+    }
+
     const fd = new FormData();
     fd.append("profile", $("select-profile")?.value || "cvat_bbox_polygon_polyline");
     fd.append("dataset_format", $("select-format")?.value || "cvat_xml");
@@ -2043,71 +2258,7 @@ async function runQC({ silent = false } = {}) {
       return;
     }
 
-    const data = await resp.json();
-    state.sessionId = data.session_id;
-    state.loupeCache.clear();
-    state.spatialHoverIdx = null;
-    state.spatialFilter = null;
-    state.profile = data.profile;
-    state.datasetFormat = data.dataset_format;
-    state.configSha256 = data.config_sha256 || "";
-    state.gateDecision = data.gate_decision || "IDLE";
-    state.summary = data.summary || {};
-    state.errors = Array.isArray(data.errors) ? data.errors : [];
-    state.frameList = Array.isArray(data.frame_list) ? data.frame_list : [];
-    state.consistencyStats = Array.isArray(data.consistency_stats) ? data.consistency_stats : [];
-    state.reviewedWarnings = data.reviewed_warnings || {};
-    state.latencyMs = t1 - t0;
-    state.lastRunWarnHoldPct = Number($("slider-warn-hold")?.value || 10);
-    state.selectedErrorIndex = null;
-    state.activeFrameId = state.frameList[0]?.frame_id || null;
-    setSettingsDirty(false);
-
-    const warnBanner = $("images-dir-warning");
-    const globalWarn = $("global-images-warning");
-    const globalWarnText = $("global-images-warning-text");
-    if (data.images_dir_warning) {
-      if (warnBanner) {
-        warnBanner.textContent = data.images_dir_warning;
-        warnBanner.classList.remove("is-hidden");
-      }
-      if (globalWarn && globalWarnText) {
-        globalWarnText.textContent = data.images_dir_warning;
-        globalWarn.classList.remove("is-hidden");
-      }
-    } else {
-      if (warnBanner) {
-        warnBanner.textContent = "";
-        warnBanner.classList.add("is-hidden");
-      }
-      if (globalWarn) globalWarn.classList.add("is-hidden");
-    }
-
-    if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
-    if ($("btn-export-json")) $("btn-export-json").disabled = false;
-
-    populateCategoryFilter();
-    updateGateAndTelemetry();
-    renderAnalytics();
-    renderConsistency();
-    applyFiltersAndRender();
-
-    if (state.filteredIndices.length > 0) {
-      selectError(state.filteredIndices[0]);
-    } else if (state.frameList.length > 0) {
-      selectCleanFrame(state.frameList[0].frame_id);
-    } else {
-      renderViewportTabs();
-      renderInspector();
-      const img = $("overlay-img");
-      const empty = $("viewport-empty");
-      if (img) img.classList.add("is-hidden");
-      if (empty) empty.classList.remove("is-hidden");
-    }
-
-    if (!silent) {
-      showToast(`QC completed: ${state.gateDecision}`, "info");
-    }
+    renderQCResult(await resp.json(), t1 - t0, { silent });
   } catch (err) {
     if (err?.name === "AbortError") {
       showToast("QC run cancelled.", "info");
@@ -2510,15 +2661,32 @@ function bindNavigationAndActions() {
     if (e.target === helpDialog) helpDialog.close();
   });
 
-  $("select-profile")?.addEventListener("change", () => setSettingsDirty(true));
+  $("select-profile")?.addEventListener("change", () => {
+    setSettingsDirty(true);
+    if (state.uploadedFile) {
+      saveUploadedFile(state.uploadedFile).catch((err) =>
+        showToast(`Could not save uploaded file settings: ${err?.message || err}`, "error")
+      );
+    }
+  });
   $("select-format")?.addEventListener("change", () => {
     syncInsSegVisibility();
     setSettingsDirty(true);
+    if (state.uploadedFile) {
+      saveUploadedFile(state.uploadedFile).catch((err) =>
+        showToast(`Could not save uploaded file settings: ${err?.message || err}`, "error")
+      );
+    }
   });
 
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
     if (file) {
+      try {
+        window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+      } catch (_) {
+        // The upload is still saved in IndexedDB when local storage is unavailable.
+      }
       state.activePresetId = "";
       const presetSel = $("select-preset");
       if (presetSel) presetSel.value = "";
@@ -2538,6 +2706,12 @@ function bindNavigationAndActions() {
       const label = $("active-source-label");
       if (label) label.textContent = `Source: ${file.name}`;
       setSettingsDirty(true);
+      state.uploadSavePromise = saveUploadedFile(file)
+        .then(() => true)
+        .catch((err) => {
+          showToast(`Uploaded file will not survive refresh: ${err?.message || err}`, "error");
+          return false;
+        });
     }
   });
 
@@ -2559,6 +2733,9 @@ function bindNavigationAndActions() {
     if (fmtSelect) fmtSelect.value = "cvat_xml";
     syncInsSegVisibility();
     setSettingsDirty(true);
+    clearSavedUpload().catch((err) =>
+      showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
+    );
   });
 
   $("select-preset")?.addEventListener("change", runSelectedPreset);
@@ -2799,6 +2976,9 @@ async function runSelectedPreset() {
   state.uploadedFile = null;
   state.useDemo = false;
   state.activePresetId = preset.id;
+  clearSavedUpload().catch((err) =>
+    showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
+  );
   const fileInput = $("input-file");
   if (fileInput) fileInput.value = "";
   const label = $("active-source-label");
@@ -2864,7 +3044,11 @@ async function boot() {
 
     await loadPresets();
 
-    if (cfg.demo_available) {
+    const hasSavedUpload = await restoreSavedUpload();
+    const restored = await restoreLastRun();
+    if (!restored && hasSavedUpload) {
+      await runQC({ silent: true });
+    } else if (!restored && cfg.demo_available) {
       await runQC({ silent: true });
     }
   } catch (err) {

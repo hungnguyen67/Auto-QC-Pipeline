@@ -6,17 +6,15 @@ Tài liệu này hướng dẫn thành viên nhóm **T022** sử dụng giao di�
 
 ## 1. Khởi chạy ORCA Web IDE cục bộ
 
-Mở PowerShell tại thư mục gốc của dự án và chạy một trong hai lệnh sau:
+Mở PowerShell tại thư mục gốc của dự án và chạy:
 
 ```powershell
-python -m uvicorn app.orca_server:app --port 8000
+python scripts/run_demo.py
 ```
 
-hoặc:
+Launcher tự mở trình duyệt và tự khởi động lại server khi file Python trong `app/`, `src/` hoặc cấu hình trong `configs/` thay đổi. Không cần dừng/chạy lại dự án sau mỗi lần sửa code. Nếu cần tắt auto-reload, dùng `python scripts/run_demo.py --no-reload`.
 
-```powershell
-python app/orca_server.py
-```
+Các file giao diện (`app/web/`) được phục vụ trực tiếp; tải lại trang trình duyệt để nhận thay đổi giao diện.
 
 Mặc định giao diện ORCA Web IDE mở tại: `http://localhost:8000` (tự động nạp và chạy mẫu demo nếu có sẵn `tests/fixtures/demo_sample/annotations.xml`).
 

@@ -59,7 +59,7 @@ def _encode_rle(mask: np.ndarray) -> str:
 
 @pytest.fixture(autouse=True)
 def _isolate_orca_state(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    orca_server._SESSION_CACHE.clear()
+    orca_server._clear_session_cache()
     monkeypatch.setattr(orca_server, "REVIEWED_PATH", tmp_path / "reviewed_warnings.json")
     monkeypatch.setattr(
         orca_server,

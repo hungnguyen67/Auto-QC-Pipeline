@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -70,7 +71,7 @@ def _build_bdd100k_json() -> bytes:
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(orca_server, "REVIEWED_PATH", tmp_path / "reviewed_warnings.json")
-    orca_server._SESSION_CACHE.clear()
+    orca_server._clear_session_cache()
     return TestClient(orca_server.app)
 
 
@@ -353,6 +354,45 @@ def test_unknown_session_and_out_of_range_index_return_404(client: TestClient) -
     assert client.get(f"/api/overlay/{sid}", params={"error_index": 99999}).status_code == 404
     assert client.get(f"/api/overlay/{sid}", params={"error_index": -1}).status_code == 404
     assert client.get(f"/api/overlay/{sid}", params={"frame_id": "no_such_frame"}).status_code == 404
+
+
+def test_zip_upload_extracts_xml_and_images(client: TestClient) -> None:
+    xml_bytes = _build_cvat_xml([{"name": "frame_001.jpg", "boxes": []}])
+    image = io.BytesIO()
+    from PIL import Image
+
+    Image.new("RGB", (1280, 720), color=(20, 30, 40)).save(image, format="JPEG")
+
+    zip_bytes = io.BytesIO()
+    with zipfile.ZipFile(zip_bytes, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("annotations.xml", xml_bytes)
+        archive.writestr("images/frame_001.jpg", image.getvalue())
+
+    response = client.post(
+        "/api/run",
+        data={
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "use_demo": "false",
+            "images_dir": str(orca_server.DEMO_DIR / "images"),
+        },
+        files={"file": ("test.zip", zip_bytes.getvalue(), "application/zip")},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["source_name"] == "test.zip"
+    assert data["summary"]["total_frames"] == 1
+    assert data["images_dir_warning"] is None
+    session = orca_server._SESSION_CACHE[data["session_id"]]
+    assert session.frames[0].image_path is not None
+    assert Path(session.frames[0].image_path).is_file()
+    restored = client.get(f"/api/session/{data['session_id']}")
+    assert restored.status_code == 200
+    assert restored.json()["source_name"] == "test.zip"
+    overlay = client.get(f"/api/overlay/{data['session_id']}", params={"frame_id": "frame_001.jpg"})
+    assert overlay.status_code == 200
+    assert overlay.content.startswith(b"\x89PNG\r\n\x1a\n")
 
 
 def test_malformed_upload_returns_400(client: TestClient) -> None:

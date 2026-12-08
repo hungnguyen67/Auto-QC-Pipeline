@@ -1,14 +1,18 @@
 """FastAPI backend & REST API for the T022 ORCA Web IDE."""
 from __future__ import annotations
 
+import atexit
 import hashlib
+import io
 import json
 import math
 import os
+import shutil
 import sys
 import tempfile
 import uuid
 import xml.etree.ElementTree as ET
+import zipfile
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -58,6 +62,8 @@ class CachedSession:
     result: QCRunResult
     gate_decision: str
     reviewed_warnings: dict[str, dict[str, str]]
+    assets_dir: Optional[Path] = None
+    source_name: str = ""
 
 
 class ReviewedUpdateRequest(BaseModel):
@@ -159,7 +165,22 @@ def _store_session(session: CachedSession) -> None:
     _SESSION_CACHE[session.session_id] = session
     _SESSION_CACHE.move_to_end(session.session_id)
     while len(_SESSION_CACHE) > MAX_SESSIONS:
-        _SESSION_CACHE.popitem(last=False)
+        _, evicted = _SESSION_CACHE.popitem(last=False)
+        _remove_session_assets(evicted)
+
+
+def _remove_session_assets(session: CachedSession) -> None:
+    if session.assets_dir is not None and session.assets_dir.exists():
+        shutil.rmtree(session.assets_dir)
+
+
+def _clear_session_cache() -> None:
+    for session in _SESSION_CACHE.values():
+        _remove_session_assets(session)
+    _SESSION_CACHE.clear()
+
+
+atexit.register(_clear_session_cache)
 
 
 def _build_override_config(
@@ -337,10 +358,61 @@ def _parse_frames_from_bytes(
     dataset_format: str,
     images_dir_str: str,
     ins_seg_dir_str: str,
+    persistent_upload_dir: Optional[Path] = None,
 ) -> list[FrameRecord]:
     with tempfile.TemporaryDirectory() as tmp_dir:
         img_dir = Path(images_dir_str) if images_dir_str else None
         resolved_img_dir = img_dir if (img_dir and img_dir.is_dir()) else None
+
+        if zipfile.is_zipfile(io.BytesIO(ann_bytes)):
+            extract_root = persistent_upload_dir or (Path(tmp_dir) / "uploaded")
+            extract_root.mkdir(parents=True, exist_ok=True)
+            extract_root_resolved = extract_root.resolve()
+
+            with zipfile.ZipFile(io.BytesIO(ann_bytes)) as archive:
+                for member in archive.infolist():
+                    if member.is_dir():
+                        continue
+                    member_path = Path(member.filename)
+                    if member_path.is_absolute() or ".." in member_path.parts:
+                        raise ValueError("ZIP contains unsafe file paths")
+                    target = (extract_root / member_path).resolve()
+                    if not target.is_relative_to(extract_root_resolved):
+                        raise ValueError("ZIP contains unsafe file paths")
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(archive.read(member))
+
+            xml_candidates = sorted(
+                (p for p in extract_root.rglob("*") if p.is_file() and p.suffix.lower() == ".xml"),
+                key=lambda p: (p.name.lower() != "annotations.xml", len(p.parts)),
+            )
+            json_candidates = sorted(
+                (p for p in extract_root.rglob("*") if p.is_file() and p.suffix.lower() == ".json"),
+                key=lambda p: (p.name.lower() not in {"annotations.json", "labels.json"}, len(p.parts)),
+            )
+
+            zip_ann_path = xml_candidates[0] if xml_candidates else None
+            if zip_ann_path is not None:
+                dataset_format = "cvat_xml"
+            if zip_ann_path is None and json_candidates:
+                zip_ann_path = json_candidates[0]
+                dataset_format = "bdd100k"
+            if zip_ann_path is None:
+                raise ValueError("ZIP must contain annotations.xml or a BDD100K JSON annotation file")
+
+            ann_bytes = zip_ann_path.read_bytes()
+            zip_images_dirs = [
+                p for p in (extract_root.rglob("*")) if p.is_dir() and p.name.lower() in {"images", "image"}
+            ]
+            if zip_images_dirs:
+                resolved_img_dir = zip_images_dirs[0]
+            else:
+                image_files = [
+                    p for p in extract_root.rglob("*")
+                    if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+                ]
+                if image_files:
+                    resolved_img_dir = extract_root
 
         if dataset_format == "bdd100k":
             ann_path = Path(tmp_dir) / "annotations.json"
@@ -433,6 +505,7 @@ async def post_run(
     cleaned_ins_seg_dir = ins_seg_dir.strip()
     default_demo_img_dir = str(DEMO_DIR / "images")
     source_name = ""
+    uploaded_asset_dir: Optional[Path] = None
 
     if cleaned_preset_id:
         presets = _discover_presets()
@@ -496,6 +569,17 @@ async def post_run(
             resolved_ins = _validate_allowed_dir(cleaned_ins_seg_dir)
             cleaned_ins_seg_dir = str(resolved_ins) if resolved_ins else ""
             ann_bytes = await file.read()
+            if zipfile.is_zipfile(io.BytesIO(ann_bytes)):
+                with zipfile.ZipFile(io.BytesIO(ann_bytes)) as archive:
+                    contains_images = any(
+                        not member.is_dir()
+                        and Path(member.filename).suffix.lower() in {".jpg", ".jpeg", ".png"}
+                        for member in archive.infolist()
+                    )
+                if contains_images:
+                    if images_dir_warning:
+                        images_dir_warning = None
+                    uploaded_asset_dir = Path(tempfile.mkdtemp(prefix="orca-session-assets-"))
             source_name = file.filename or "upload"
 
     if profile not in base_cfg.profiles:
@@ -520,8 +604,11 @@ async def post_run(
             dataset_format=dataset_format,
             images_dir_str=cleaned_images_dir,
             ins_seg_dir_str=cleaned_ins_seg_dir,
+            persistent_upload_dir=uploaded_asset_dir,
         )
     except (ET.ParseError, json.JSONDecodeError, ValueError, UnicodeDecodeError) as exc:
+        if uploaded_asset_dir is not None:
+            shutil.rmtree(uploaded_asset_dir)
         raise HTTPException(status_code=400, detail=f"Invalid annotation file: {exc}") from exc
     frames = normalize_frames(frames, active_cfg)
     result = run_qc(
@@ -546,6 +633,8 @@ async def post_run(
             result=result,
             gate_decision=gate_decision,
             reviewed_warnings=dict(reviewed),
+            assets_dir=uploaded_asset_dir,
+            source_name=source_name,
         )
     )
 
@@ -572,6 +661,36 @@ async def post_run(
         "consistency_stats": _compute_consistency_stats(frames),
         "reviewed_warnings": reviewed,
         "images_dir_warning": images_dir_warning,
+    }
+
+
+@app.get("/api/session/{session_id}")
+def get_session_result(session_id: str) -> dict[str, Any]:
+    """Return a cached QC result so the web client can restore it after a page refresh."""
+    session = _get_session(session_id)
+    frames = session.frames
+    frame_list = [
+        {
+            "frame_id": frame.frame_id,
+            "width": frame.width,
+            "height": frame.height,
+            "annotation_count": len(frame.annotations),
+        }
+        for frame in frames
+    ]
+    return {
+        "session_id": session.session_id,
+        "source_name": session.source_name,
+        "profile": session.profile,
+        "dataset_format": session.dataset_format,
+        "config_sha256": session.config.config_sha256,
+        "gate_decision": session.gate_decision,
+        "summary": session.result.summary,
+        "errors": [_error_to_dict(error) for error in session.result.errors],
+        "frame_list": frame_list,
+        "consistency_stats": _compute_consistency_stats(frames),
+        "reviewed_warnings": session.reviewed_warnings,
+        "images_dir_warning": None,
     }
 
 
