@@ -22,7 +22,7 @@ import cv2
 import numpy as np
 import pandas as pd
 import uvicorn
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -82,6 +82,15 @@ _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
 app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+@app.middleware("http")
+async def _revalidate_html_and_static(request: Request, call_next: Any) -> Response:
+    """Force the browser to revalidate HTML/JS/CSS so edited modules are not reused from cache."""
+    response = await call_next(request)
+    if request.url.path == "/" or request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return response
 
 
 def _validate_allowed_dir(path_str: str) -> Optional[Path]:

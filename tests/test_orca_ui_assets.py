@@ -128,7 +128,7 @@ def test_root_serves_orca_index_html_with_required_landmarks() -> None:
     assert "IBM+Plex+Sans" in html
     assert "JetBrains+Mono" in html
     assert 'href="/static/styles.css"' in html
-    assert 'src="/static/app.js"' in html
+    assert 'src="/static/app.js' in html
     assert 'type="module"' in html
 
     for element_id in REQUIRED_IDS:

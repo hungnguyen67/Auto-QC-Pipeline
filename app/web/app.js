@@ -73,6 +73,76 @@ const I18N = {
     spatial_title: "Bản đồ Không gian Lỗi (1280×720 Projection)",
     spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
     loupe_cta: "Bấm để soi →",
+    // Drawer / config
+    drawer_subtitle: "Chỉ đọc · configs/qc_config.yaml",
+    grp_profile_format: "Hồ sơ & Định dạng",
+    lbl_qc_profile: "Hồ sơ QC (QC Profile)",
+    lbl_dataset_format: "Định dạng dữ liệu (Dataset Format)",
+    grp_dataset_source: "Nguồn dữ liệu",
+    lbl_preset: "Bộ Preset",
+    btn_load_preset: "Tải Preset",
+    btn_demo_sample: "Mẫu Demo",
+    lbl_upload_ann: "Tải lên Annotation / ZIP (.xml, .json, .zip)",
+    lbl_images_dir: "Thư mục ảnh (ghi đè tùy chọn)",
+    ph_images_dir: "Đường dẫn tương đối trong tests/fixtures hoặc private/",
+    hint_images_dir: "Tự động quản lý theo Preset.",
+    lbl_ins_seg_dir: "Thư mục Mask instance (BDD100K 10K ins_seg)",
+    ph_ins_seg_dir: "ins_seg/bitmasks/val",
+    lbl_tol_px: "Dung sai OOB (px)",
+    lbl_min_w: "Bề rộng Box tối thiểu (px)",
+    lbl_dup_iou: "IoU trùng lặp (Duplicate IoU)",
+    lbl_warn_hold: "Tỷ lệ giữ bài WARN (%)",
+    // Overview static
+    gate_idle_rationale: "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT.",
+    btn_export_csv: "Xuất CSV",
+    btn_export_json: "Xuất JSON",
+    meta_rule_release: "Tiêu chí RELEASE: 0 ERROR · <10% frame WARNING chưa duyệt",
+    // Workbench / inspect
+    no_frames: "Chưa tải frame nào",
+    sw_all: "Tất cả",
+    sw_crop: "Crop",
+    sw_repair: "Repair",
+    btn_fit: "Fit",
+    empty_frame_title: "Chưa chọn frame",
+    empty_frame_sub: "Chạy QC để xem overlay kiểm tra.",
+    triage_findings: "Kết quả lỗi",
+    btn_reset_filters: "Đặt lại bộ lọc",
+    opt_all: "Tất cả",
+    opt_errors: "ERROR",
+    opt_warnings: "WARNING",
+    opt_all_cats: "Tất cả nhóm",
+    ph_search: "Tìm rule, frame, class...",
+    no_findings: "Không có kết quả lỗi.",
+    select_finding: "Chọn một kết quả để soi.",
+    review_box_label: "Duyệt cảnh báo (nhật ký audit Read-Only)",
+    ph_review_reason: "Lý do xác nhận (tùy chọn)",
+    payload_summary: "Issue Payload & Copy (cho CVAT)",
+    drawer_title: "Cấu hình QC",
+    preset_placeholder: "-- Chọn Preset --",
+    source_prefix: "Nguồn:",
+    source_demo: "Nguồn: Mẫu Demo",
+    btn_apply_run: "Áp dụng & Chạy QC",
+    footer_readonly: "Chỉ đọc · Cục bộ",
+    help_title: "Tham chiếu Auto-QC & Phím tắt",
+    help_gate_h: "Cổng Kiểm Duyệt 3 Trạng thái",
+    help_rework_body: "≥ 1 ERROR chặn. Sửa lỗi trên CVAT và quét lại trước khi nộp.",
+    help_hold_body: "0 ERROR, nhưng tỷ lệ frame WARNING chưa duyệt ≥ ngưỡng (mặc định 10%). Rà soát và duyệt các cảnh báo hợp lệ.",
+    help_release_body: "0 ERROR và cảnh báo nằm trong ngưỡng. Sẵn sàng bấm Finish the job trên CVAT.",
+    help_ro_h: "Bảo đảm Read-Only (Quy tắc #6 Cohort 5A)",
+    help_short_h: "Phím tắt",
+    help_sc_run: "Chạy Auto-QC",
+    help_sc_nav: "Kết quả trước / kế tiếp",
+    help_sc_all: "Bật/tắt hiển thị tất cả annotation",
+    help_sc_crop: "Bật/tắt Zoom Crop",
+    help_sc_repair: "Bật/tắt Repair Preview",
+    help_sc_close: "Đóng Cấu hình hoặc Trợ giúp",
+    ttl_lang: "Chuyển ngôn ngữ VI / EN",
+    ttl_help: "Quy tắc Gate & phím tắt (?)",
+    ttl_theme: "Chuyển giao diện Sáng / Tối",
+    ttl_run_qc: "Chạy Auto-QC (Ctrl+Enter)",
+    ttl_dirty: "Ngưỡng đã đổi — bấm Chạy QC để cập nhật",
+    ttl_legend_err: "Lọc frame có lỗi chặn trong Soi lỗi",
+    ttl_legend_warn: "Lọc frame có cảnh báo trong Soi lỗi",
   },
   en: {
     nav_dashboard: "Dashboard",
@@ -133,6 +203,76 @@ const I18N = {
     spatial_title: "Spatial Defect Projection (1280×720)",
     spatial_hint: "Hover a footprint or rule bar · Click to inspect",
     loupe_cta: "Click to inspect →",
+    // Drawer / config
+    drawer_subtitle: "Read-only · configs/qc_config.yaml",
+    grp_profile_format: "Profile & Format",
+    lbl_qc_profile: "QC Profile",
+    lbl_dataset_format: "Dataset Format",
+    grp_dataset_source: "Dataset Source",
+    lbl_preset: "Preset",
+    btn_load_preset: "Load Preset",
+    btn_demo_sample: "Demo Sample",
+    lbl_upload_ann: "Upload Annotation / ZIP (.xml, .json, .zip)",
+    lbl_images_dir: "Images Directory (optional override)",
+    ph_images_dir: "Relative path inside tests/fixtures or private/",
+    hint_images_dir: "Managed automatically for presets.",
+    lbl_ins_seg_dir: "Instance Masks Dir (BDD100K 10K ins_seg)",
+    ph_ins_seg_dir: "ins_seg/bitmasks/val",
+    lbl_tol_px: "OOB Tolerance (px)",
+    lbl_min_w: "Min Box Width (px)",
+    lbl_dup_iou: "Duplicate IoU",
+    lbl_warn_hold: "Warn Hold Ratio (%)",
+    // Overview static
+    gate_idle_rationale: "Run QC to evaluate batch readiness.",
+    btn_export_csv: "Export CSV",
+    btn_export_json: "Export JSON",
+    meta_rule_release: "RELEASE criteria: 0 ERROR · <10% unreviewed WARNING frames",
+    // Workbench / inspect
+    no_frames: "No frames loaded",
+    sw_all: "All",
+    sw_crop: "Crop",
+    sw_repair: "Repair",
+    btn_fit: "Fit",
+    empty_frame_title: "No frame selected",
+    empty_frame_sub: "Run QC to inspect visual overlays.",
+    triage_findings: "Findings",
+    btn_reset_filters: "Reset filters",
+    opt_all: "All",
+    opt_errors: "Errors",
+    opt_warnings: "Warnings",
+    opt_all_cats: "All Categories",
+    ph_search: "Search rule, frame, class...",
+    no_findings: "No findings.",
+    select_finding: "Select a finding to inspect.",
+    review_box_label: "Warning Sign-off (Read-Only audit log)",
+    ph_review_reason: "Reason (optional)",
+    payload_summary: "Issue Payload & Copy (for CVAT)",
+    drawer_title: "QC Configuration",
+    preset_placeholder: "-- Select Preset --",
+    source_prefix: "Source:",
+    source_demo: "Source: Demo Sample",
+    btn_apply_run: "Apply & Run QC",
+    footer_readonly: "Read-only · Local",
+    help_title: "Auto-QC Reference & Shortcuts",
+    help_gate_h: "3-State Release Gate",
+    help_rework_body: "≥ 1 blocking ERROR. Fix defects in CVAT and re-scan before submission.",
+    help_hold_body: "0 ERROR, but unreviewed WARNING frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.",
+    help_release_body: "0 ERROR and warnings within threshold. Ready for CVAT Finish the job.",
+    help_ro_h: "Read-Only Guarantee (CVAT cohort-5a Rule #6)",
+    help_short_h: "Keyboard Shortcuts",
+    help_sc_run: "Run Auto-QC",
+    help_sc_nav: "Previous / Next finding",
+    help_sc_all: "Toggle Show All annotations",
+    help_sc_crop: "Toggle Zoom Crop",
+    help_sc_repair: "Toggle Repair Preview",
+    help_sc_close: "Close Settings or Help",
+    ttl_lang: "Switch language VI / EN",
+    ttl_help: "Gate rules & shortcuts (?)",
+    ttl_theme: "Toggle Light / Dark theme",
+    ttl_run_qc: "Run Auto-QC (Ctrl+Enter)",
+    ttl_dirty: "Thresholds changed — Run QC to apply",
+    ttl_legend_err: "Filter error frames in Inspect",
+    ttl_legend_warn: "Filter warning frames in Inspect",
   },
 };
 
@@ -295,6 +435,18 @@ function applyLanguage(lang) {
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (key) el.textContent = t(key);
+  });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-ph");
+    if (key) el.placeholder = t(key);
+  });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-aria");
+    if (key) el.setAttribute("aria-label", t(key));
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const key = el.getAttribute("data-i18n-title");
+    if (key) el.title = t(key);
   });
   try {
     window.localStorage.setItem("t022_lang", state.lang);
@@ -551,16 +703,25 @@ function updateGateAndTelemetry() {
   if (navProb) {
     navProb.textContent = String(state.errors.length);
     navProb.className = `nav-pill mono${errCount > 0 ? " pill-error" : ""}`;
-    navProb.setAttribute("aria-label", `${state.errors.length} findings (${errCount} errors)`);
-    navProb.title = `${state.errors.length} findings (${errCount} blocking errors)`;
+    const probAria = state.lang === "vi"
+      ? `${state.errors.length} kết quả lỗi (${errCount} lỗi chặn)`
+      : `${state.errors.length} findings (${errCount} errors)`;
+    navProb.setAttribute("aria-label", probAria);
+    navProb.title = probAria;
   }
 
   const navWarn = $("nav-warnings-pill");
   if (navWarn) {
     navWarn.textContent = String(unreviewedWarnCount);
     navWarn.className = `nav-pill mono${unreviewedWarnCount > 0 ? " pill-warn" : ""}`;
-    navWarn.setAttribute("aria-label", `${unreviewedWarnCount} open warnings`);
-    navWarn.title = `${unreviewedWarnCount} open warnings pending sign-off`;
+    const warnAria = state.lang === "vi"
+      ? `${unreviewedWarnCount} cảnh báo mở`
+      : `${unreviewedWarnCount} open warnings`;
+    const warnTitle = state.lang === "vi"
+      ? `${unreviewedWarnCount} cảnh báo mở chờ duyệt`
+      : `${unreviewedWarnCount} open warnings pending sign-off`;
+    navWarn.setAttribute("aria-label", warnAria);
+    navWarn.title = warnTitle;
   }
 
   const ovEyebrow = $("ov-profile-eyebrow");
@@ -569,7 +730,7 @@ function updateGateAndTelemetry() {
   }
   const ovTitle = $("ov-batch-title");
   if (ovTitle) {
-    const srcText = ($("active-source-label")?.textContent || "").replace(/^Source:\s*/i, "").trim();
+    const srcText = ($("active-source-label")?.textContent || "").replace(/^(Source|Nguồn):\s*/i, "").trim();
     ovTitle.textContent = srcText || t("nav_dashboard");
   }
 
@@ -989,7 +1150,7 @@ function renderViewportTabs() {
   const container = $("viewport-tabs");
   if (!container) return;
   if (!state.frameList.length) {
-    container.innerHTML = '<span class="tab-placeholder">No frames loaded</span>';
+    container.innerHTML = `<span class="tab-placeholder">${t("no_frames")}</span>`;
     return;
   }
 
@@ -2704,7 +2865,7 @@ function bindNavigationAndActions() {
         }
       }
       const label = $("active-source-label");
-      if (label) label.textContent = `Source: ${file.name}`;
+      if (label) label.textContent = `${t("source_prefix")} ${file.name}`;
       setSettingsDirty(true);
       state.uploadSavePromise = saveUploadedFile(file)
         .then(() => true)
@@ -2724,7 +2885,7 @@ function bindNavigationAndActions() {
     const fileInput = $("input-file");
     if (fileInput) fileInput.value = "";
     const label = $("active-source-label");
-    if (label) label.textContent = "Source: Demo Sample";
+    if (label) label.textContent = `${t("source_prefix")} Demo Sample`;
     const imgDir = $("input-images-dir");
     if (imgDir && state.config?.default_demo_images_dir) {
       imgDir.value = displayRelativePath(state.config.default_demo_images_dir);
@@ -2888,7 +3049,7 @@ async function loadPresets() {
 
     const presetSel = $("select-preset");
     if (presetSel) {
-      const options = ['<option value="">-- Select Preset --</option>'];
+      const options = [`<option value="">${t("preset_placeholder")}</option>`];
       for (const p of presets) {
         options.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
       }
@@ -2982,7 +3143,7 @@ async function runSelectedPreset() {
   const fileInput = $("input-file");
   if (fileInput) fileInput.value = "";
   const label = $("active-source-label");
-  if (label) label.textContent = `Source: ${preset.label}`;
+  if (label) label.textContent = `${t("source_prefix")} ${preset.label}`;
 
   await runQC();
 }

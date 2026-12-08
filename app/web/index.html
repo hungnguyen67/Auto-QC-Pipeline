@@ -11,6 +11,17 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/styles.css" />
+
+  <!-- ===== Tailwind CSS — TEST RUN ONLY (Play CDN) =====
+       Preflight is disabled so the existing styles.css design system is NOT reset.
+       Production follow-up: replace this script with an npm/PostCSS Tailwind build. -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      corePlugins: { preflight: false },
+      theme: { extend: {} },
+    };
+  </script>
 </head>
 <body>
   <div class="orca-shell sidebar-collapsed" id="orca-shell" data-active-view="overview">
@@ -41,9 +52,9 @@
       <div class="survey-nav-right">
         <div id="gate-badge" class="gate-badge gate-idle" role="status" aria-live="polite">IDLE</div>
 
-        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN" aria-label="Switch language Vietnamese or English">VI</button>
+        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN" data-i18n-title="ttl_lang" aria-label="Switch language Vietnamese or English">VI</button>
 
-        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)" aria-label="Open help and keyboard shortcuts">
+        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)" data-i18n-title="ttl_help" aria-label="Open help and keyboard shortcuts">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8" />
@@ -51,7 +62,7 @@
           </svg>
         </button>
 
-        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối" aria-label="Switch Light or Dark theme" aria-pressed="false">
+        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối" data-i18n-title="ttl_theme" aria-label="Switch Light or Dark theme" aria-pressed="false">
           <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
@@ -71,10 +82,10 @@
           <span data-i18n="nav_settings">Cấu hình</span>
         </button>
 
-        <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)">
+        <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)" data-i18n-title="ttl_run_qc">
           <span class="btn-spinner is-hidden" id="run-qc-spinner" aria-hidden="true"></span>
           <span id="run-qc-label" data-i18n="nav_run_qc">Chạy QC</span>
-          <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật" aria-hidden="true"></span>
+          <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật" data-i18n-title="ttl_dirty" aria-hidden="true"></span>
         </button>
       </div>
     </header>
@@ -97,8 +108,8 @@
     <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration" aria-hidden="true" inert>
       <div class="drawer-header">
         <div class="drawer-header-copy">
-          <h2 class="drawer-title">QC Configuration</h2>
-          <span class="drawer-subtitle">Read-only · configs/qc_config.yaml</span>
+          <h2 class="drawer-title" data-i18n="drawer_title">QC Configuration</h2>
+          <span class="drawer-subtitle" data-i18n="drawer_subtitle">Read-only · configs/qc_config.yaml</span>
         </div>
         <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Close settings">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -110,9 +121,9 @@
 
       <div class="drawer-scroll">
         <section class="drawer-group">
-          <h3 class="drawer-group-title">Profile &amp; Format</h3>
+          <h3 class="drawer-group-title" data-i18n="grp_profile_format">Profile &amp; Format</h3>
           <div class="field">
-            <label for="select-profile">QC Profile</label>
+            <label for="select-profile" data-i18n="lbl_qc_profile">QC Profile</label>
             <select id="select-profile" class="survey-select">
               <option value="cvat_bbox_polygon_polyline">cvat_bbox_polygon_polyline</option>
               <option value="cvat_semantic_seg">cvat_semantic_seg</option>
@@ -120,7 +131,7 @@
             </select>
           </div>
           <div class="field">
-            <label for="select-format">Dataset Format</label>
+            <label for="select-format" data-i18n="lbl_dataset_format">Dataset Format</label>
             <select id="select-format" class="survey-select">
               <option value="cvat_xml">cvat_xml</option>
               <option value="bdd100k">bdd100k</option>
@@ -129,34 +140,34 @@
         </section>
 
         <section class="drawer-group">
-          <h3 class="drawer-group-title">Dataset Source</h3>
+          <h3 class="drawer-group-title" data-i18n="grp_dataset_source">Dataset Source</h3>
           <div class="field">
-            <label for="select-preset">Preset</label>
+            <label for="select-preset" data-i18n="lbl_preset">Preset</label>
             <select id="select-preset" class="survey-select">
-              <option value="">-- Select Preset --</option>
+              <option value="" data-i18n="preset_placeholder">-- Select Preset --</option>
             </select>
           </div>
           <div class="drawer-row-actions">
-            <button type="button" id="btn-run-preset" class="btn-primary btn-sm">Load Preset</button>
-            <button type="button" id="btn-use-demo" class="btn-outline btn-sm">Demo Sample</button>
+            <button type="button" id="btn-run-preset" class="btn-primary btn-sm" data-i18n="btn_load_preset">Load Preset</button>
+            <button type="button" id="btn-use-demo" class="btn-outline btn-sm" data-i18n="btn_demo_sample">Demo Sample</button>
           </div>
 
           <div class="field">
-            <label for="input-file">Upload Annotation / ZIP (.xml, .json, .zip)</label>
+            <label for="input-file" data-i18n="lbl_upload_ann">Upload Annotation / ZIP (.xml, .json, .zip)</label>
             <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
           </div>
-          <div id="active-source-label" class="source-caption mono">Source: Demo Sample</div>
+          <div id="active-source-label" class="source-caption mono" data-i18n="source_demo">Source: Demo Sample</div>
 
           <div class="field">
-            <label for="input-images-dir">Images Directory (optional override)</label>
-            <input id="input-images-dir" type="text" class="survey-input mono" placeholder="Relative path inside tests/fixtures or private/" />
-            <span id="images-dir-hint" class="field-hint">Managed automatically for presets.</span>
+            <label for="input-images-dir" data-i18n="lbl_images_dir">Images Directory (optional override)</label>
+            <input id="input-images-dir" type="text" class="survey-input mono" placeholder="Relative path inside tests/fixtures or private/" data-i18n-ph="ph_images_dir" />
+            <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Managed automatically for presets.</span>
           </div>
           <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
 
           <div class="field is-hidden" id="field-ins-seg-dir">
-            <label for="input-ins-seg-dir">Instance Masks Dir (BDD100K 10K ins_seg)</label>
-            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val" />
+            <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Instance Masks Dir (BDD100K 10K ins_seg)</label>
+            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val" data-i18n-ph="ph_ins_seg_dir" />
           </div>
         </section>
 
@@ -167,28 +178,28 @@
           </div>
           <div class="slider-field">
             <div class="slider-head">
-              <label for="slider-tol">OOB Tolerance (px)</label>
+              <label for="slider-tol" data-i18n="lbl_tol_px">OOB Tolerance (px)</label>
               <span id="val-tol" class="mono">1.0</span>
             </div>
             <input id="slider-tol" type="range" min="0" max="10" step="0.5" value="1.0" />
           </div>
           <div class="slider-field">
             <div class="slider-head">
-              <label for="slider-min-w">Min Box Width (px)</label>
+              <label for="slider-min-w" data-i18n="lbl_min_w">Min Box Width (px)</label>
               <span id="val-min-w" class="mono">8</span>
             </div>
             <input id="slider-min-w" type="range" min="1" max="50" step="1" value="8" />
           </div>
           <div class="slider-field">
             <div class="slider-head">
-              <label for="slider-dup-iou">Duplicate IoU</label>
+              <label for="slider-dup-iou" data-i18n="lbl_dup_iou">Duplicate IoU</label>
               <span id="val-dup-iou" class="mono">0.90</span>
             </div>
             <input id="slider-dup-iou" type="range" min="0.50" max="0.99" step="0.01" value="0.90" />
           </div>
           <div class="slider-field">
             <div class="slider-head">
-              <label for="slider-warn-hold">Warn Hold Ratio (%)</label>
+              <label for="slider-warn-hold" data-i18n="lbl_warn_hold">Warn Hold Ratio (%)</label>
               <span id="val-warn-hold" class="mono">10</span>
             </div>
             <input id="slider-warn-hold" type="range" min="0" max="100" step="1" value="10" />
@@ -199,7 +210,7 @@
       <div class="drawer-footer">
         <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden">Thresholds modified — re-run to update results.</span>
         <div class="drawer-footer-actions">
-          <button type="button" id="btn-drawer-run-qc" class="btn-primary">Apply &amp; Run QC</button>
+          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Apply &amp; Run QC</button>
           <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden">Cancel</button>
         </div>
       </div>
@@ -210,28 +221,70 @@
       <!-- PAGE 1: UNIFIED DASHBOARD (Overview + Analysis & Decision) -->
       <section id="view-overview" class="workspace-view is-active" aria-label="Dashboard">
         <div class="survey-container">
+
+          <!-- ===== 21st.dev + Tailwind TEST PREVIEW (remove before production) =====
+               Component ported from 21st.dev: micka_design / badge-fluid-functionalism
+               Variants: solid · dot · ghost; colors: green / amber / red / blue / gray. -->
+          <section
+            id="tailwind-preview"
+            class="mb-4 rounded-md border border-[#9E9A8F] bg-white p-4"
+            aria-label="Tailwind and 21st.dev component preview"
+          >
+            <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <strong class="text-[15px] font-semibold text-[#151C26]">21st.dev Badge · Tailwind test</strong>
+              <span class="mono text-xs text-[#525B68]">source: 21st.dev/@micka_design/badge-fluid-functionalism · solid / dot / ghost</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Dot variant -->
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                <span class="h-1.5 w-1.5 rounded-full bg-green-600"></span>Released
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-600"></span>Pending
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20">
+                <span class="h-1.5 w-1.5 rounded-full bg-red-600"></span>Failed
+              </span>
+              <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
+                <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>Info
+              </span>
+
+              <!-- Ghost variant -->
+              <span class="inline-flex items-center rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-gray-700">Neutral</span>
+
+              <!-- Solid variant -->
+              <span class="inline-flex items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-medium text-white">Solid</span>
+
+              <!-- Compact size -->
+              <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+                <span class="h-1 w-1 rounded-full bg-green-600"></span>Compact
+              </span>
+            </div>
+          </section>
+
           <!-- Unified Release Gate & Visual Telemetry Plate -->
           <section class="gate-plate" id="overview-gate-plate" aria-label="Release gate and decision">
             <div class="gate-plate-top" id="decision-hero-card">
               <div class="gate-plate-identity">
                 <div class="gate-title-line">
-                  <h1 class="page-title" id="ov-batch-title">Dashboard</h1>
+                  <h1 class="page-title" id="ov-batch-title" data-i18n="nav_dashboard">Dashboard</h1>
                   <span id="ov-gate-stamp" class="gate-stamp gate-idle">IDLE</span>
                 </div>
-                <p class="gate-rationale" id="ov-gate-rationale">Run QC to evaluate batch readiness.</p>
+                <p class="gate-rationale" id="ov-gate-rationale" data-i18n="gate_idle_rationale">Run QC to evaluate batch readiness.</p>
                 <div class="meta-strip">
                   <span class="meta-chip" id="ov-profile-eyebrow">Profile: --</span>
                   <span class="meta-chip mono" data-i18n="chip_readonly">Read-Only · Không sửa file gốc</span>
                   <span class="meta-chip mono"><span data-i18n="chip_latency">Độ trễ:</span> <strong id="ov-latency-inline">-- ms</strong></span>
-                  <span class="meta-rule" id="decision-summary-line">Tiêu chí RELEASE: 0 ERROR · &lt;10% frame WARNING chưa duyệt</span>
+                  <span class="meta-rule" id="decision-summary-line" data-i18n="meta_rule_release">Tiêu chí RELEASE: 0 ERROR · &lt;10% frame WARNING chưa duyệt</span>
                 </div>
               </div>
 
               <div class="gate-plate-actions">
-                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench">Open Inspect</button>
+                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench" data-i18n="btn_inspect">Open Inspect</button>
                 <div class="export-group" role="group" aria-label="Export reports">
-                  <button type="button" id="btn-export-csv" class="btn-outline" disabled>Export CSV</button>
-                  <button type="button" id="btn-export-json" class="btn-outline" disabled>Export JSON</button>
+                  <button type="button" id="btn-export-csv" class="btn-outline" disabled data-i18n="btn_export_csv">Export CSV</button>
+                  <button type="button" id="btn-export-json" class="btn-outline" disabled data-i18n="btn_export_json">Export JSON</button>
                 </div>
               </div>
             </div>
@@ -254,12 +307,12 @@
                   </div>
                 </div>
                 <div class="donut-legend" aria-label="Frame status breakdown">
-                  <button type="button" class="legend-stat" id="btn-legend-error" title="Lọc frame có lỗi chặn trong Soi lỗi">
+                  <button type="button" class="legend-stat" id="btn-legend-error" title="Lọc frame có lỗi chặn trong Soi lỗi" data-i18n-title="ttl_legend_err">
                     <span class="legend-dot dot-error" aria-hidden="true"></span>
                     <span class="legend-name" data-i18n="legend_error_frames">Frame lỗi</span>
                     <strong id="legend-error-val" class="mono">0</strong>
                   </button>
-                  <button type="button" class="legend-stat" id="btn-legend-warn" title="Lọc frame có cảnh báo trong Soi lỗi">
+                  <button type="button" class="legend-stat" id="btn-legend-warn" title="Lọc frame có cảnh báo trong Soi lỗi" data-i18n-title="ttl_legend_warn">
                     <span class="legend-dot dot-warn" aria-hidden="true"></span>
                     <span class="legend-name" data-i18n="legend_warn_frames">Frame cảnh báo</span>
                     <strong id="legend-warn-val" class="mono">0</strong>
@@ -471,32 +524,32 @@
           <div class="media-column">
             <div class="media-bar">
               <div id="viewport-tabs" class="frame-strip" role="tablist" aria-label="Frames">
-                <span class="tab-placeholder">No frames loaded</span>
+                <span class="tab-placeholder" data-i18n="no_frames">No frames loaded</span>
               </div>
               <div class="media-controls">
                 <label class="survey-switch">
                   <input id="toggle-show-all" type="checkbox" checked />
-                  <span>All</span>
+                  <span data-i18n="sw_all">All</span>
                 </label>
                 <label class="survey-switch">
                   <input id="toggle-zoom-crop" type="checkbox" />
-                  <span>Crop</span>
+                  <span data-i18n="sw_crop">Crop</span>
                 </label>
                 <label class="survey-switch">
                   <input id="toggle-show-repair" type="checkbox" />
-                  <span>Repair</span>
+                  <span data-i18n="sw_repair">Repair</span>
                 </label>
                 <span class="bar-divider" aria-hidden="true"></span>
                 <span id="zoom-indicator" class="mono zoom-readout">100%</span>
-                <button type="button" id="btn-zoom-reset" class="btn-micro">Fit</button>
+                <button type="button" id="btn-zoom-reset" class="btn-micro" data-i18n="btn_fit">Fit</button>
               </div>
             </div>
 
             <div id="viewport-canvas-wrap" class="media-stage">
               <img id="overlay-img" class="overlay-img is-hidden" alt="QC visual overlay" draggable="false" />
               <div id="viewport-empty" class="empty-state">
-                <p class="empty-title">No frame selected</p>
-                <p class="empty-sub">Run QC to inspect visual overlays.</p>
+                <p class="empty-title" data-i18n="empty_frame_title">No frame selected</p>
+                <p class="empty-sub" data-i18n="empty_frame_sub">Run QC to inspect visual overlays.</p>
               </div>
             </div>
           </div>
@@ -505,49 +558,49 @@
             <div class="triage-list-wrap">
               <div class="triage-header">
                 <div class="triage-title-row">
-                  <h2 class="triage-title">Findings</h2>
+                  <h2 class="triage-title" data-i18n="triage_findings">Findings</h2>
                   <span id="problems-count" class="count-pill mono">0</span>
-                  <button type="button" id="btn-clear-filters" class="btn-micro is-hidden">Reset filters</button>
+                  <button type="button" id="btn-clear-filters" class="btn-micro is-hidden" data-i18n="btn_reset_filters">Reset filters</button>
                 </div>
                 <div class="triage-filters">
                   <select id="filter-severity" class="survey-select-sm" aria-label="Filter severity">
-                    <option value="ALL">All</option>
-                    <option value="ERROR">Errors</option>
-                    <option value="WARNING">Warnings</option>
+                    <option value="ALL" data-i18n="opt_all">All</option>
+                    <option value="ERROR" data-i18n="opt_errors">Errors</option>
+                    <option value="WARNING" data-i18n="opt_warnings">Warnings</option>
                   </select>
                   <select id="filter-category" class="survey-select-sm" aria-label="Filter category">
-                    <option value="ALL">All Categories</option>
+                    <option value="ALL" data-i18n="opt_all_cats">All Categories</option>
                   </select>
-                  <input id="input-search" type="search" class="survey-search-sm" placeholder="Search rule, frame, class..." aria-label="Search findings" />
+                  <input id="input-search" type="search" class="survey-search-sm" placeholder="Search rule, frame, class..." data-i18n-ph="ph_search" aria-label="Search findings" />
                 </div>
               </div>
 
               <div class="problems-body">
                 <div id="problems-list" class="problems-list" role="rowgroup"></div>
                 <div id="problems-empty" class="empty-state empty-compact">
-                  <p class="empty-sub">No findings.</p>
+                  <p class="empty-sub" data-i18n="no_findings">No findings.</p>
                 </div>
               </div>
             </div>
 
             <div class="inspector-dock">
               <div id="inspector-empty" class="empty-state empty-compact">
-                <p class="empty-sub">Select a finding to inspect.</p>
+                <p class="empty-sub" data-i18n="select_finding">Select a finding to inspect.</p>
               </div>
 
               <div id="inspector-content" class="inspector-content is-hidden">
                 <!-- #inspector-details is prepended here by app.js -->
                 <div id="warning-review-box" class="review-card is-hidden">
-                  <label for="input-review-reason" class="review-label">Warning Sign-off (Read-Only audit log)</label>
-                  <input id="input-review-reason" type="text" class="survey-input" placeholder="Lý do xác nhận / Reason (optional)" />
+                  <label for="input-review-reason" class="review-label" data-i18n="review_box_label">Warning Sign-off (Read-Only audit log)</label>
+                  <input id="input-review-reason" type="text" class="survey-input" placeholder="Lý do xác nhận / Reason (optional)" data-i18n-ph="ph_review_reason" />
                   <div class="review-actions">
-                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm">Acknowledge</button>
-                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm">Undo</button>
+                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm" data-i18n="btn_ack">Acknowledge</button>
+                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm" data-i18n="btn_undo">Undo</button>
                   </div>
                 </div>
 
                 <details class="payload-disclosure">
-                  <summary>Issue Payload &amp; Copy (for CVAT)</summary>
+                  <summary data-i18n="payload_summary">Issue Payload &amp; Copy (for CVAT)</summary>
                   <div class="payload-body">
                     <div class="payload-bar">
                       <select id="issue-copy-mode" class="survey-select-sm" aria-label="Issue payload format">
@@ -575,7 +628,7 @@
         <span id="status-sha" class="mono">sha: --</span>
       </div>
       <div class="footer-right">
-        <span id="status-readonly-note" class="mono">Read-only · Local</span>
+        <span id="status-readonly-note" class="mono" data-i18n="footer_readonly">Read-only · Local</span>
         <span id="status-coords" class="mono inspect-only">x: --, y: --</span>
         <span class="footer-dot inspect-only" aria-hidden="true"></span>
         <span id="status-problem-pos" class="mono inspect-only">0 / 0</span>
@@ -586,7 +639,7 @@
   <!-- Help & Keyboard Shortcuts Dialog -->
   <dialog id="help-dialog" class="survey-dialog" aria-labelledby="help-dialog-title">
     <div class="dialog-head">
-      <h2 id="help-dialog-title" class="dialog-title">Auto-QC Reference &amp; Shortcuts</h2>
+      <h2 id="help-dialog-title" class="dialog-title" data-i18n="help_title">Auto-QC Reference &amp; Shortcuts</h2>
       <button type="button" id="btn-help-close" class="icon-btn" aria-label="Close help">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18" />
@@ -596,26 +649,26 @@
     </div>
     <div class="dialog-body">
       <div class="dialog-section">
-        <h3>3-State Release Gate (Cổng Kiểm Duyệt)</h3>
+        <h3 data-i18n="help_gate_h">3-State Release Gate (Cổng Kiểm Duyệt)</h3>
         <ul class="dialog-list">
-          <li><strong class="text-error">REWORK</strong> — &ge; 1 blocking <code>ERROR</code>. Fix defects in CVAT and re-scan before submission.</li>
-          <li><strong class="text-warn">HOLD</strong> — 0 <code>ERROR</code>, but unreviewed <code>WARNING</code> frame ratio &ge; threshold (default 10%). Review and acknowledge valid warnings.</li>
-          <li><strong class="text-pass">RELEASE</strong> — 0 <code>ERROR</code> and warnings within threshold. Ready for CVAT <em>Finish the job</em>.</li>
+          <li><strong class="text-error">REWORK</strong> — <span data-i18n="help_rework_body">≥ 1 blocking ERROR. Fix defects in CVAT and re-scan before submission.</span></li>
+          <li><strong class="text-warn">HOLD</strong> — <span data-i18n="help_hold_body">0 ERROR, but unreviewed WARNING frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.</span></li>
+          <li><strong class="text-pass">RELEASE</strong> — <span data-i18n="help_release_body">0 ERROR and warnings within threshold. Ready for CVAT <em>Finish the job</em>.</span></li>
         </ul>
       </div>
       <div class="dialog-section">
-        <h3>Read-Only Guarantee (CVAT cohort-5a Rule #6)</h3>
+        <h3 data-i18n="help_ro_h">Read-Only Guarantee (CVAT cohort-5a Rule #6)</h3>
         <p class="dialog-copy">Auto-QC never modifies your source images or annotation files and never uploads back to CVAT. Warning acknowledgements are stored separately in <code>reports/reviewed_warnings.json</code>.</p>
       </div>
       <div class="dialog-section">
-        <h3>Keyboard Shortcuts</h3>
+        <h3 data-i18n="help_short_h">Keyboard Shortcuts</h3>
         <div class="shortcut-grid mono">
-          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Run Auto-QC</span>
-          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span>Previous / Next finding</span>
-          <span><kbd>A</kbd></span><span>Toggle Show All annotations</span>
-          <span><kbd>Z</kbd></span><span>Toggle Zoom Crop</span>
-          <span><kbd>R</kbd></span><span>Toggle Repair Preview</span>
-          <span><kbd>Esc</kbd></span><span>Close Settings or Help</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span data-i18n="help_sc_run">Run Auto-QC</span>
+          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span data-i18n="help_sc_nav">Previous / Next finding</span>
+          <span><kbd>A</kbd></span><span data-i18n="help_sc_all">Toggle Show All annotations</span>
+          <span><kbd>Z</kbd></span><span data-i18n="help_sc_crop">Toggle Zoom Crop</span>
+          <span><kbd>R</kbd></span><span data-i18n="help_sc_repair">Toggle Repair Preview</span>
+          <span><kbd>Esc</kbd></span><span data-i18n="help_sc_close">Close Settings or Help</span>
         </div>
       </div>
     </div>
@@ -641,6 +694,6 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script type="module" src="/static/app.js"></script>
+  <script type="module" src="/static/app.js?v=20261208f"></script>
 </body>
 </html>
