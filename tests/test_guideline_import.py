@@ -14,6 +14,7 @@ from app.guideline_import import GuidelineImportError, parse_guideline_document
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.md"
 DOCX_SAMPLE = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.docx"
+DOCX_FILLED_SAMPLE = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE_FILLED.docx"
 
 
 def test_parse_markdown_guideline_sample() -> None:
@@ -59,6 +60,14 @@ def test_downloadable_docx_is_a_blank_guideline_form() -> None:
     assert "??" not in text
     with pytest.raises(GuidelineImportError, match="non-empty `id`"):
         parse_guideline_document(DOCX_SAMPLE.name, DOCX_SAMPLE.read_bytes())
+
+
+def test_filled_docx_guideline_sample_is_importable() -> None:
+    parsed = parse_guideline_document(DOCX_FILLED_SAMPLE.name, DOCX_FILLED_SAMPLE.read_bytes())
+
+    assert parsed["id"] == "t022-drive-640x640"
+    assert parsed["version"] == "1.1"
+    assert parsed["qc_config"]["dataset"]["expected_image_size"] == [640, 640]
 
 
 def test_reject_prose_only_and_unsupported_guidelines() -> None:
