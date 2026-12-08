@@ -202,3 +202,31 @@ def test_auth_401_raises_cvat_auth_error() -> None:
 
     with pytest.raises(CVATAuthError):
         client.check_connection()
+
+
+def test_export_job_cvat_xml_falls_back_to_v2_export_on_410() -> None:
+    xml_payload = b'<?xml version="1.0" encoding="utf-8"?><annotations><version>1.1</version></annotations>'
+    zip_payload = _make_zip_bytes({"annotations.xml": xml_payload})
+    polls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal polls
+        if request.method == "GET" and request.url.path == "/api/jobs/78/dataset":
+            return httpx.Response(410, text="This endpoint is no longer supported.")
+        if request.method == "POST" and request.url.path == "/api/jobs/78/dataset/export":
+            return httpx.Response(202, json={"rq_id": "export:job-78"})
+        if request.method == "GET" and request.url.path == "/api/requests/export:job-78":
+            polls += 1
+            if polls == 1:
+                return httpx.Response(200, json={"status": "started"})
+            return httpx.Response(
+                200,
+                json={"status": "finished", "result_url": "http://localhost:8080/api/jobs/78/dataset/export?rq_id=export:job-78"},
+            )
+        if request.method == "GET" and request.url.path == "/api/jobs/78/dataset/export":
+            return httpx.Response(200, content=zip_payload)
+        raise AssertionError(f"Unexpected request: {request.method} {request.url}")
+
+    client = CVATLocalClient(base_url="http://localhost:8080", transport=httpx.MockTransport(handler))
+    result = client.export_job_cvat_xml(78, max_polls=5, poll_interval_s=0)
+    assert result == xml_payload

@@ -179,26 +179,39 @@ class CVATLocalClient:
     def __exit__(self, *args: object) -> None:
         self.close()
 
+    def _request(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: Optional[dict[str, Any]] = None,
+        allow_statuses: tuple[int, ...] = (),
+    ) -> httpx.Response:
+        resp = self._client.request(method, path, params=params)
+        if 300 <= resp.status_code < 400:
+            raise CVATClientError(
+                f"Blocked HTTP {resp.status_code} redirect from CVAT on {method} {path}."
+            )
+        if resp.status_code in allow_statuses:
+            return resp
+        if resp.status_code in (401, 403):
+            raise CVATAuthError(
+                f"CVAT authentication failed with HTTP {resp.status_code} on {method} {path}."
+            )
+        if resp.status_code >= 400:
+            raise CVATClientError(
+                f"CVAT API error HTTP {resp.status_code} on {method} {path}."
+            )
+        return resp
+
     def _get(
         self,
         path: str,
         params: Optional[dict[str, Any]] = None,
+        *,
+        allow_statuses: tuple[int, ...] = (),
     ) -> httpx.Response:
-        # Strict Read-Only invariance: only HTTP GET is permitted and redirects are blocked.
-        resp = self._client.get(path, params=params)
-        if 300 <= resp.status_code < 400:
-            raise CVATClientError(
-                f"Blocked HTTP {resp.status_code} redirect from CVAT on GET {path}."
-            )
-        if resp.status_code in (401, 403):
-            raise CVATAuthError(
-                f"CVAT authentication failed with HTTP {resp.status_code} on GET {path}."
-            )
-        if resp.status_code >= 400:
-            raise CVATClientError(
-                f"CVAT API error HTTP {resp.status_code} on GET {path}."
-            )
-        return resp
+        return self._request("GET", path, params=params, allow_statuses=allow_statuses)
 
     def check_connection(self) -> dict[str, str]:
         """Verify reachability and server version via GET /api/server/about."""
@@ -243,6 +256,62 @@ class CVATLocalClient:
             frame_index_by_name=frame_index_by_name,
         )
 
+    def _export_via_requests_api(
+        self,
+        job_id: int,
+        *,
+        max_polls: int,
+        poll_interval_s: float,
+        max_xml_bytes: int,
+    ) -> bytes:
+        """Export dataset via CVAT >= 2.80 POST /dataset/export + GET /requests/{rq_id}."""
+        init_resp = self._request(
+            "POST",
+            f"/api/jobs/{job_id}/dataset/export",
+            params={"format": _CVAT_EXPORT_FORMAT, "save_images": "false"},
+        )
+        if init_resp.status_code in (200, 201) and init_resp.content and not init_resp.headers.get("content-type", "").startswith("application/json"):
+            return _extract_annotations_xml(init_resp.content, max_xml_bytes=max_xml_bytes)
+
+        try:
+            init_data = init_resp.json()
+        except ValueError as exc:
+            raise CVATClientError("Invalid JSON from CVAT dataset/export.") from exc
+
+        rq_id = str(init_data.get("rq_id", "")).strip()
+        if not rq_id:
+            raise CVATClientError("Missing rq_id in CVAT dataset/export response.")
+
+        for attempt in range(max_polls):
+            status_resp = self._get(f"/api/requests/{rq_id}")
+            try:
+                req_data = status_resp.json()
+            except ValueError as exc:
+                raise CVATClientError("Invalid JSON from CVAT /api/requests.") from exc
+
+            req_status = str(req_data.get("status", "")).lower()
+            if req_status == "finished":
+                result_url = str(req_data.get("result_url", "")).strip()
+                if not result_url:
+                    raise CVATClientError("Missing result_url in finished CVAT export request.")
+                parsed_res = urlsplit(result_url)
+                if parsed_res.scheme and parsed_res.netloc:
+                    validate_cvat_base_url(f"{parsed_res.scheme}://{parsed_res.netloc}")
+                    dl_target = parsed_res.path + (f"?{parsed_res.query}" if parsed_res.query else "")
+                else:
+                    dl_target = result_url
+                dl_resp = self._get(dl_target)
+                return _extract_annotations_xml(dl_resp.content, max_xml_bytes=max_xml_bytes)
+            if req_status == "failed":
+                msg = str(req_data.get("message", "Export failed on CVAT server."))
+                raise CVATClientError(f"CVAT dataset export failed: {msg}")
+            if attempt < max_polls - 1 and poll_interval_s > 0:
+                time.sleep(poll_interval_s)
+
+        raise CVATExportTimeoutError(
+            f"CVAT dataset export for job {job_id} timed out after {max_polls} polls."
+        )
+
     def export_job_cvat_xml(
         self,
         job_id: int,
@@ -250,7 +319,7 @@ class CVATLocalClient:
         poll_interval_s: float = 0.5,
         max_xml_bytes: int = 50 * 1024 * 1024,
     ) -> bytes:
-        """Export job annotations in CVAT for images 1.1 XML, polling 202 and unpacking ZIP."""
+        """Export job annotations in CVAT for images 1.1 XML, supporting both legacy GET and >=2.80 async export."""
         if max_polls < 1:
             raise CVATExportTimeoutError("max_polls must be at least 1.")
 
@@ -258,7 +327,14 @@ class CVATLocalClient:
         params = {"format": _CVAT_EXPORT_FORMAT, "action": "download"}
 
         for attempt in range(max_polls):
-            resp = self._get(path, params=params)
+            resp = self._get(path, params=params, allow_statuses=(410,))
+            if resp.status_code == 410:
+                return self._export_via_requests_api(
+                    job_id,
+                    max_polls=max_polls,
+                    poll_interval_s=poll_interval_s,
+                    max_xml_bytes=max_xml_bytes,
+                )
             if resp.status_code in (200, 201):
                 return _extract_annotations_xml(resp.content, max_xml_bytes=max_xml_bytes)
             if resp.status_code == 202:
