@@ -154,7 +154,12 @@ class CVATLocalClient:
         clean_token = (token or "").strip()
         headers: dict[str, str] = {}
         if clean_token:
-            headers["Authorization"] = f"Token {clean_token}"
+            if clean_token.startswith(("Bearer ", "Token ")):
+                headers["Authorization"] = clean_token
+            elif "." in clean_token:
+                headers["Authorization"] = f"Bearer {clean_token}"
+            else:
+                headers["Authorization"] = f"Token {clean_token}"
 
         self._client = httpx.Client(
             base_url=self.base_url,

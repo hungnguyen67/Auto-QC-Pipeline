@@ -69,6 +69,23 @@ def test_client_disallows_redirects_and_sends_token_header() -> None:
     assert req.url.path == "/api/server/about"
 
 
+def test_personal_access_token_uses_bearer_header() -> None:
+    seen_auth: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen_auth.append(request.headers.get("Authorization", ""))
+        return httpx.Response(200, json={"name": "CVAT", "version": "2.82.0"})
+
+    client = CVATLocalClient(
+        base_url="http://localhost:8080",
+        token="prefix123.secret456",
+        transport=httpx.MockTransport(handler),
+    )
+    info = client.check_connection()
+    assert info["version"] == "2.82.0"
+    assert seen_auth == ["Bearer prefix123.secret456"]
+
+
 def test_export_job_cvat_xml_polls_202_and_unpacks_zip() -> None:
     xml_payload = b'<?xml version="1.0" encoding="utf-8"?><annotations><version>1.1</version></annotations>'
     zip_payload = _make_zip_bytes({"annotations.xml": xml_payload})
