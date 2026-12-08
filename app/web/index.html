@@ -10,8 +10,13 @@
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <link rel="stylesheet" href="/static/landing.css" />
+  <link id="css-app" rel="stylesheet" href="/static/styles.css" />
+  <link id="css-landing" rel="stylesheet" href="/static/landing.css" />
+  <style>
+    body.mode-landing #orca-shell,
+    body.mode-landing #frame-loupe { display: none !important; }
+    body.mode-app #landing-shell { display: none !important; }
+  </style>
 </head>
 <body class="mode-landing">
   <!-- ====================================================================
@@ -77,36 +82,14 @@
 
             <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
               <img
+                id="landing-stage-img"
                 src="/static/hero-frame.jpg"
-                alt="Ảnh đường phố đô thị 1280x720 với lớp phủ kiểm định lỗi Auto-QC"
+                alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi"
                 class="stage-photo"
                 width="1280"
                 height="720"
                 draggable="false"
               />
-              <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
-                <g id="layer-oob" class="defect-layer is-active">
-                  <rect x="970" y="340" width="335" height="175" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A" stroke-width="3" />
-                  <line x1="1280" y1="315" x2="1280" y2="540" stroke="#FF453A" stroke-width="2" stroke-dasharray="8 6" />
-                  <rect x="970" y="308" width="218" height="28" rx="6" fill="#FF453A" />
-                  <text x="982" y="327" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">BBOX_OUT_OF_BOUNDS +25px</text>
-                </g>
-
-                <g id="layer-bowtie" class="defect-layer">
-                  <polygon points="360,430 680,610 680,430 360,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A" stroke-width="3" />
-                  <polygon points="360,430 520,520 360,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
-                  <polygon points="680,430 520,520 680,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
-                  <circle cx="520" cy="520" r="7" fill="#FF453A" />
-                  <rect x="360" y="396" width="242" height="28" rx="6" fill="#FF453A" />
-                  <text x="372" y="415" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">POLYGON_SELF_INTERSECTION</text>
-                </g>
-
-                <g id="layer-trunc" class="defect-layer">
-                  <rect x="2" y="295" width="236" height="245" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A" stroke-width="3" />
-                  <rect x="14" y="261" width="276" height="28" rx="6" fill="#FF9F0A" />
-                  <text x="26" y="280" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
-                </g>
-              </svg>
             </div>
           </div>
         </div>
@@ -241,6 +224,12 @@
     <!-- Committed Slate-Blue Survey Command Bar -->
     <header class="survey-nav" role="banner">
       <div class="survey-nav-left">
+        <button type="button" id="btn-back-landing" class="btn-nav-outline" title="Quay lại trang giới thiệu">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+          <span>Giới thiệu</span>
+        </button>
         <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Auto-QC Overview">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="3" />
@@ -263,7 +252,6 @@
       </nav>
 
       <div class="survey-nav-right">
-        <button type="button" id="btn-back-landing" class="btn-back-landing" title="Quay lại trang giới thiệu">Giới thiệu</button>
         <div id="gate-badge" class="gate-badge gate-idle" role="status" aria-live="polite">IDLE</div>
 
         <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN" aria-label="Switch language Vietnamese or English">VI</button>

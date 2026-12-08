@@ -2108,6 +2108,19 @@ async function runQC({ silent = false } = {}) {
     if (!silent) {
       showToast(`QC completed: ${state.gateDecision}`, "info");
     }
+
+    window.dispatchEvent(
+      new CustomEvent("orca:session-updated", {
+        detail: {
+          sessionId: state.sessionId,
+          gateDecision: state.gateDecision,
+          profile: state.profile,
+          summary: state.summary,
+          errors: state.errors,
+          frameList: state.frameList,
+        },
+      })
+    );
   } catch (err) {
     if (err?.name === "AbortError") {
       showToast("QC run cancelled.", "info");
