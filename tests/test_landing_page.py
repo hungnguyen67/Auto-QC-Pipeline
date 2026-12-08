@@ -37,35 +37,45 @@ EMOJI_PATTERN = re.compile(
 
 
 def test_landing_route_serves_html_with_landmarks() -> None:
-    """Verify GET /landing serves semantic HTML with required fonts, links, and inline SVG."""
+    assert LANDING_HTML.is_file(), f"Missing {LANDING_HTML}"
     client = TestClient(orca_server.app)
     resp = client.get("/landing")
     assert resp.status_code == 200
     assert "text/html" in resp.headers.get("content-type", "")
 
     html = resp.text
-    assert "<header" in html
-    assert "<main" in html
-    assert "<footer" in html
-    assert 'href="/"' in html
-    assert "/static/landing.css" in html
-    assert "/static/landing.js" in html
-    assert "IBM+Plex+Sans" in html
-    assert "JetBrains+Mono" in html
-    assert "<svg" in html
+    for required in (
+        "<header",
+        "<main",
+        "<footer",
+        'href="/"',
+        "/static/landing.css",
+        "/static/landing.js",
+        "/static/hero-frame.jpg",
+        "<svg",
+    ):
+        assert required in html, f"Missing {required!r} in landing.html"
 
 
 def test_landing_css_and_js_served_and_accessible() -> None:
-    """Verify landing CSS and JS static routes are served with DESIGN.md and a11y rules."""
     client = TestClient(orca_server.app)
     css_resp = client.get("/static/landing.css")
     assert css_resp.status_code == 200
-
-    css = css_resp.text
-    for token in ("#f4f3ee", "#1e3a5f"):
-        assert token in css.lower(), f"Missing DESIGN.md token {token.upper()} in landing.css"
-    for rule in (":focus-visible", "prefers-reduced-motion: reduce", "cursor: pointer"):
-        assert rule in css, f"Missing accessibility/interaction rule {rule!r} in landing.css"
+    css = css_resp.text.lower()
+    for token in (
+        "#000000",
+        "#161617",
+        "#f5f5f7",
+        "#86868b",
+        "#0071e3",
+        "sf pro display",
+        "letter-spacing: -0.03em",
+        "backdrop-filter:",
+        ":focus-visible",
+        "prefers-reduced-motion: reduce",
+        "cursor: pointer",
+    ):
+        assert token in css, f"Missing {token!r} in landing.css"
 
     js_resp = client.get("/static/landing.js")
     assert js_resp.status_code == 200
@@ -73,7 +83,6 @@ def test_landing_css_and_js_served_and_accessible() -> None:
 
 
 def test_landing_assets_have_zero_emojis() -> None:
-    """Verify landing HTML, CSS, and JS contain zero emoji characters."""
     for path in (LANDING_HTML, LANDING_CSS, LANDING_JS):
         assert path.is_file(), f"Missing {path}"
         content = path.read_text(encoding="utf-8")
