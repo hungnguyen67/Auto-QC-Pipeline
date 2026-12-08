@@ -2165,6 +2165,15 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
   if ($("select-format")) $("select-format").value = state.datasetFormat;
   syncInsSegVisibility();
 
+  const srcLabel = $("active-source-label");
+  if (srcLabel && typeof data.source_name === "string" && data.source_name) {
+    if (data.source_name.startsWith("cvat://")) {
+      srcLabel.textContent = `Source: ${data.source_name}`;
+    } else if (data.source_name === "demo_sample") {
+      srcLabel.textContent = "Source: Demo Sample";
+    }
+  }
+
   const warnBanner = $("images-dir-warning");
   const globalWarn = $("global-images-warning");
   const globalWarnText = $("global-images-warning-text");
@@ -2205,11 +2214,6 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
     const empty = $("viewport-empty");
     if (img) img.classList.add("is-hidden");
     if (empty) empty.classList.remove("is-hidden");
-  }
-
-  if (typeof data.source_name === "string" && data.source_name.startsWith("cvat://")) {
-    const srcLabel = $("active-source-label");
-    if (srcLabel) srcLabel.textContent = `Source: ${data.source_name}`;
   }
 
   window.dispatchEvent(
@@ -2259,6 +2263,16 @@ async function restoreLastRun() {
 }
 
 async function runQC({ silent = false } = {}) {
+  if (!silent && state.cvatContext && state.cvatContext.job_id) {
+    if ($("input-cvat-job-id") && !$("input-cvat-job-id").value) {
+      $("input-cvat-job-id").value = String(state.cvatContext.job_id);
+    }
+    if ($("input-cvat-url") && state.cvatContext.base_url) {
+      $("input-cvat-url").value = state.cvatContext.base_url;
+    }
+    await pullCvatAndRunQC();
+    return;
+  }
   if (state.runController) {
     state.runController.abort();
   }
