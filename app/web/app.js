@@ -74,8 +74,12 @@ const I18N = {
     spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
     loupe_cta: "Bấm để soi →",
     cvat_section_title: "Kết nối CVAT Local (Chỉ đọc)",
+    cvat_remember_token: "Ghi nhớ phiên & Token trên trình duyệt này",
     cvat_btn_test: "Kiểm tra kết nối",
     cvat_btn_pull: "Kéo CVAT & Chạy QC",
+    cvat_btn_disconnect: "Ngắt kết nối (Về Demo)",
+    cvat_history_title: "Lịch sử phiên gần đây",
+    cvat_btn_clear_history: "Xóa",
     cvat_btn_open_frame: "Mở Frame trên CVAT",
   },
   en: {
@@ -138,8 +142,12 @@ const I18N = {
     spatial_hint: "Hover a footprint or rule bar · Click to inspect",
     loupe_cta: "Click to inspect →",
     cvat_section_title: "CVAT Local Connection (Read-Only)",
+    cvat_remember_token: "Remember session & Token in this browser",
     cvat_btn_test: "Test Connection",
     cvat_btn_pull: "Pull CVAT & Run QC",
+    cvat_btn_disconnect: "Disconnect (Back to Demo)",
+    cvat_history_title: "Recent CVAT Sessions",
+    cvat_btn_clear_history: "Clear",
     cvat_btn_open_frame: "Open Frame in CVAT",
   },
 };
@@ -2196,6 +2204,7 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
 
   if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
   if ($("btn-export-json")) $("btn-export-json").disabled = false;
+  if ($("btn-cvat-disconnect")) $("btn-cvat-disconnect").disabled = !Boolean(state.cvatContext);
 
   populateCategoryFilter();
   updateGateAndTelemetry();
@@ -2447,6 +2456,12 @@ async function pullCvatAndRunQC() {
 
     const data = await resp.json();
     setCvatStatus(`Loaded job #${jobId}`, "ok");
+    saveCvatHistoryEntry({
+      baseUrl,
+      jobId,
+      profile: payload.profile,
+      gateDecision: data.gate_decision || "",
+    });
     setSidebarOpen(false);
     renderQCResult(data, t1 - t0, { silent: false });
   } catch (err) {
@@ -2801,6 +2816,18 @@ function bindNavigationAndActions() {
 
   $("btn-cvat-pull")?.addEventListener("click", async () => {
     await pullCvatAndRunQC();
+  });
+
+  $("btn-cvat-disconnect")?.addEventListener("click", async () => {
+    await disconnectCvatToDemo();
+  });
+
+  $("chk-cvat-remember")?.addEventListener("change", () => {
+    syncCvatTokenPersistence();
+  });
+
+  $("btn-cvat-clear-history")?.addEventListener("click", () => {
+    clearCvatHistory();
   });
 
   $("btn-cancel-qc")?.addEventListener("click", () => {
@@ -3245,6 +3272,7 @@ async function boot() {
     }
 
     await loadPresets();
+    restoreCvatSessionPrefs();
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();

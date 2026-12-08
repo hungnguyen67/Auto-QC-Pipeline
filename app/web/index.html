@@ -459,14 +459,28 @@
             <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Ví dụ: 12" />
           </div>
           <div class="field">
-            <label for="input-cvat-token">API Token (chỉ giữ trong RAM)</label>
+            <label for="input-cvat-token">API Token</label>
             <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="Token (nếu job yêu cầu đăng nhập)" />
           </div>
+          <label class="cvat-remember-row">
+            <input id="chk-cvat-remember" type="checkbox" checked />
+            <span data-i18n="cvat_remember_token">Ghi nhớ phiên &amp; Token trên trình duyệt này</span>
+          </label>
           <div class="drawer-row-actions">
             <button type="button" id="btn-cvat-test" class="btn-outline btn-sm" data-i18n="cvat_btn_test">Kiểm tra kết nối</button>
             <button type="button" id="btn-cvat-pull" class="btn-primary btn-sm" data-i18n="cvat_btn_pull">Kéo CVAT &amp; Chạy QC</button>
           </div>
+          <div class="drawer-row-actions">
+            <button type="button" id="btn-cvat-disconnect" class="btn-outline btn-sm" data-i18n="cvat_btn_disconnect" disabled>Ngắt kết nối (Về Demo)</button>
+          </div>
           <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite">Chưa kết nối</div>
+          <div id="cvat-history-wrap" class="cvat-history-wrap is-hidden">
+            <div class="cvat-history-head">
+              <span class="drawer-group-title" data-i18n="cvat_history_title">Lịch sử phiên gần đây</span>
+              <button type="button" id="btn-cvat-clear-history" class="btn-micro" data-i18n="cvat_btn_clear_history">Xóa</button>
+            </div>
+            <div id="cvat-history-list" class="cvat-history-list"></div>
+          </div>
         </section>
 
         <section class="drawer-group">

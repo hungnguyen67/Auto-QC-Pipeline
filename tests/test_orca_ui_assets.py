@@ -234,6 +234,10 @@ def test_cvat_local_landmarks_and_bindings_present() -> None:
         "input-cvat-token",
         "btn-cvat-test",
         "btn-cvat-pull",
+        "btn-cvat-disconnect",
+        "chk-cvat-remember",
+        "cvat-history-list",
+        "btn-cvat-clear-history",
         "cvat-conn-status",
         "btn-open-cvat-frame",
     ):
