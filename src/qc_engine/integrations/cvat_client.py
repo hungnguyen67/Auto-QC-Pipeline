@@ -1,0 +1,281 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+import io
+import os
+import time
+from typing import Any, Optional
+from urllib.parse import urlsplit
+import zipfile
+
+import httpx
+
+DEFAULT_ALLOWED_HOSTS: frozenset[str] = frozenset(
+    {"127.0.0.1", "localhost", "host.docker.internal"}
+)
+_ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
+_CVAT_EXPORT_FORMAT = "CVAT for images 1.1"
+
+
+class CVATClientError(Exception):
+    """Base error for local read-only CVAT client operations."""
+
+
+class CVATForbiddenHostError(CVATClientError):
+    """Raised when a CVAT URL targets a disallowed scheme or non-local host."""
+
+
+class CVATAuthError(CVATClientError):
+    """Raised when CVAT rejects authentication (HTTP 401 or 403)."""
+
+
+class CVATExportTimeoutError(CVATClientError):
+    """Raised when CVAT dataset export polling exceeds max_polls."""
+
+
+@dataclass(frozen=True)
+class CVATJobMeta:
+    """Metadata and frame-to-global-index mapping for a CVAT job."""
+
+    job_id: int
+    task_id: int
+    stage: str
+    state: str
+    start_frame: int
+    stop_frame: int
+    frame_index_by_name: dict[str, int]
+
+
+def _resolve_allowed_hosts(allowed_hosts: Optional[set[str]]) -> set[str]:
+    if allowed_hosts is not None:
+        return {h.strip().lower() for h in allowed_hosts if h.strip()}
+    env_hosts = os.environ.get("CVAT_ALLOWED_HOSTS", "")
+    parsed = {h.strip().lower() for h in env_hosts.split(",") if h.strip()}
+    return parsed if parsed else set(DEFAULT_ALLOWED_HOSTS)
+
+
+def validate_cvat_base_url(
+    base_url: str,
+    allowed_hosts: Optional[set[str]] = None,
+) -> str:
+    """Validate and normalize a local CVAT base URL against an SSRF allowlist."""
+    raw = (base_url or "").strip()
+    if not raw:
+        raise CVATForbiddenHostError("CVAT base URL must not be empty.")
+
+    parsed = urlsplit(raw)
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in _ALLOWED_SCHEMES:
+        raise CVATForbiddenHostError(
+            f"Disallowed URL scheme '{parsed.scheme}'; only http/https are permitted."
+        )
+
+    if parsed.username or parsed.password:
+        raise CVATForbiddenHostError("CVAT base URL must not contain user credentials.")
+
+    if parsed.query or parsed.fragment:
+        raise CVATForbiddenHostError("CVAT base URL must not contain query or fragment.")
+
+    hostname = (parsed.hostname or "").lower()
+    allowed = _resolve_allowed_hosts(allowed_hosts)
+    if not hostname or hostname not in allowed:
+        raise CVATForbiddenHostError(
+            f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
+        )
+
+    normalized_path = parsed.path.rstrip("/")
+    return f"{scheme}://{parsed.netloc}{normalized_path}"
+
+
+def build_cvat_frame_url(
+    base_url: str,
+    task_id: int,
+    job_id: int,
+    frame_number: int,
+) -> str:
+    """Build a direct CVAT web UI deep-link to a specific job frame."""
+    normalized = validate_cvat_base_url(base_url)
+    return f"{normalized}/tasks/{task_id}/jobs/{job_id}?frame={frame_number}"
+
+
+def _extract_annotations_xml(raw_bytes: bytes, max_xml_bytes: int) -> bytes:
+    """Return XML bytes directly or unpack annotations.xml safely from a ZIP payload."""
+    if not zipfile.is_zipfile(io.BytesIO(raw_bytes)):
+        if len(raw_bytes) > max_xml_bytes:
+            raise CVATClientError(
+                f"CVAT XML payload exceeds limit ({len(raw_bytes)} > {max_xml_bytes} bytes)."
+            )
+        return raw_bytes
+
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw_bytes)) as zf:
+            infos = zf.infolist()
+            target_info = next(
+                (info for info in infos if info.filename == "annotations.xml"),
+                None,
+            )
+            if target_info is None:
+                target_info = next(
+                    (info for info in infos if info.filename.endswith("/annotations.xml")),
+                    None,
+                )
+            if target_info is None:
+                raise CVATClientError("CVAT export archive does not contain annotations.xml.")
+
+            if target_info.file_size > max_xml_bytes:
+                raise CVATClientError(
+                    f"annotations.xml uncompressed size ({target_info.file_size} bytes) "
+                    f"exceeds limit ({max_xml_bytes} bytes)."
+                )
+
+            with zf.open(target_info, "r") as handle:
+                data = handle.read(max_xml_bytes + 1)
+    except zipfile.BadZipFile as exc:
+        raise CVATClientError("CVAT export returned a corrupted ZIP archive.") from exc
+
+    if len(data) > max_xml_bytes:
+        raise CVATClientError(
+            f"annotations.xml stream size exceeds limit ({max_xml_bytes} bytes)."
+        )
+    return data
+
+
+class CVATLocalClient:
+    """Strict read-only HTTP GET client for a local CVAT v2 server."""
+
+    def __init__(
+        self,
+        base_url: str,
+        token: Optional[str] = None,
+        timeout_s: float = 15.0,
+        transport: Optional[httpx.BaseTransport] = None,
+    ) -> None:
+        self.base_url = validate_cvat_base_url(base_url)
+        clean_token = (token or "").strip()
+        headers: dict[str, str] = {}
+        if clean_token:
+            headers["Authorization"] = f"Token {clean_token}"
+
+        self._client = httpx.Client(
+            base_url=self.base_url,
+            headers=headers,
+            follow_redirects=False,
+            timeout=timeout_s,
+            transport=transport,
+        )
+
+    def close(self) -> None:
+        """Close the underlying HTTP client."""
+        self._client.close()
+
+    def __enter__(self) -> CVATLocalClient:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def _get(
+        self,
+        path: str,
+        params: Optional[dict[str, Any]] = None,
+    ) -> httpx.Response:
+        # Strict Read-Only invariance: only HTTP GET is permitted and redirects are blocked.
+        resp = self._client.get(path, params=params)
+        if 300 <= resp.status_code < 400:
+            raise CVATClientError(
+                f"Blocked HTTP {resp.status_code} redirect from CVAT on GET {path}."
+            )
+        if resp.status_code in (401, 403):
+            raise CVATAuthError(
+                f"CVAT authentication failed with HTTP {resp.status_code} on GET {path}."
+            )
+        if resp.status_code >= 400:
+            raise CVATClientError(
+                f"CVAT API error HTTP {resp.status_code} on GET {path}."
+            )
+        return resp
+
+    def check_connection(self) -> dict[str, str]:
+        """Verify reachability and server version via GET /api/server/about."""
+        resp = self._get("/api/server/about")
+        if resp.status_code != 200:
+            raise CVATClientError(f"Unexpected status {resp.status_code} from /api/server/about.")
+        try:
+            payload = resp.json()
+        except ValueError as exc:
+            raise CVATClientError("Invalid JSON from /api/server/about.") from exc
+        return {
+            "name": str(payload.get("name", "CVAT")),
+            "version": str(payload.get("version", "")),
+        }
+
+    def fetch_job_meta(self, job_id: int) -> CVATJobMeta:
+        """Fetch job metadata and build a filename-to-global-frame-index map."""
+        job_resp = self._get(f"/api/jobs/{job_id}")
+        meta_resp = self._get(f"/api/jobs/{job_id}/data/meta")
+        try:
+            job_data = job_resp.json()
+            meta_data = meta_resp.json()
+        except ValueError as exc:
+            raise CVATClientError("Invalid JSON from CVAT job metadata endpoints.") from exc
+
+        start_frame = int(meta_data.get("start_frame", job_data.get("start_frame", 0)))
+        stop_frame = int(meta_data.get("stop_frame", job_data.get("stop_frame", start_frame)))
+
+        frame_index_by_name: dict[str, int] = {}
+        frames = meta_data.get("frames") or []
+        for local_idx, frame_info in enumerate(frames):
+            if isinstance(frame_info, dict) and frame_info.get("name"):
+                frame_index_by_name[str(frame_info["name"])] = start_frame + local_idx
+
+        return CVATJobMeta(
+            job_id=int(job_data.get("id", job_id)),
+            task_id=int(job_data["task_id"]),
+            stage=str(job_data.get("stage", "")),
+            state=str(job_data.get("state", "")),
+            start_frame=start_frame,
+            stop_frame=stop_frame,
+            frame_index_by_name=frame_index_by_name,
+        )
+
+    def export_job_cvat_xml(
+        self,
+        job_id: int,
+        max_polls: int = 20,
+        poll_interval_s: float = 0.5,
+        max_xml_bytes: int = 50 * 1024 * 1024,
+    ) -> bytes:
+        """Export job annotations in CVAT for images 1.1 XML, polling 202 and unpacking ZIP."""
+        if max_polls < 1:
+            raise CVATExportTimeoutError("max_polls must be at least 1.")
+
+        path = f"/api/jobs/{job_id}/dataset"
+        params = {"format": _CVAT_EXPORT_FORMAT, "action": "download"}
+
+        for attempt in range(max_polls):
+            resp = self._get(path, params=params)
+            if resp.status_code in (200, 201):
+                return _extract_annotations_xml(resp.content, max_xml_bytes=max_xml_bytes)
+            if resp.status_code == 202:
+                if attempt < max_polls - 1 and poll_interval_s > 0:
+                    time.sleep(poll_interval_s)
+                continue
+            raise CVATClientError(
+                f"Unexpected status {resp.status_code} during CVAT dataset export."
+            )
+
+        raise CVATExportTimeoutError(
+            f"CVAT dataset export for job {job_id} timed out after {max_polls} polls."
+        )
+
+    def fetch_frame_image(self, job_id: int, frame_number: int) -> bytes:
+        """Download a compressed frame image for the given global frame number."""
+        resp = self._get(
+            f"/api/jobs/{job_id}/data",
+            params={"type": "frame", "quality": "compressed", "number": frame_number},
+        )
+        if resp.status_code != 200:
+            raise CVATClientError(
+                f"Unexpected status {resp.status_code} fetching frame {frame_number}."
+            )
+        return resp.content
