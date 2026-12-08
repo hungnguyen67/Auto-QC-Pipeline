@@ -128,37 +128,73 @@
                 <span class="bento-kicker">READ-ONLY INVARIANCE</span>
                 <h3 class="bento-title">Tuyệt đối không sửa dữ liệu gốc.</h3>
                 <p class="bento-desc">
-                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, tách biệt phần duyệt cảnh báo và sẵn sàng mở Issue ngay trên CVAT.
+                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, xuất báo cáo riêng biệt.
                 </p>
               </div>
-              <div class="bento-stat mono">0% mutation</div>
+              <div class="bento-visual visual-pipeline" aria-hidden="true">
+                <div class="pipe-node">
+                  <span class="pipe-badge mono">LOCKED</span>
+                  <span class="pipe-file mono">annotations.xml</span>
+                </div>
+                <span class="pipe-arrow">→</span>
+                <div class="pipe-node pipe-core">
+                  <span class="pipe-badge mono">READ-ONLY</span>
+                  <span class="pipe-file mono">Auto-QC</span>
+                </div>
+                <span class="pipe-arrow">→</span>
+                <div class="pipe-node">
+                  <span class="pipe-badge mono">REPORT</span>
+                  <span class="pipe-file mono">errors.json</span>
+                </div>
+              </div>
             </article>
 
-            <article class="bento-card">
-              <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
-              <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu click.</h3>
-              <p class="bento-desc">
-                Phân biệt ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span class="mono">occluded</span> / <span class="mono">z_order</span>).
-              </p>
+            <article class="bento-card bento-has-media">
+              <div class="bento-copy">
+                <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
+                <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu click.</h3>
+                <p class="bento-desc">
+                  Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span class="mono">occluded</span>).
+                </p>
+              </div>
+              <div class="card-visual-box" aria-hidden="true">
+                <img src="/static/thumb-a.jpg" alt="" class="card-visual-img" draggable="false" />
+                <div class="card-visual-chip chip-pass mono">traffic light · 6×10px · PASS</div>
+                <div class="card-visual-chip chip-err mono">click noise · 2×1.5px · ERROR</div>
+              </div>
             </article>
 
-            <article class="bento-card">
-              <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
-              <h3 class="bento-title">Từ đường cong Bezier đến Mask–BBox.</h3>
-              <p class="bento-desc">
-                Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện đa giác tự cắt và đối chiếu <span class="mono">IoU + độ lệch cạnh</span> trên 10K bitmask.
-              </p>
+            <article class="bento-card bento-has-media">
+              <div class="bento-copy">
+                <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
+                <h3 class="bento-title">Từ đường cong Bezier đến Mask–BBox.</h3>
+                <p class="bento-desc">
+                  Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span class="mono">IoU + Δ_max</span> trên 10K bitmask.
+                </p>
+              </div>
+              <div class="card-visual-box" aria-hidden="true">
+                <img src="/static/thumb-c.jpg" alt="" class="card-visual-img" draggable="false" />
+                <div class="card-visual-chip chip-blue mono">ins_seg RGBA · IoU 0.94</div>
+                <div class="card-visual-chip chip-warn mono">Bezier 'C' · tessellated</div>
+              </div>
             </article>
 
-            <article class="bento-card bento-wide bento-split">
+            <article class="bento-card bento-wide">
               <div class="bento-copy">
                 <span class="bento-kicker">DETERMINISTIC ENGINE</span>
                 <h3 class="bento-title">Cùng một dữ liệu, một kết quả duy nhất.</h3>
                 <p class="bento-desc">
-                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 cho mỗi lần chạy và xuất thẳng báo cáo CSV / JSON chuẩn hóa.
+                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 và xuất báo cáo CSV / JSON chuẩn hóa.
                 </p>
+                <div>
+                  <button type="button" class="link-chevron" data-enter-app>Chạy thử ngay <span aria-hidden="true">›</span></button>
+                </div>
               </div>
-              <button type="button" class="link-chevron" data-enter-app>Chạy thử ngay <span aria-hidden="true">›</span></button>
+              <div class="bento-visual visual-code mono" aria-hidden="true">
+                <div class="code-line"><span class="code-k">config_sha256</span> <span class="code-v">"9f4c82a1e04b..."</span></div>
+                <div class="code-line"><span class="code-k">gate_decision</span> <span class="code-err">"REWORK"</span></div>
+                <div class="code-line"><span class="code-k">total_frames</span> <span class="code-v">24</span></div>
+              </div>
             </article>
           </div>
         </div>
@@ -171,22 +207,40 @@
           </div>
 
           <div class="bento-grid bento-3">
-            <article class="bento-card">
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-a.jpg" alt="" class="profile-img" draggable="false" />
+                <span class="profile-tag mono">20 CLASSES</span>
+              </div>
               <span class="bento-kicker">PROFILE A</span>
               <h3 class="bento-title">CVAT Urban</h3>
-              <p class="bento-desc">20 lớp đối tượng BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
+              <p class="bento-desc">BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
             </article>
 
-            <article class="bento-card">
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-b.jpg" alt="" class="profile-img" draggable="false" />
+                <div class="swatch-strip">
+                  <span style="background:#804080"></span>
+                  <span style="background:#F423E8"></span>
+                  <span style="background:#DC143C"></span>
+                  <span style="background:#00008E"></span>
+                  <span style="background:#6B8E23"></span>
+                </div>
+              </div>
               <span class="bento-kicker">PROFILE B</span>
               <h3 class="bento-title">Semantic Seg</h3>
-              <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>, chồng lấn và khe hở.</p>
+              <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span> và khe hở.</p>
             </article>
 
-            <article class="bento-card">
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-c.jpg" alt="" class="profile-img" draggable="false" />
+                <span class="profile-tag mono">10K INS_SEG</span>
+              </div>
               <span class="bento-kicker">PROFILE C</span>
               <h3 class="bento-title">BDD100K</h3>
-              <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA bitmask <span class="mono">10K ins_seg</span>.</p>
+              <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA bitmask.</p>
             </article>
           </div>
         </div>

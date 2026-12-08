@@ -178,7 +178,9 @@ body.mode-app #landing-shell {
 
 /* Hero & Massive Vertical Pacing */
 #landing-shell .section-hero {
-  background: var(--surface);
+  background:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(0, 113, 227, 0.06), transparent 70%),
+    var(--surface);
   padding: 132px 0 72px;
   text-align: center;
 }
@@ -487,6 +489,185 @@ body.mode-app #landing-shell {
   letter-spacing: -0.03em;
   color: var(--text-primary);
   white-space: nowrap;
+}
+
+/* Visual Mockups Inside Bento & Profile Cards */
+#landing-shell .visual-pipeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#landing-shell .pipe-node {
+  background: #ffffff;
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+#landing-shell .pipe-core {
+  border-color: rgba(0, 113, 227, 0.3);
+  background: rgba(0, 113, 227, 0.05);
+}
+
+#landing-shell .pipe-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+#landing-shell .pipe-core .pipe-badge {
+  color: var(--accent-blue);
+}
+
+#landing-shell .pipe-file {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+#landing-shell .pipe-arrow {
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+#landing-shell .card-visual-box {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #0b0d12;
+  border: 1px solid var(--surface-border);
+}
+
+#landing-shell .card-visual-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0.88;
+}
+
+#landing-shell .card-visual-chip {
+  position: absolute;
+  left: 12px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+#landing-shell .chip-pass {
+  top: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sig-pass);
+}
+
+#landing-shell .chip-err {
+  bottom: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sig-error);
+}
+
+#landing-shell .chip-blue {
+  top: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--accent-blue);
+}
+
+#landing-shell .chip-warn {
+  bottom: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sig-warn);
+}
+
+#landing-shell .visual-code {
+  background: #1d1d1f;
+  color: #f5f5f7;
+  border-radius: 16px;
+  padding: 18px 22px;
+  font-size: 12.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 270px;
+}
+
+#landing-shell .code-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+#landing-shell .code-k {
+  color: #86868b;
+}
+
+#landing-shell .code-v {
+  color: #f5f5f7;
+}
+
+#landing-shell .code-err {
+  color: #ff6961;
+  font-weight: 600;
+}
+
+#landing-shell .profile-card {
+  padding: 24px;
+  justify-content: flex-start;
+}
+
+#landing-shell .profile-media {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 6px;
+  border: 1px solid var(--surface-border);
+}
+
+#landing-shell .profile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#landing-shell .profile-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+#landing-shell .swatch-strip {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+#landing-shell .swatch-strip span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
 }
 
 #landing-shell .gate-card {
