@@ -36,6 +36,23 @@ EMOJI_PATTERN = re.compile(
 )
 
 
+def test_root_serves_unified_landing_shell_and_app_shell() -> None:
+    client = TestClient(orca_server.app)
+    resp = client.get("/")
+    assert resp.status_code == 200
+    html = resp.text
+    for required in (
+        'id="landing-shell"',
+        'id="orca-shell"',
+        'data-enter-app',
+        'id="btn-back-landing"',
+        "/static/landing.css",
+        "/static/landing.js",
+        "/static/hero-frame.jpg",
+    ):
+        assert required in html, f"Missing {required!r} in unified index.html"
+
+
 def test_landing_route_serves_html_with_landmarks() -> None:
     assert LANDING_HTML.is_file(), f"Missing {LANDING_HTML}"
     client = TestClient(orca_server.app)

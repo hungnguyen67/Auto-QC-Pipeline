@@ -1,6 +1,7 @@
 /**
- * T022 Auto-QC — Apple-Style Landing Page Client
- * Interactive defect-layer switcher over real 1280x720 urban street frame.
+ * T022 Auto-QC — Outer Landing Shell Controller
+ * Manages Apple-style Landing <-> Web App transitions on a single URL (/)
+ * plus the interactive defect-layer preview on the hero photograph.
  */
 
 const LAYER_META = {
@@ -23,6 +24,40 @@ const LAYER_META = {
     metrics: "G01_B001.jpg · x_min=2 · truncated=false",
   },
 };
+
+function setShellMode(mode) {
+  const isApp = mode === "app";
+  document.body.classList.toggle("mode-app", isApp);
+  document.body.classList.toggle("mode-landing", !isApp);
+  if (isApp) {
+    if (window.location.hash !== "#app") {
+      history.replaceState(null, "", "#app");
+    }
+    window.scrollTo(0, 0);
+  } else {
+    if (window.location.hash === "#app") {
+      history.replaceState(null, "", window.location.pathname);
+    }
+    window.scrollTo(0, 0);
+  }
+}
+
+function initShellSwitch() {
+  if (window.location.hash === "#app") {
+    setShellMode("app");
+  } else {
+    setShellMode("landing");
+  }
+
+  document.querySelectorAll("[data-enter-app]").forEach((el) => {
+    el.addEventListener("click", () => setShellMode("app"));
+  });
+
+  const backBtn = document.getElementById("btn-back-landing");
+  if (backBtn) {
+    backBtn.addEventListener("click", () => setShellMode("landing"));
+  }
+}
 
 function initDefectInspector() {
   const tablist = document.getElementById("stage-layer-tabs");
@@ -92,4 +127,7 @@ function initDefectInspector() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", initDefectInspector);
+document.addEventListener("DOMContentLoaded", () => {
+  initShellSwitch();
+  initDefectInspector();
+});

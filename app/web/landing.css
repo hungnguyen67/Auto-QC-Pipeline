@@ -1,9 +1,50 @@
 /* ==========================================================================
-   T022 Auto-QC — Apple.com Official Light Web Design Guidelines
+   T022 Auto-QC — Apple.com Official Light Landing Shell (Scoped to #landing-shell)
    Pure #ffffff / #f5f5f7 canvas, #1d1d1f primary ink, #6e6e73 muted, #0071e3 accent
    ========================================================================== */
 
-:root {
+/* Shell Visibility & Scroll Mode Switching */
+html:has(body.mode-landing),
+body.mode-landing {
+  height: auto !important;
+  width: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scroll-behavior: smooth;
+  background: #ffffff;
+}
+
+body.mode-landing #orca-shell,
+body.mode-landing #frame-loupe {
+  display: none !important;
+}
+
+body.mode-app #landing-shell {
+  display: none !important;
+}
+
+/* Subtle back-to-landing pill inside Web App topbar */
+.btn-back-landing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--survey-ink-dim, #525b68);
+  border: 1px solid var(--survey-border, #d6d3ca);
+  background: transparent;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.btn-back-landing:hover {
+  background: var(--survey-recessed, #eae8e1);
+  color: var(--survey-ink, #151c26);
+}
+
+#landing-shell {
   --bg: #ffffff;
   --surface: #f5f5f7;
   --surface-border: rgba(0, 0, 0, 0.06);
@@ -17,88 +58,57 @@
   --sig-pass: #15803d;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "IBM Plex Sans", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-}
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  scroll-behavior: smooth;
   background: var(--bg);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-body {
-  background: var(--bg);
-  color: var(--text-primary);
   font-size: 17px;
   line-height: 1.5;
-  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
 }
 
-.mono {
+#landing-shell .mono {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-.muted-mono {
+#landing-shell .muted-mono {
   color: var(--text-muted);
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+#landing-shell a,
+#landing-shell button {
   cursor: pointer;
 }
 
-button {
+#landing-shell a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#landing-shell button {
   font: inherit;
   color: inherit;
   background: none;
   border: none;
-  cursor: pointer;
 }
 
-:focus-visible {
+#landing-shell :focus-visible {
   outline: 2px solid var(--accent-blue);
   outline-offset: 3px;
 }
 
-.skip-link {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  padding: 10px 16px;
-  background: var(--accent-blue);
-  color: #ffffff;
-  border-radius: 9999px;
-  z-index: 100;
-}
-
-.skip-link:focus {
-  left: 16px;
-  top: 12px;
-}
-
-.container {
+#landing-shell .container {
   width: 100%;
   max-width: 1024px;
   margin: 0 auto;
   padding: 0 24px;
 }
 
-/* ==========================================================================
-   Glassmorphic Fixed Sticky Header (Apple.com White Frosted)
-   ========================================================================== */
-.apple-nav {
+/* Glassmorphic Fixed Sticky Header */
+#landing-shell .apple-nav {
   position: fixed;
   top: 0;
   left: 0;
@@ -111,7 +121,7 @@ button {
   z-index: 50;
 }
 
-.apple-nav-inner {
+#landing-shell .apple-nav-inner {
   max-width: 1024px;
   height: 100%;
   margin: 0 auto;
@@ -122,7 +132,7 @@ button {
   gap: 20px;
 }
 
-.brand-lockup {
+#landing-shell .brand-lockup {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -132,24 +142,24 @@ button {
   color: var(--text-primary);
 }
 
-.nav-links {
+#landing-shell .nav-links {
   display: flex;
   align-items: center;
   gap: 28px;
 }
 
-.nav-links a {
+#landing-shell .nav-links a {
   font-size: 12px;
   color: var(--text-primary);
   opacity: 0.8;
   transition: opacity 180ms ease;
 }
 
-.nav-links a:hover {
+#landing-shell .nav-links a:hover {
   opacity: 1;
 }
 
-.btn-pill-sm {
+#landing-shell .btn-pill-sm {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -162,20 +172,18 @@ button {
   transition: background 180ms ease;
 }
 
-.btn-pill-sm:hover {
+#landing-shell .btn-pill-sm:hover {
   background: var(--accent-blue-hover);
 }
 
-/* ==========================================================================
-   Hero & Massive Vertical Pacing (Apple.com Light Hero)
-   ========================================================================== */
-.section-hero {
+/* Hero & Massive Vertical Pacing */
+#landing-shell .section-hero {
   background: var(--surface);
   padding: 132px 0 72px;
   text-align: center;
 }
 
-.eyebrow {
+#landing-shell .eyebrow {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -183,7 +191,7 @@ button {
   margin-bottom: 14px;
 }
 
-.hero-headline {
+#landing-shell .hero-headline {
   font-size: clamp(40px, 6vw, 64px);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -192,7 +200,7 @@ button {
   margin: 0 auto 18px;
 }
 
-.hero-subtitle {
+#landing-shell .hero-subtitle {
   max-width: 640px;
   margin: 0 auto;
   font-size: 20px;
@@ -201,7 +209,7 @@ button {
   font-weight: 400;
 }
 
-.cta-row {
+#landing-shell .cta-row {
   margin-top: 28px;
   display: inline-flex;
   align-items: center;
@@ -210,7 +218,7 @@ button {
   flex-wrap: wrap;
 }
 
-.btn-pill {
+#landing-shell .btn-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -223,11 +231,11 @@ button {
   transition: background 180ms ease;
 }
 
-.btn-pill:hover {
+#landing-shell .btn-pill:hover {
   background: var(--accent-blue-hover);
 }
 
-.btn-pill-outline {
+#landing-shell .btn-pill-outline {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -241,12 +249,12 @@ button {
   transition: background 180ms ease, color 180ms ease;
 }
 
-.btn-pill-outline:hover {
+#landing-shell .btn-pill-outline:hover {
   background: var(--accent-blue);
   color: #ffffff;
 }
 
-.link-chevron {
+#landing-shell .link-chevron {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -255,19 +263,17 @@ button {
   color: var(--link-blue);
 }
 
-.link-chevron:hover {
+#landing-shell .link-chevron:hover {
   text-decoration: underline;
 }
 
-/* ==========================================================================
-   Cinematic Real-Photo Inspection Showcase
-   ========================================================================== */
-.section-showcase {
+/* Real-Photo Inspection Showcase */
+#landing-shell .section-showcase {
   background: var(--surface);
   padding: 0 0 110px;
 }
 
-.stage-frame {
+#landing-shell .stage-frame {
   background: #ffffff;
   border: 1px solid var(--surface-border);
   border-radius: 24px;
@@ -275,7 +281,7 @@ button {
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.06);
 }
 
-.stage-chrome {
+#landing-shell .stage-chrome {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -286,7 +292,7 @@ button {
   flex-wrap: wrap;
 }
 
-.stage-meta {
+#landing-shell .stage-meta {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -294,13 +300,13 @@ button {
   color: var(--text-primary);
 }
 
-.stage-controls {
+#landing-shell .stage-controls {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-.segmented-tabs {
+#landing-shell .segmented-tabs {
   display: inline-flex;
   padding: 3px;
   border-radius: 9999px;
@@ -308,7 +314,7 @@ button {
   gap: 2px;
 }
 
-.seg-tab {
+#landing-shell .seg-tab {
   padding: 5px 12px;
   border-radius: 9999px;
   font-size: 12px;
@@ -317,17 +323,17 @@ button {
   transition: background 180ms ease, color 180ms ease;
 }
 
-.seg-tab:hover {
+#landing-shell .seg-tab:hover {
   color: var(--text-primary);
 }
 
-.seg-tab.is-active {
+#landing-shell .seg-tab.is-active {
   background: #ffffff;
   color: var(--text-primary);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
-.gate-pill {
+#landing-shell .gate-pill {
   display: inline-flex;
   align-items: center;
   padding: 4px 11px;
@@ -338,22 +344,22 @@ button {
   letter-spacing: 0.03em;
 }
 
-.gate-rework {
+#landing-shell .gate-rework {
   background: rgba(217, 45, 32, 0.1);
   color: var(--sig-error);
 }
 
-.gate-hold {
+#landing-shell .gate-hold {
   background: rgba(181, 71, 8, 0.1);
   color: var(--sig-warn);
 }
 
-.gate-release {
+#landing-shell .gate-release {
   background: rgba(21, 128, 61, 0.1);
   color: var(--sig-pass);
 }
 
-.stage-viewport {
+#landing-shell .stage-viewport {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -361,7 +367,7 @@ button {
   overflow: hidden;
 }
 
-.stage-photo {
+#landing-shell .stage-photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -370,7 +376,7 @@ button {
   -webkit-user-drag: none;
 }
 
-.stage-overlay {
+#landing-shell .stage-overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -378,32 +384,30 @@ button {
   pointer-events: none;
 }
 
-.defect-layer {
+#landing-shell .defect-layer {
   display: none;
 }
 
-.defect-layer.is-active {
+#landing-shell .defect-layer.is-active {
   display: block;
 }
 
-/* ==========================================================================
-   Section Bands & Apple Bento Grid (#f5f5f7 on #ffffff, rounded-3xl / 24px)
-   ========================================================================== */
-.section-band {
+/* Section Bands & Apple Bento Grid */
+#landing-shell .section-band {
   background: var(--bg);
   padding: 110px 0;
 }
 
-.section-band:nth-of-type(even) {
+#landing-shell .section-band:nth-of-type(even) {
   background: var(--surface);
 }
 
-.section-head {
+#landing-shell .section-head {
   text-align: center;
   margin-bottom: 56px;
 }
 
-.section-headline {
+#landing-shell .section-headline {
   font-size: clamp(32px, 4.5vw, 48px);
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -412,21 +416,21 @@ button {
   margin-bottom: 14px;
 }
 
-.section-band .hero-subtitle {
+#landing-shell .section-band .hero-subtitle {
   color: var(--text-muted);
 }
 
-.bento-grid {
+#landing-shell .bento-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
-.bento-3 {
+#landing-shell .bento-3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.bento-card {
+#landing-shell .bento-card {
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: 24px;
@@ -437,11 +441,11 @@ button {
   gap: 14px;
 }
 
-.section-band:nth-of-type(even) .bento-card {
+#landing-shell .section-band:nth-of-type(even) .bento-card {
   background: #ffffff;
 }
 
-.bento-wide {
+#landing-shell .bento-wide {
   grid-column: span 2;
   flex-direction: row;
   align-items: center;
@@ -449,21 +453,21 @@ button {
   gap: 32px;
 }
 
-.bento-copy {
+#landing-shell .bento-copy {
   max-width: 600px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.bento-kicker {
+#landing-shell .bento-kicker {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
-.bento-title {
+#landing-shell .bento-title {
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.025em;
@@ -471,13 +475,13 @@ button {
   color: var(--text-primary);
 }
 
-.bento-desc {
+#landing-shell .bento-desc {
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-muted);
 }
 
-.bento-stat {
+#landing-shell .bento-stat {
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -485,24 +489,22 @@ button {
   white-space: nowrap;
 }
 
-.gate-card {
+#landing-shell .gate-card {
   align-items: flex-start;
   justify-content: flex-start;
 }
 
-.section-final {
+#landing-shell .section-final {
   padding-bottom: 120px;
 }
 
-.final-cta {
+#landing-shell .final-cta {
   margin-top: 48px;
   text-align: center;
 }
 
-/* ==========================================================================
-   Footer
-   ========================================================================== */
-.apple-footer {
+/* Footer */
+#landing-shell .apple-footer {
   background: var(--surface);
   border-top: 1px solid var(--surface-border);
   padding: 28px 0;
@@ -510,7 +512,7 @@ button {
   color: var(--text-muted);
 }
 
-.footer-inner {
+#landing-shell .footer-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -518,26 +520,23 @@ button {
   flex-wrap: wrap;
 }
 
-.footer-links {
+#landing-shell .footer-links {
   display: flex;
   align-items: center;
   gap: 20px;
 }
 
-.footer-links a:hover {
+#landing-shell .footer-links a:hover {
   color: var(--text-primary);
 }
 
-/* ==========================================================================
-   Responsive Breakpoints (1024px, 768px, 375px)
-   ========================================================================== */
 @media (max-width: 900px) {
-  .bento-grid,
-  .bento-3 {
+  #landing-shell .bento-grid,
+  #landing-shell .bento-3 {
     grid-template-columns: 1fr;
   }
 
-  .bento-wide {
+  #landing-shell .bento-wide {
     grid-column: span 1;
     flex-direction: column;
     align-items: flex-start;
@@ -545,30 +544,30 @@ button {
 }
 
 @media (max-width: 768px) {
-  .nav-links {
+  #landing-shell .nav-links {
     display: none;
   }
 
-  .section-hero {
+  #landing-shell .section-hero {
     padding: 108px 0 48px;
   }
 
-  .section-band {
+  #landing-shell .section-band {
     padding: 84px 0;
   }
 
-  .bento-card {
+  #landing-shell .bento-card {
     padding: 26px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
+  html:has(body.mode-landing) {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
+  #landing-shell *,
+  #landing-shell *::before,
+  #landing-shell *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
