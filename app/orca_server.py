@@ -10,6 +10,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
@@ -46,7 +47,7 @@ DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
 REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 ALLOWED_DATA_ROOTS = (ROOT / "tests" / "fixtures", ROOT / "private")
-MAX_SESSIONS = 16
+MAX_SESSIONS = 128
 
 
 @dataclass
@@ -78,6 +79,8 @@ class ReviewedUpdateRequest(BaseModel):
 
 
 _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
+_SESSION_LOCK = threading.Lock()
+_REVIEWED_LOCK = threading.Lock()
 
 app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 if WEB_DIR.is_dir():
@@ -163,18 +166,23 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
 
 
 def _get_session(session_id: str) -> CachedSession:
-    session = _SESSION_CACHE.get(session_id)
-    if session is None:
-        raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
-    _SESSION_CACHE.move_to_end(session_id)
-    return session
+    with _SESSION_LOCK:
+        session = _SESSION_CACHE.get(session_id)
+        if session is None:
+            raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
+        _SESSION_CACHE.move_to_end(session_id)
+        return session
 
 
 def _store_session(session: CachedSession) -> None:
-    _SESSION_CACHE[session.session_id] = session
-    _SESSION_CACHE.move_to_end(session.session_id)
-    while len(_SESSION_CACHE) > MAX_SESSIONS:
-        _, evicted = _SESSION_CACHE.popitem(last=False)
+    evicted_sessions: list[CachedSession] = []
+    with _SESSION_LOCK:
+        _SESSION_CACHE[session.session_id] = session
+        _SESSION_CACHE.move_to_end(session.session_id)
+        while len(_SESSION_CACHE) > MAX_SESSIONS:
+            _, evicted = _SESSION_CACHE.popitem(last=False)
+            evicted_sessions.append(evicted)
+    for evicted in evicted_sessions:
         _remove_session_assets(evicted)
 
 
@@ -184,9 +192,11 @@ def _remove_session_assets(session: CachedSession) -> None:
 
 
 def _clear_session_cache() -> None:
-    for session in _SESSION_CACHE.values():
+    with _SESSION_LOCK:
+        sessions = list(_SESSION_CACHE.values())
+        _SESSION_CACHE.clear()
+    for session in sessions:
         _remove_session_assets(session)
-    _SESSION_CACHE.clear()
 
 
 atexit.register(_clear_session_cache)
@@ -287,10 +297,20 @@ def _save_reviewed_file(reviewed: dict[str, dict[str, str]]) -> None:
                 "reason": meta.get("reason", ""),
             }
         )
-    REVIEWED_PATH.write_text(
-        json.dumps({"reviewed": items}, indent=2, ensure_ascii=False),
-        encoding="utf-8",
+    payload = json.dumps({"reviewed": items}, indent=2, ensure_ascii=False)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=".reviewed_",
+        suffix=".tmp",
+        dir=str(REVIEWED_PATH.parent),
     )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.replace(tmp_name, REVIEWED_PATH)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
 
 
 def _annotation_area_px2(ann: AnnotationRecord) -> float:
@@ -456,6 +476,15 @@ def serve_index() -> Response:
     if index_path.is_file():
         return FileResponse(index_path)
     return JSONResponse({"detail": "Web UI not found"}, status_code=404)
+
+
+@app.get("/landing")
+def serve_landing() -> Response:
+    """Serve the T022 Auto-QC landing page HTML if present, or 404 JSON otherwise."""
+    landing_path = WEB_DIR / "landing.html"
+    if landing_path.is_file():
+        return FileResponse(landing_path)
+    return JSONResponse({"detail": "Landing page not found"}, status_code=404)
 
 
 @app.get("/api/config")
@@ -762,20 +791,21 @@ def get_overlay(
 def post_reviewed(body: ReviewedUpdateRequest) -> dict[str, Any]:
     """Persist a WARNING review decision and recompute the session gate."""
     session = _get_session(body.session_id)
-    reviewed = _load_initial_reviewed()
     wkey = f"{body.frame_id}|{body.annotation_id}|{body.error_type}"
 
-    if body.acknowledged:
-        reviewed[wkey] = {"reason": body.reason or "Đã kiểm tra mắt, hợp lệ"}
-    else:
-        reviewed.pop(wkey, None)
+    with _REVIEWED_LOCK:
+        reviewed = _load_initial_reviewed()
+        if body.acknowledged:
+            reviewed[wkey] = {"reason": body.reason or "Đã kiểm tra mắt, hợp lệ"}
+        else:
+            reviewed.pop(wkey, None)
 
-    _save_reviewed_file(reviewed)
-    gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
-        _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
-    )
-    session.gate_decision = gate_decision
-    session.reviewed_warnings = dict(reviewed)
+        _save_reviewed_file(reviewed)
+        gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
+            _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
+        )
+        session.gate_decision = gate_decision
+        session.reviewed_warnings = dict(reviewed)
 
     return {
         "gate_decision": gate_decision,
