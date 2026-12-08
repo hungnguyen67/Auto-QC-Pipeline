@@ -73,9 +73,9 @@ const I18N = {
     spatial_title: "Bản đồ Không gian Lỗi (1280×720 Projection)",
     spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
     loupe_cta: "Bấm để soi →",
-    cvat_section_title: "CVAT Local (Read-Only)",
-    cvat_btn_test: "Kiểm tra",
-    cvat_btn_pull: "Kéo & Chạy QC",
+    cvat_section_title: "Kết nối CVAT Local (Chỉ đọc)",
+    cvat_btn_test: "Kiểm tra kết nối",
+    cvat_btn_pull: "Kéo CVAT & Chạy QC",
     cvat_btn_open_frame: "Mở Frame trên CVAT",
   },
   en: {
@@ -137,9 +137,9 @@ const I18N = {
     spatial_title: "Spatial Defect Projection (1280×720)",
     spatial_hint: "Hover a footprint or rule bar · Click to inspect",
     loupe_cta: "Click to inspect →",
-    cvat_section_title: "CVAT Local (Read-Only)",
-    cvat_btn_test: "Test",
-    cvat_btn_pull: "Pull & Run QC",
+    cvat_section_title: "CVAT Local Connection (Read-Only)",
+    cvat_btn_test: "Test Connection",
+    cvat_btn_pull: "Pull CVAT & Run QC",
     cvat_btn_open_frame: "Open Frame in CVAT",
   },
 };
@@ -303,7 +303,9 @@ function applyLanguage(lang) {
   }
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
-    if (key) el.textContent = t(key);
+    if (!key) return;
+    const translated = (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key];
+    if (translated) el.textContent = translated;
   });
   try {
     window.localStorage.setItem("t022_lang", state.lang);
