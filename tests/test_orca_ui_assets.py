@@ -33,6 +33,12 @@ REQUIRED_IDS = [
     "select-preset",
     "btn-run-preset",
     "input-file",
+    "guideline-drop-zone",
+    "btn-download-guideline-template",
+    "input-guideline-file",
+    "guideline-preview",
+    "btn-apply-guideline",
+    "btn-clear-guideline",
     "btn-use-demo",
     "active-source-label",
     "input-images-dir",
@@ -146,6 +152,13 @@ def test_root_serves_orca_index_html_with_required_landmarks() -> None:
     assert 'id="overlay-img"' in html and 'draggable="false"' in html
     assert 'value="cvat_semantic_seg"' in html
     assert 'value="bdd100k"' in html
+
+
+def test_guideline_upload_ui_calls_preview_and_requires_confirmation() -> None:
+    app_js = APP_JS.read_text(encoding="utf-8")
+    assert '"/api/guideline/preview"' in app_js
+    assert 'fd.append("guideline_config"' in app_js
+    assert "saveConfirmedGuideline" in app_js
 
 
 def test_styles_css_has_oled_tokens_fonts_and_a11y_rules() -> None:

@@ -212,7 +212,7 @@ python scripts/run_demo.py
 Server khởi chạy tại `http://127.0.0.1:8000` (tùy chọn `--port <cổng>` hoặc `--no-browser`). Giao diện hỗ trợ:
 - **1-click Presets** (chạy ngay Demo Sample hoặc 3 gói Mentor Test A/B/C không cần gõ đường dẫn).
 - **Gate Verdict Plate** (`REWORK` / `HOLD` / `RELEASE`) + 4 chỉ số Telemetry + biểu đồ `By Rule` / `By Class` bấm drilldown trực tiếp.
-- **Inspect Workbench:** ảnh overlay `1280 × 720` trên sân khấu tối, pan/zoom/`Fit`, **Frame Loupe**, **Spatial Map**, **Repair Preview** (Read-Only), nút **Copy** nội dung CVAT Issue.
+- **Inspect Workbench:** ảnh overlay `1280 × 720` trên sân khấu tối, pan/zoom/`Fit` (double-click ảnh hoặc nút `Fit` để xem ở 100% kích thước gốc), **Frame Loupe**, **Spatial Map**, **Repair Preview** (Read-Only), nút **Copy** nội dung CVAT Issue.
 - **Warning Sign-off:** duyệt đơn lẻ hoặc hàng loạt (`Acknowledge` / `Undo`), lưu tại `reports/reviewed_warnings.json` mà không sửa file nguồn.
 - **Song ngữ VN/EN**, chế độ **Light / OLED Dark**, và tải báo cáo **Export CSV / Export JSON**.
 

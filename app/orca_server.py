@@ -28,6 +28,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+if __package__:
+    from .guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
+else:
+    from guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
 if str(SRC_DIR) not in sys.path:
@@ -43,6 +48,7 @@ from qc_engine.reporter import write_reports  # noqa: E402
 from qc_engine.visualizer import draw_overlay  # noqa: E402
 
 CONFIG_PATH = ROOT / "configs" / "qc_config.yaml"
+GUIDELINE_TEMPLATE_PATH = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.docx"
 DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
 REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -65,6 +71,8 @@ class CachedSession:
     reviewed_warnings: dict[str, dict[str, str]]
     assets_dir: Optional[Path] = None
     source_name: str = ""
+    guideline_id: Optional[str] = None
+    guideline_version: Optional[str] = None
 
 
 class ReviewedUpdateRequest(BaseModel):
@@ -208,11 +216,12 @@ def _build_override_config(
     min_w: float,
     dup_iou: float,
     warn_hold_ratio: float,
+    min_h: Optional[float] = None,
 ) -> QCConfig:
     raw = json.loads(json.dumps(base_cfg.raw))
     raw["rules"]["bbox_bounds"]["tolerance_px"] = float(tol_px)
     raw["rules"]["bbox_tiny"]["min_width_px"] = float(min_w)
-    raw["rules"]["bbox_tiny"]["min_height_px"] = float(min_w)
+    raw["rules"]["bbox_tiny"]["min_height_px"] = float(min_h if min_h is not None else min_w)
     raw["rules"]["bbox_duplicate"]["iou_error_threshold"] = float(dup_iou)
     raw["gate"]["warn_ratio_hold"] = float(warn_hold_ratio)
     cfg_sha = hashlib.sha256(json.dumps(raw, sort_keys=True).encode("utf-8")).hexdigest()
@@ -223,6 +232,149 @@ def _build_override_config(
         gate=raw["gate"],
         rules=raw["rules"],
     )
+
+
+def _merge_guideline_config(base_cfg: QCConfig, guideline_config: Any) -> QCConfig:
+    if not isinstance(guideline_config, dict):
+        raise ValueError("qc_config must be a mapping.")
+    allowed_keys = {"dataset", "gate", "class_alias_map", "profiles", "rules"}
+    unknown_keys = set(guideline_config) - allowed_keys
+    if unknown_keys:
+        raise ValueError(f"Unsupported qc_config keys: {', '.join(sorted(unknown_keys))}")
+    profile_updates = guideline_config.get("profiles", {})
+    if not isinstance(profile_updates, dict):
+        raise ValueError("qc_config profiles must be a mapping.")
+    unknown_profiles = set(profile_updates) - set(base_cfg.profiles)
+    if unknown_profiles:
+        raise ValueError(f"Unsupported QC profiles: {', '.join(sorted(unknown_profiles))}")
+
+    raw = json.loads(json.dumps(base_cfg.raw))
+
+    def merge(target: dict[str, Any], updates: dict[str, Any]) -> None:
+        for key, value in updates.items():
+            if key == "profiles":
+                for profile_name, profile_config in value.items():
+                    target[key][profile_name] = profile_config
+                continue
+            if isinstance(value, dict) and isinstance(target.get(key), dict):
+                merge(target[key], value)
+            else:
+                target[key] = value
+
+    try:
+        merge(raw, guideline_config)
+    except RecursionError as exc:
+        raise ValueError("qc_config is nested too deeply.") from exc
+    if not all(isinstance(raw.get(key), dict) for key in allowed_keys):
+        raise ValueError("qc_config must contain valid dataset, gate, profiles, and rules mappings.")
+    if not all(isinstance(value, dict) for value in raw["profiles"].values()):
+        raise ValueError("Every qc_config profile must be a mapping.")
+    if not all(isinstance(value, dict) for value in raw["rules"].values()):
+        raise ValueError("Every qc_config rule must be a mapping.")
+
+    dataset = raw["dataset"]
+    profile = dataset.get("profile")
+    dataset_format = dataset.get("format")
+    if not isinstance(profile, str) or profile not in raw["profiles"]:
+        raise ValueError(f"qc_config selects an unknown profile: {profile!r}")
+    if dataset_format not in {"cvat_xml", "bdd100k"}:
+        raise ValueError(f"qc_config selects an unsupported format: {dataset_format!r}")
+    expected_format = "bdd100k" if profile == "bdd100k" else "cvat_xml"
+    if dataset_format != expected_format:
+        raise ValueError(f"qc_config profile {profile!r} requires format {expected_format!r}.")
+
+    def number(mapping: dict[str, Any], key: str, label: str) -> float:
+        value = mapping.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            raise ValueError(f"qc_config {label} must be a finite number.")
+        return float(value)
+
+    bounds = raw["rules"].get("bbox_bounds")
+    tiny = raw["rules"].get("bbox_tiny")
+    duplicate = raw["rules"].get("bbox_duplicate")
+    if not all(isinstance(value, dict) for value in (bounds, tiny, duplicate)):
+        raise ValueError("qc_config must define bbox_bounds, bbox_tiny, and bbox_duplicate rules.")
+    tolerance = number(bounds, "tolerance_px", "bbox_bounds.tolerance_px")
+    min_width = number(tiny, "min_width_px", "bbox_tiny.min_width_px")
+    min_height = number(tiny, "min_height_px", "bbox_tiny.min_height_px")
+    duplicate_iou = number(duplicate, "iou_error_threshold", "bbox_duplicate.iou_error_threshold")
+    warn_ratio = number(raw["gate"], "warn_ratio_hold", "gate.warn_ratio_hold")
+    if not 0 <= tolerance <= 10:
+        raise ValueError("qc_config bbox bounds tolerance must be between 0 and 10 px.")
+    if not math.isclose(tolerance * 2, round(tolerance * 2), abs_tol=1e-9):
+        raise ValueError("qc_config bbox bounds tolerance must use 0.5 px increments.")
+    if not 1 <= min_width <= 50 or not 1 <= min_height <= 50:
+        raise ValueError("qc_config minimum box width and height must be between 1 and 50 px.")
+    if not math.isclose(min_width, round(min_width), abs_tol=1e-9):
+        raise ValueError("qc_config minimum box width must use whole-pixel increments.")
+    if not 0.5 <= duplicate_iou <= 0.99:
+        raise ValueError("qc_config duplicate IoU threshold must be between 0.50 and 0.99.")
+    if not math.isclose(duplicate_iou * 100, round(duplicate_iou * 100), abs_tol=1e-9):
+        raise ValueError("qc_config duplicate IoU threshold must use 0.01 increments.")
+    if not 0 <= warn_ratio <= 1:
+        raise ValueError("qc_config gate.warn_ratio_hold must be between 0 and 1.")
+    if not math.isclose(warn_ratio * 100, round(warn_ratio * 100), abs_tol=1e-9):
+        raise ValueError("qc_config gate.warn_ratio_hold must use whole-percentage increments.")
+
+    try:
+        canonical_config = json.dumps(raw, sort_keys=True, allow_nan=False).encode("utf-8")
+    except (TypeError, ValueError, RecursionError) as exc:
+        raise ValueError("qc_config values must be finite JSON-compatible data.") from exc
+    aliases = {str(key): str(value) for key, value in raw["class_alias_map"].items()}
+    config_sha256 = hashlib.sha256(canonical_config).hexdigest()
+    return replace(
+        base_cfg,
+        raw=raw,
+        config_sha256=config_sha256,
+        dataset=raw["dataset"],
+        gate=raw["gate"],
+        class_alias_map=aliases,
+        profiles=raw["profiles"],
+        rules=raw["rules"],
+    )
+
+
+def _guideline_preview(cfg: QCConfig, guideline: dict[str, Any]) -> dict[str, Any]:
+    dataset = cfg.dataset
+    expected_size = dataset.get("expected_image_size")
+    image_size = (
+        f"{expected_size[0]} × {expected_size[1]} px"
+        if isinstance(expected_size, list) and len(expected_size) == 2
+        else "Not specified"
+    )
+    thresholds = [{"label": "Expected image size", "value": image_size}]
+
+    def append_values(prefix: str, values: Any) -> None:
+        if isinstance(values, dict):
+            for key, value in values.items():
+                append_values(f"{prefix}.{key}" if prefix else str(key), value)
+        elif isinstance(values, list):
+            thresholds.append({"label": prefix, "value": ", ".join(str(value) for value in values)})
+        elif isinstance(values, bool):
+            thresholds.append({"label": prefix, "value": "enabled" if values else "disabled"})
+        elif isinstance(values, (int, float, str)):
+            thresholds.append({"label": prefix, "value": str(values)})
+
+    append_values("gate", cfg.gate)
+    append_values("rules", cfg.rules)
+    append_values(f"profile.{dataset['profile']}", cfg.get_profile(dataset["profile"]))
+    return {
+        "guideline": {
+            "id": guideline["id"],
+            "version": guideline["version"],
+            "approval_status": guideline["approval_status"],
+        },
+        "profile": dataset["profile"],
+        "dataset_format": dataset["format"],
+        "defaults": {
+            "tolerance_px": float(cfg.rules["bbox_bounds"]["tolerance_px"]),
+            "min_width_px": float(cfg.rules["bbox_tiny"]["min_width_px"]),
+            "iou_error_threshold": float(cfg.rules["bbox_duplicate"]["iou_error_threshold"]),
+            "warn_ratio_hold_pct": int(round(float(cfg.gate["warn_ratio_hold"]) * 100)),
+        },
+        "thresholds": thresholds,
+        "config": cfg.raw,
+    }
 
 
 def _error_to_dict(err: ErrorRecord) -> dict[str, Any]:
@@ -494,6 +646,8 @@ def get_config() -> dict[str, Any]:
     return {
         "profiles": list(cfg.profiles.keys()),
         "formats": ["cvat_xml", "bdd100k"],
+        "default_profile": cfg.dataset["profile"],
+        "default_format": cfg.dataset["format"],
         "defaults": {
             "tolerance_px": float(cfg.rules["bbox_bounds"]["tolerance_px"]),
             "min_width_px": float(cfg.rules["bbox_tiny"]["min_width_px"]),
@@ -521,6 +675,32 @@ def get_presets() -> dict[str, Any]:
     return {"presets": presets}
 
 
+@app.post("/api/guideline/preview")
+async def preview_guideline(file: UploadFile = File(...)) -> dict[str, Any]:
+    """Extract and validate a guideline without changing the server's default config."""
+    content = await file.read(MAX_GUIDELINE_BYTES + 1)
+    if len(content) > MAX_GUIDELINE_BYTES:
+        raise HTTPException(status_code=413, detail="Guideline file exceeds the 10 MB upload limit.")
+    try:
+        guideline = parse_guideline_document(file.filename or "", content)
+        cfg = _merge_guideline_config(load_config(CONFIG_PATH), guideline["qc_config"])
+    except (GuidelineImportError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return _guideline_preview(cfg, guideline)
+
+
+@app.get("/api/guideline/template")
+def download_guideline_template() -> FileResponse:
+    """Download the editable Vietnamese DOCX guideline form."""
+    if not GUIDELINE_TEMPLATE_PATH.is_file():
+        raise HTTPException(status_code=404, detail="Vietnamese guideline template is unavailable.")
+    return FileResponse(
+        GUIDELINE_TEMPLATE_PATH,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        filename="T022_Guideline_Form_VI.docx",
+    )
+
+
 @app.post("/api/run")
 async def post_run(
     profile: str = Form("cvat_bbox_polygon_polyline"),
@@ -533,10 +713,38 @@ async def post_run(
     min_width_px: float = Form(8.0),
     iou_error_threshold: float = Form(0.90),
     warn_ratio_hold_pct: float = Form(10.0),
+    guideline_config: str = Form(""),
+    guideline_id: str = Form(""),
+    guideline_version: str = Form(""),
     file: Optional[UploadFile] = File(default=None),
 ) -> dict[str, Any]:
     """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
     base_cfg = load_config(CONFIG_PATH)
+    guideline_config_json = guideline_config.strip()
+    guideline_id = guideline_id.strip()
+    guideline_version = guideline_version.strip()
+    if guideline_config_json:
+        if not guideline_id or not guideline_version:
+            raise HTTPException(
+                status_code=400,
+                detail="Confirmed guideline ID and version are required with guideline_config.",
+            )
+        try:
+            uploaded_config = json.loads(guideline_config_json)
+            base_cfg = _merge_guideline_config(base_cfg, uploaded_config)
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid guideline config: {exc}") from exc
+        if profile != base_cfg.dataset["profile"] or dataset_format != base_cfg.dataset["format"]:
+            raise HTTPException(
+                status_code=400,
+                detail="Selected profile and format must match the confirmed guideline.",
+            )
+    elif guideline_id or guideline_version:
+        raise HTTPException(status_code=400, detail="Guideline metadata requires guideline_config.")
+    else:
+        guideline_id = ""
+        guideline_version = ""
+
     images_dir_warning: Optional[str] = None
     cleaned_preset_id = preset_id.strip()
     cleaned_images_dir = images_dir.strip()
@@ -552,6 +760,13 @@ async def post_run(
             raise HTTPException(status_code=404, detail=f"Unknown preset: {cleaned_preset_id}")
         profile = preset["profile"]
         dataset_format = preset["dataset_format"]
+        if guideline_config_json and (
+            profile != base_cfg.dataset["profile"] or dataset_format != base_cfg.dataset["format"]
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Selected preset profile and format do not match the confirmed guideline.",
+            )
         cleaned_images_dir = str(preset["images_dir"])
         cleaned_ins_seg_dir = (
             str(preset["ins_seg_dir"])
@@ -626,12 +841,18 @@ async def post_run(
         raise HTTPException(status_code=400, detail=f"Unsupported dataset_format: {dataset_format}")
 
     warn_hold_ratio = float(warn_ratio_hold_pct) / 100.0
+    guideline_min_height = (
+        float(base_cfg.rules["bbox_tiny"]["min_height_px"])
+        if guideline_config_json
+        else None
+    )
     active_cfg = _build_override_config(
         base_cfg,
         tol_px=tolerance_px,
         min_w=min_width_px,
         dup_iou=iou_error_threshold,
         warn_hold_ratio=warn_hold_ratio,
+        min_h=guideline_min_height,
     )
 
     try:
@@ -673,6 +894,8 @@ async def post_run(
             reviewed_warnings=dict(reviewed),
             assets_dir=uploaded_asset_dir,
             source_name=source_name,
+            guideline_id=guideline_id or None,
+            guideline_version=guideline_version or None,
         )
     )
 
@@ -692,6 +915,11 @@ async def post_run(
         "profile": profile,
         "dataset_format": dataset_format,
         "config_sha256": active_cfg.config_sha256,
+        "guideline": (
+            {"id": guideline_id, "version": guideline_version}
+            if guideline_id and guideline_version
+            else None
+        ),
         "gate_decision": gate_decision,
         "summary": result.summary,
         "errors": [_error_to_dict(e) for e in result.errors],
@@ -722,6 +950,11 @@ def get_session_result(session_id: str) -> dict[str, Any]:
         "profile": session.profile,
         "dataset_format": session.dataset_format,
         "config_sha256": session.config.config_sha256,
+        "guideline": (
+            {"id": session.guideline_id, "version": session.guideline_version}
+            if session.guideline_id and session.guideline_version
+            else None
+        ),
         "gate_decision": session.gate_decision,
         "summary": session.result.summary,
         "errors": [_error_to_dict(error) for error in session.result.errors],

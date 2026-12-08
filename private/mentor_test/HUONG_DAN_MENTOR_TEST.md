@@ -78,7 +78,7 @@ Mentor có thể thực thi kiểm thử bằng **Auto-QC Web App** (khuyến ng
    - **`Profile C · Mentor Test (BDD100K + ins_seg)`** → chạy `TS-03`.
 3. Quan sát khu vực **Analysis & Decision**:
    - Xác minh quyết định Gate (`REWORK`), số lượng `ERROR` / `WARNING` và biểu đồ phân bố (**By Rule**, **By Class**).
-   - Bấm vào từng dòng trong danh sách lỗi để kiểm tra **Inspector** (overlay khung đỏ/xanh lá/cyan, dấu `+` đỏ tại điểm tự cắt, zoom & nút **Fit**).
+   - Bấm vào từng dòng trong danh sách lỗi để kiểm tra **Inspector** (overlay khung đỏ/xanh lá/cyan, dấu `+` đỏ tại điểm tự cắt, zoom & nút **Fit**). Double-click ảnh hoặc nút **Fit** để xem ở `100%` kích thước gốc; click một lần **Fit** để vừa ảnh vào khung.
    - Thử chức năng **Warning Sign-off** (**Acknowledge** / **Undo**), nút **Copy** nội dung Issue và **Export CSV** / **Export JSON**.
 
 ### 4.2 Quy trình B — Kiểm thử qua Dòng lệnh (CLI Headless)

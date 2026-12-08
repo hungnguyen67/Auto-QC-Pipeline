@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,14 +9,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-    rel="stylesheet"
-  />
+    rel="stylesheet" />
   <link id="css-app" rel="stylesheet" href="/static/styles.css" />
   <link id="css-landing" rel="stylesheet" href="/static/landing.css" />
   <style>
     body.mode-landing #orca-shell,
-    body.mode-landing #frame-loupe { display: none !important; }
-    body.mode-app #landing-shell { display: none !important; }
+    body.mode-landing #frame-loupe {
+      display: none !important;
+    }
+
+    body.mode-app #landing-shell {
+      display: none !important;
+    }
   </style>
 
   <!-- ===== Tailwind CSS — TEST RUN ONLY (Play CDN) =====
@@ -29,6 +34,7 @@
     };
   </script>
 </head>
+
 <body class="mode-landing">
   <!-- ====================================================================
        PART 1: OUTER SHELL — APPLE.COM LIGHT LANDING PAGE (#landing-shell)
@@ -37,7 +43,8 @@
     <header class="apple-nav" role="banner">
       <div class="apple-nav-inner">
         <a class="brand-lockup" href="#hero" aria-label="Auto-QC Trang chủ">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+            aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="5" />
             <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
           </svg>
@@ -63,7 +70,8 @@
           <p class="eyebrow">T022 Pre-Submission Quality Control</p>
           <h1 class="hero-headline">Máy kiểm quy tắc.<br />Người kiểm ý nghĩa.</h1>
           <p class="hero-subtitle">
-            Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối, không chỉnh sửa dữ liệu gốc.
+            Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối,
+            không chỉnh sửa dữ liệu gốc.
           </p>
 
           <div class="cta-row">
@@ -83,43 +91,49 @@
               </div>
               <div class="stage-controls">
                 <div id="stage-layer-tabs" class="segmented-tabs" role="tablist" aria-label="Chế độ lớp lỗi">
-                  <button type="button" id="tab-oob" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="stage-tabpanel" data-layer="oob">Vượt biên</button>
-                  <button type="button" id="tab-bowtie" class="seg-tab" role="tab" aria-selected="false" aria-controls="stage-tabpanel" tabindex="-1" data-layer="bowtie">Tự cắt</button>
-                  <button type="button" id="tab-trunc" class="seg-tab" role="tab" aria-selected="false" aria-controls="stage-tabpanel" tabindex="-1" data-layer="trunc">Chạm mép</button>
+                  <button type="button" id="tab-oob" class="seg-tab is-active" role="tab" aria-selected="true"
+                    aria-controls="stage-tabpanel" data-layer="oob">Vượt biên</button>
+                  <button type="button" id="tab-bowtie" class="seg-tab" role="tab" aria-selected="false"
+                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="bowtie">Tự cắt</button>
+                  <button type="button" id="tab-trunc" class="seg-tab" role="tab" aria-selected="false"
+                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="trunc">Chạm mép</button>
                 </div>
                 <span id="stage-gate-pill" class="gate-pill gate-rework">REWORK</span>
               </div>
             </div>
 
             <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
-              <img
-                id="landing-stage-img"
-                src="/static/hero-frame.jpg?v=2"
-                alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi"
-                class="stage-photo"
-                width="1280"
-                height="720"
-                draggable="false"
-              />
+              <img id="landing-stage-img" src="/static/hero-frame.jpg?v=2"
+                alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi" class="stage-photo" width="1280"
+                height="720" draggable="false" />
               <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
                 <g id="layer-oob" class="defect-layer is-active">
-                  <rect x="1080" y="380" width="235" height="150" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A" stroke-width="3" />
-                  <line x1="1280" y1="355" x2="1280" y2="555" stroke="#FF453A" stroke-width="2" stroke-dasharray="8 6" />
+                  <rect x="1080" y="380" width="235" height="150" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A"
+                    stroke-width="3" />
+                  <line x1="1280" y1="355" x2="1280" y2="555" stroke="#FF453A" stroke-width="2"
+                    stroke-dasharray="8 6" />
                   <rect x="970" y="346" width="248" height="28" rx="6" fill="#FF453A" />
-                  <text x="982" y="365" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">BBOX_OUT_OF_BOUNDS +35px</text>
+                  <text x="982" y="365" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="500">BBOX_OUT_OF_BOUNDS +35px</text>
                 </g>
                 <g id="layer-bowtie" class="defect-layer">
-                  <polygon points="280,410 560,610 560,410 280,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A" stroke-width="3" />
-                  <polygon points="280,410 420,510 280,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
-                  <polygon points="560,410 420,510 560,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
+                  <polygon points="280,410 560,610 560,410 280,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A"
+                    stroke-width="3" />
+                  <polygon points="280,410 420,510 280,610" fill="none" stroke="#30D158" stroke-width="2"
+                    stroke-dasharray="7 5" />
+                  <polygon points="560,410 420,510 560,610" fill="none" stroke="#30D158" stroke-width="2"
+                    stroke-dasharray="7 5" />
                   <circle cx="420" cy="510" r="7" fill="#FF453A" />
                   <rect x="280" y="376" width="242" height="28" rx="6" fill="#FF453A" />
-                  <text x="292" y="395" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">POLYGON_SELF_INTERSECTION</text>
+                  <text x="292" y="395" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="500">POLYGON_SELF_INTERSECTION</text>
                 </g>
                 <g id="layer-trunc" class="defect-layer">
-                  <rect x="2" y="280" width="240" height="260" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A" stroke-width="3" />
+                  <rect x="2" y="280" width="240" height="260" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A"
+                    stroke-width="3" />
                   <rect x="14" y="246" width="276" height="28" rx="6" fill="#FF9F0A" />
-                  <text x="26" y="265" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
+                  <text x="26" y="265" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
                 </g>
               </svg>
             </div>
@@ -139,7 +153,8 @@
                 <span class="bento-kicker">READ-ONLY INVARIANCE</span>
                 <h3 class="bento-title">Tuyệt đối không sửa dữ liệu gốc.</h3>
                 <p class="bento-desc">
-                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, xuất báo cáo riêng biệt.
+                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, xuất báo cáo
+                  riêng biệt.
                 </p>
               </div>
               <div class="bento-visual visual-pipeline" aria-hidden="true">
@@ -165,7 +180,8 @@
                 <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
                 <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu click.</h3>
                 <p class="bento-desc">
-                  Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span class="mono">occluded</span>).
+                  Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span
+                    class="mono">occluded</span>).
                 </p>
               </div>
               <div class="card-visual-box" aria-hidden="true">
@@ -180,7 +196,8 @@
                 <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
                 <h3 class="bento-title">Từ đường cong Bezier đến Mask–BBox.</h3>
                 <p class="bento-desc">
-                  Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span class="mono">IoU + Δ_max</span> trên 10K bitmask.
+                  Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span
+                    class="mono">IoU + Δ_max</span> trên 10K bitmask.
                 </p>
               </div>
               <div class="card-visual-box" aria-hidden="true">
@@ -195,15 +212,19 @@
                 <span class="bento-kicker">DETERMINISTIC ENGINE</span>
                 <h3 class="bento-title">Cùng một dữ liệu, một kết quả duy nhất.</h3>
                 <p class="bento-desc">
-                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 và xuất báo cáo CSV / JSON chuẩn hóa.
+                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 và xuất báo cáo
+                  CSV / JSON chuẩn hóa.
                 </p>
                 <div>
-                  <button type="button" class="link-chevron" data-enter-app>Chạy thử ngay <span aria-hidden="true">›</span></button>
+                  <button type="button" class="link-chevron" data-enter-app>Chạy thử ngay <span
+                      aria-hidden="true">›</span></button>
                 </div>
               </div>
               <div class="bento-visual visual-code mono" aria-hidden="true">
-                <div class="code-line"><span class="code-k">config_sha256</span> <span class="code-v">"9f4c82a1e04b..."</span></div>
-                <div class="code-line"><span class="code-k">gate_decision</span> <span class="code-err">"REWORK"</span></div>
+                <div class="code-line"><span class="code-k">config_sha256</span> <span
+                    class="code-v">"9f4c82a1e04b..."</span></div>
+                <div class="code-line"><span class="code-k">gate_decision</span> <span class="code-err">"REWORK"</span>
+                </div>
                 <div class="code-line"><span class="code-k">total_frames</span> <span class="code-v">24</span></div>
               </div>
             </article>
@@ -241,7 +262,8 @@
               </div>
               <span class="bento-kicker">PROFILE B</span>
               <h3 class="bento-title">Semantic Seg</h3>
-              <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span> và khe hở.</p>
+              <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>
+                và khe hở.</p>
             </article>
 
             <article class="bento-card profile-card">
@@ -251,7 +273,8 @@
               </div>
               <span class="bento-kicker">PROFILE C</span>
               <h3 class="bento-title">BDD100K</h3>
-              <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA bitmask.</p>
+              <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA
+                bitmask.</p>
             </article>
           </div>
         </div>
@@ -268,13 +291,15 @@
             <div class="bento-card gate-card">
               <span class="gate-pill gate-rework">REWORK</span>
               <h3 class="bento-title">Chặn nộp</h3>
-              <p class="bento-desc">Tồn tại ít nhất 1 lỗi mức <span class="mono">ERROR</span> hoặc sai cấu trúc bắt buộc.</p>
+              <p class="bento-desc">Tồn tại ít nhất 1 lỗi mức <span class="mono">ERROR</span> hoặc sai cấu trúc bắt
+                buộc.</p>
             </div>
 
             <div class="bento-card gate-card">
               <span class="gate-pill gate-hold">HOLD</span>
               <h3 class="bento-title">Chờ duyệt</h3>
-              <p class="bento-desc">0 lỗi <span class="mono">ERROR</span>, nhưng tỷ lệ frame có <span class="mono">WARNING</span> chưa ký duyệt đạt ngưỡng.</p>
+              <p class="bento-desc">0 lỗi <span class="mono">ERROR</span>, nhưng tỷ lệ frame có <span
+                  class="mono">WARNING</span> chưa ký duyệt đạt ngưỡng.</p>
             </div>
 
             <div class="bento-card gate-card">
@@ -311,13 +336,15 @@
     <header class="survey-nav" role="banner">
       <div class="survey-nav-left">
         <button type="button" id="btn-back-landing" class="btn-nav-outline" title="Quay lại trang giới thiệu">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+            aria-hidden="true">
             <polyline points="15 18 9 12 15 6" />
           </svg>
           <span>Giới thiệu</span>
         </button>
         <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Auto-QC Overview">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
             <rect x="3" y="3" width="18" height="18" rx="3" />
             <path d="M8 12.5l2.7 2.7L16.5 9" />
           </svg>
@@ -329,7 +356,8 @@
       <nav class="survey-nav-center" aria-label="Primary pages">
         <button type="button" class="nav-link is-active" data-view="overview" aria-current="page">
           <span data-i18n="nav_dashboard">Tổng quan</span>
-          <span class="nav-pill mono" id="nav-warnings-pill" title="Open warnings pending sign-off" aria-label="0 open warnings">0</span>
+          <span class="nav-pill mono" id="nav-warnings-pill" title="Open warnings pending sign-off"
+            aria-label="0 open warnings">0</span>
         </button>
         <button type="button" class="nav-link" data-view="workbench">
           <span data-i18n="nav_inspect">Soi lỗi</span>
@@ -340,28 +368,37 @@
       <div class="survey-nav-right">
         <div id="gate-badge" class="gate-badge gate-idle" role="status" aria-live="polite">IDLE</div>
 
-        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN" data-i18n-title="ttl_lang" aria-label="Switch language Vietnamese or English">VI</button>
+        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN"
+          data-i18n-title="ttl_lang" aria-label="Switch language Vietnamese or English">VI</button>
 
-        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)" data-i18n-title="ttl_help" aria-label="Open help and keyboard shortcuts">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)"
+          data-i18n-title="ttl_help" aria-label="Open help and keyboard shortcuts">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
             <circle cx="12" cy="12" r="9" />
             <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8" />
             <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none" />
           </svg>
         </button>
 
-        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối" data-i18n-title="ttl_theme" aria-label="Switch Light or Dark theme" aria-pressed="false">
-          <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối"
+          data-i18n-title="ttl_theme" aria-label="Switch Light or Dark theme" aria-pressed="false">
+          <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="1.9" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
           </svg>
-          <svg id="theme-icon-moon" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <svg id="theme-icon-moon" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
           </svg>
         </button>
 
-        <button type="button" id="btn-toggle-sidebar" class="btn-nav-outline" aria-label="Open settings drawer" aria-expanded="false" aria-controls="sidebar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <button type="button" id="btn-toggle-sidebar" class="btn-nav-outline" aria-label="Open settings drawer"
+          aria-expanded="false" aria-controls="sidebar">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+            aria-hidden="true">
             <line x1="4" y1="7" x2="20" y2="7" />
             <line x1="4" y1="17" x2="20" y2="17" />
             <circle cx="9" cy="7" r="2.2" fill="currentColor" />
@@ -370,10 +407,12 @@
           <span data-i18n="nav_settings">Cấu hình</span>
         </button>
 
-        <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)" data-i18n-title="ttl_run_qc">
+        <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)"
+          data-i18n-title="ttl_run_qc">
           <span class="btn-spinner is-hidden" id="run-qc-spinner" aria-hidden="true"></span>
           <span id="run-qc-label" data-i18n="nav_run_qc">Chạy QC</span>
-          <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật" data-i18n-title="ttl_dirty" aria-hidden="true"></span>
+          <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật"
+            data-i18n-title="ttl_dirty" aria-hidden="true"></span>
         </button>
       </div>
     </header>
@@ -381,7 +420,8 @@
     <!-- Global Inline Warning Banner (surfaces images_dir_warning outside collapsed drawer) -->
     <div id="global-images-warning" class="global-warn-bar is-hidden" role="alert">
       <div class="global-warn-inner">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
           <path d="M12 3L2.5 20h19L12 3z" />
           <line x1="12" y1="10" x2="12" y2="14" />
           <circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none" />
@@ -393,14 +433,16 @@
 
     <!-- Slide-Over QC Configuration Drawer -->
     <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-    <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration" aria-hidden="true" inert>
+    <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration"
+      aria-hidden="true" inert>
       <div class="drawer-header">
         <div class="drawer-header-copy">
           <h2 class="drawer-title" data-i18n="drawer_title">QC Configuration</h2>
           <span class="drawer-subtitle" data-i18n="drawer_subtitle">Read-only · configs/qc_config.yaml</span>
         </div>
         <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Close settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
             <line x1="18" y1="6" x2="6" y2="18" />
             <line x1="6" y1="6" x2="18" y2="18" />
           </svg>
@@ -428,7 +470,34 @@
         </section>
 
         <section class="drawer-group">
-          <h3 class="drawer-group-title" data-i18n="grp_dataset_source">Dataset Source</h3>
+          <h3 class="drawer-group-title">QC Guideline theo lượt</h3>
+          <a id="btn-download-guideline-template" class="btn-outline btn-sm" href="/api/guideline/template" download>Tải
+            form guideline DOCX tiếng Việt</a>
+          <span class="field-hint">Tải form trống, điền các trường bắt buộc rồi upload lại để xem trước.</span>
+          <div id="guideline-drop-zone" class="guideline-drop-zone" role="button" tabindex="0"
+            aria-controls="input-guideline-file" aria-describedby="guideline-format-hint">
+            <strong>Thả guideline vào đây</strong>
+            <span>hoặc bấm để chọn PDF, DOCX, Markdown</span>
+          </div>
+          <input id="input-guideline-file" type="file" accept=".pdf,.docx,.md" class="is-hidden" />
+          <span id="guideline-format-hint" class="field-hint">
+            File cần có một khối YAML ```yaml chứa guideline và qc_config. PDF scan/OCR chưa hỗ trợ.
+          </span>
+          <div id="guideline-upload-status" class="field-hint" role="status"></div>
+          <div id="guideline-active" class="source-caption mono is-hidden">
+            <span id="guideline-active-label"></span>
+            <button type="button" id="btn-clear-guideline" class="btn-micro">Bỏ guideline</button>
+          </div>
+          <div id="guideline-preview" class="guideline-preview is-hidden">
+            <strong id="guideline-preview-title"></strong>
+            <span id="guideline-preview-meta" class="field-hint"></span>
+            <ul id="guideline-preview-thresholds" class="guideline-threshold-list"></ul>
+            <button type="button" id="btn-apply-guideline" class="btn-primary btn-sm">Xác nhận dùng guideline</button>
+          </div>
+        </section>
+
+        <section class="drawer-group">
+          <h3 class="drawer-group-title">Dataset Source</h3>
           <div class="field">
             <label for="select-preset" data-i18n="lbl_preset">Preset</label>
             <select id="select-preset" class="survey-select">
@@ -436,8 +505,10 @@
             </select>
           </div>
           <div class="drawer-row-actions">
-            <button type="button" id="btn-run-preset" class="btn-primary btn-sm" data-i18n="btn_load_preset">Load Preset</button>
-            <button type="button" id="btn-use-demo" class="btn-outline btn-sm" data-i18n="btn_demo_sample">Demo Sample</button>
+            <button type="button" id="btn-run-preset" class="btn-primary btn-sm" data-i18n="btn_load_preset">Load
+              Preset</button>
+            <button type="button" id="btn-use-demo" class="btn-outline btn-sm" data-i18n="btn_demo_sample">Demo
+              Sample</button>
           </div>
 
           <div class="field">
@@ -448,21 +519,25 @@
 
           <div class="field">
             <label for="input-images-dir" data-i18n="lbl_images_dir">Images Directory (optional override)</label>
-            <input id="input-images-dir" type="text" class="survey-input mono" placeholder="Relative path inside tests/fixtures or private/" data-i18n-ph="ph_images_dir" />
-            <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Managed automatically for presets.</span>
+            <input id="input-images-dir" type="text" class="survey-input mono"
+              placeholder="Relative path inside tests/fixtures or private/" data-i18n-ph="ph_images_dir" />
+            <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Managed automatically for
+              presets.</span>
           </div>
           <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
 
           <div class="field is-hidden" id="field-ins-seg-dir">
             <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Instance Masks Dir (BDD100K 10K ins_seg)</label>
-            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val" data-i18n-ph="ph_ins_seg_dir" />
+            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
+              data-i18n-ph="ph_ins_seg_dir" />
           </div>
         </section>
 
         <section class="drawer-group">
           <div class="drawer-group-head">
             <h3 class="drawer-group-title" data-i18n="drawer_thresholds">Ngưỡng kiểm tra (Rule Thresholds)</h3>
-            <button type="button" id="btn-reset-thresholds" class="btn-micro" data-i18n="btn_reset_defaults">Mặc định</button>
+            <button type="button" id="btn-reset-thresholds" class="btn-micro" data-i18n="btn_reset_defaults">Mặc
+              định</button>
           </div>
           <div class="slider-field">
             <div class="slider-head">
@@ -496,9 +571,11 @@
       </div>
 
       <div class="drawer-footer">
-        <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden">Thresholds modified — re-run to update results.</span>
+        <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden">Thresholds modified — re-run to update
+          results.</span>
         <div class="drawer-footer-actions">
-          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Apply &amp; Run QC</button>
+          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Apply &amp; Run
+            QC</button>
           <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden">Cancel</button>
         </div>
       </div>
@@ -513,39 +590,44 @@
           <!-- ===== 21st.dev + Tailwind TEST PREVIEW (remove before production) =====
                Component ported from 21st.dev: micka_design / badge-fluid-functionalism
                Variants: solid · dot · ghost; colors: green / amber / red / blue / gray. -->
-          <section
-            id="tailwind-preview"
-            class="mb-4 rounded-md border border-[#9E9A8F] bg-white p-4"
-            aria-label="Tailwind and 21st.dev component preview"
-          >
+          <section id="tailwind-preview" class="mb-4 rounded-md border border-[#9E9A8F] bg-white p-4"
+            aria-label="Tailwind and 21st.dev component preview">
             <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <strong class="text-[15px] font-semibold text-[#151C26]">21st.dev Badge · Tailwind test</strong>
-              <span class="mono text-xs text-[#525B68]">source: 21st.dev/@micka_design/badge-fluid-functionalism · solid / dot / ghost</span>
+              <span class="mono text-xs text-[#525B68]">source: 21st.dev/@micka_design/badge-fluid-functionalism · solid
+                / dot / ghost</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <!-- Dot variant -->
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
                 <span class="h-1.5 w-1.5 rounded-full bg-green-600"></span>Released
               </span>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-600/20">
                 <span class="h-1.5 w-1.5 rounded-full bg-amber-600"></span>Pending
               </span>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/20">
                 <span class="h-1.5 w-1.5 rounded-full bg-red-600"></span>Failed
               </span>
-              <span class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-600/20">
                 <span class="h-1.5 w-1.5 rounded-full bg-blue-600"></span>Info
               </span>
 
               <!-- Ghost variant -->
-              <span class="inline-flex items-center rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-gray-700">Neutral</span>
+              <span
+                class="inline-flex items-center rounded-full border border-gray-300 px-2.5 py-0.5 text-xs font-medium text-gray-700">Neutral</span>
 
               <!-- Solid variant -->
-              <span class="inline-flex items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-medium text-white">Solid</span>
+              <span
+                class="inline-flex items-center rounded-full bg-gray-900 px-2.5 py-0.5 text-xs font-medium text-white">Solid</span>
 
               <!-- Compact size -->
-              <span class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
+              <span
+                class="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-medium text-green-700 ring-1 ring-inset ring-green-600/20">
                 <span class="h-1 w-1 rounded-full bg-green-600"></span>Compact
               </span>
             </div>
@@ -559,20 +641,26 @@
                   <h1 class="page-title" id="ov-batch-title" data-i18n="nav_dashboard">Dashboard</h1>
                   <span id="ov-gate-stamp" class="gate-stamp gate-idle">IDLE</span>
                 </div>
-                <p class="gate-rationale" id="ov-gate-rationale" data-i18n="gate_idle_rationale">Run QC to evaluate batch readiness.</p>
+                <p class="gate-rationale" id="ov-gate-rationale" data-i18n="gate_idle_rationale">Run QC to evaluate
+                  batch readiness.</p>
                 <div class="meta-strip">
                   <span class="meta-chip" id="ov-profile-eyebrow">Profile: --</span>
                   <span class="meta-chip mono" data-i18n="chip_readonly">Read-Only · Không sửa file gốc</span>
-                  <span class="meta-chip mono"><span data-i18n="chip_latency">Độ trễ:</span> <strong id="ov-latency-inline">-- ms</strong></span>
-                  <span class="meta-rule" id="decision-summary-line" data-i18n="meta_rule_release">Tiêu chí RELEASE: 0 ERROR · &lt;10% frame WARNING chưa duyệt</span>
+                  <span class="meta-chip mono"><span data-i18n="chip_latency">Độ trễ:</span> <strong
+                      id="ov-latency-inline">-- ms</strong></span>
+                  <span class="meta-rule" id="decision-summary-line" data-i18n="meta_rule_release">Tiêu chí RELEASE: 0
+                    ERROR · &lt;10% frame WARNING chưa duyệt</span>
                 </div>
               </div>
 
               <div class="gate-plate-actions">
-                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench" data-i18n="btn_inspect">Open Inspect</button>
+                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench"
+                  data-i18n="btn_inspect">Open Inspect</button>
                 <div class="export-group" role="group" aria-label="Export reports">
-                  <button type="button" id="btn-export-csv" class="btn-outline" disabled data-i18n="btn_export_csv">Export CSV</button>
-                  <button type="button" id="btn-export-json" class="btn-outline" disabled data-i18n="btn_export_json">Export JSON</button>
+                  <button type="button" id="btn-export-csv" class="btn-outline" disabled
+                    data-i18n="btn_export_csv">Export CSV</button>
+                  <button type="button" id="btn-export-json" class="btn-outline" disabled
+                    data-i18n="btn_export_json">Export JSON</button>
                 </div>
               </div>
             </div>
@@ -582,12 +670,16 @@
               <!-- Diagram 1: Batch Health Ring (SVG Donut) -->
               <div class="viz-cell viz-donut-cell">
                 <div class="viz-donut-wrap">
-                  <svg class="health-donut" width="96" height="96" viewBox="0 0 100 100" fill="none" role="img" aria-labelledby="donut-title">
+                  <svg class="health-donut" width="96" height="96" viewBox="0 0 100 100" fill="none" role="img"
+                    aria-labelledby="donut-title">
                     <title id="donut-title">Batch frame health distribution</title>
                     <circle class="donut-track" cx="50" cy="50" r="38" fill="none" />
-                    <circle id="donut-arc-pass" class="donut-arc arc-pass" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
-                    <circle id="donut-arc-warn" class="donut-arc arc-warn" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
-                    <circle id="donut-arc-error" class="donut-arc arc-error" cx="50" cy="50" r="38" fill="none" stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                    <circle id="donut-arc-pass" class="donut-arc arc-pass" cx="50" cy="50" r="38" fill="none"
+                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                    <circle id="donut-arc-warn" class="donut-arc arc-warn" cx="50" cy="50" r="38" fill="none"
+                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
+                    <circle id="donut-arc-error" class="donut-arc arc-error" cx="50" cy="50" r="38" fill="none"
+                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
                   </svg>
                   <div class="donut-center">
                     <span id="donut-pct" class="donut-pct mono">0%</span>
@@ -595,12 +687,14 @@
                   </div>
                 </div>
                 <div class="donut-legend" aria-label="Frame status breakdown">
-                  <button type="button" class="legend-stat" id="btn-legend-error" title="Lọc frame có lỗi chặn trong Soi lỗi" data-i18n-title="ttl_legend_err">
+                  <button type="button" class="legend-stat" id="btn-legend-error"
+                    title="Lọc frame có lỗi chặn trong Soi lỗi" data-i18n-title="ttl_legend_err">
                     <span class="legend-dot dot-error" aria-hidden="true"></span>
                     <span class="legend-name" data-i18n="legend_error_frames">Frame lỗi</span>
                     <strong id="legend-error-val" class="mono">0</strong>
                   </button>
-                  <button type="button" class="legend-stat" id="btn-legend-warn" title="Lọc frame có cảnh báo trong Soi lỗi" data-i18n-title="ttl_legend_warn">
+                  <button type="button" class="legend-stat" id="btn-legend-warn"
+                    title="Lọc frame có cảnh báo trong Soi lỗi" data-i18n-title="ttl_legend_warn">
                     <span class="legend-dot dot-warn" aria-hidden="true"></span>
                     <span class="legend-name" data-i18n="legend_warn_frames">Frame cảnh báo</span>
                     <strong id="legend-warn-val" class="mono">0</strong>
@@ -620,7 +714,8 @@
                     <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
                     <span class="viz-hint" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
                   </div>
-                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map"></div>
+                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map">
+                  </div>
                 </div>
 
                 <div class="viz-block">
@@ -628,7 +723,9 @@
                     <span class="viz-label" data-i18n="viz_warn_gauge">Ngưỡng giữ bài (HOLD)</span>
                     <span class="viz-hint mono" id="warn-gauge-readout">0% / 10%</span>
                   </div>
-                  <div id="threshold-gauge" class="threshold-gauge" role="meter" aria-label="Tỷ lệ frame cảnh báo chưa duyệt so với ngưỡng HOLD" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                  <div id="threshold-gauge" class="threshold-gauge" role="meter"
+                    aria-label="Tỷ lệ frame cảnh báo chưa duyệt so với ngưỡng HOLD" aria-valuemin="0"
+                    aria-valuemax="100" aria-valuenow="0">
                     <div class="threshold-track">
                       <div id="threshold-fill" class="threshold-fill"></div>
                       <div id="threshold-marker-rail" class="threshold-marker-rail" style="transform:translateX(10%);">
@@ -671,8 +768,11 @@
                 <h2 class="section-title" data-i18n="sec_analysis">Phân tích &amp; Chẩn đoán</h2>
               </div>
               <div class="segmented-control" role="tablist" aria-label="Analysis views">
-                <button type="button" id="tab-analytics" class="seg-btn is-active" role="tab" aria-selected="true" aria-controls="view-analytics" data-view="analytics" data-i18n="tab_breakdown">Phân loại lỗi</button>
-                <button type="button" id="tab-consistency" class="seg-btn" role="tab" aria-selected="false" aria-controls="view-consistency" data-view="consistency" data-i18n="tab_consistency">Độ đồng nhất</button>
+                <button type="button" id="tab-analytics" class="seg-btn is-active" role="tab" aria-selected="true"
+                  aria-controls="view-analytics" data-view="analytics" data-i18n="tab_breakdown">Phân loại lỗi</button>
+                <button type="button" id="tab-consistency" class="seg-btn" role="tab" aria-selected="false"
+                  aria-controls="view-consistency" data-view="consistency" data-i18n="tab_consistency">Độ đồng
+                  nhất</button>
               </div>
             </div>
 
@@ -682,18 +782,22 @@
               <div class="survey-plate spatial-plate">
                 <div class="plate-head spatial-head">
                   <div class="spatial-title-group">
-                    <h3 class="plate-title" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)</h3>
-                    <span class="spatial-hud mono" id="spatial-hud-readout" data-i18n="spatial_hint">Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi</span>
+                    <h3 class="plate-title" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)
+                    </h3>
+                    <span class="spatial-hud mono" id="spatial-hud-readout" data-i18n="spatial_hint">Di chuột vào vùng
+                      lỗi hoặc thanh bên dưới · Bấm để soi</span>
                   </div>
                   <div class="chart-legend spatial-legend" aria-label="Spatial projection legend">
                     <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span>ERROR</span>
                     <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span>WARNING</span>
                     <span class="legend-item"><span class="legend-dot dot-mask" aria-hidden="true"></span>Mask</span>
-                    <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB Bleed</span>
+                    <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB
+                      Bleed</span>
                   </div>
                 </div>
                 <div class="spatial-canvas-shell" id="spatial-canvas-shell">
-                  <canvas id="spatial-defect-canvas" class="spatial-canvas" role="img" aria-label="1280 by 720 spatial defect heatmap projection"></canvas>
+                  <canvas id="spatial-defect-canvas" class="spatial-canvas" role="img"
+                    aria-label="1280 by 720 spatial defect heatmap projection"></canvas>
                 </div>
               </div>
 
@@ -702,11 +806,14 @@
                   <div class="plate-head">
                     <h3 class="plate-title" data-i18n="chart_by_rule">Theo Quy tắc (By Rule)</h3>
                     <div class="chart-legend" id="rule-severity-legend" aria-label="Severity legend">
-                      <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span><span id="legend-rule-err">ERROR 0</span></span>
-                      <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span><span id="legend-rule-warn">WARNING 0</span></span>
+                      <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span><span
+                          id="legend-rule-err">ERROR 0</span></span>
+                      <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span><span
+                          id="legend-rule-warn">WARNING 0</span></span>
                     </div>
                   </div>
-                  <div id="severity-proportion-bar" class="proportion-bar" role="img" aria-label="Error vs warning proportion"></div>
+                  <div id="severity-proportion-bar" class="proportion-bar" role="img"
+                    aria-label="Error vs warning proportion"></div>
                   <div id="chart-by-type" class="chart-box"></div>
                 </div>
 
@@ -751,20 +858,28 @@
               <div class="warn-title-group">
                 <h2 class="section-title" data-i18n="sec_warning_signoff">Duyệt cảnh báo (Warning Sign-off)</h2>
                 <span class="mono section-meta" id="decision-warn-meta">0 mở</span>
-                <span class="gate-context-note is-hidden" id="warn-rework-note" data-i18n="warn_rework_note">Xử lý ERROR trước khi chốt duyệt</span>
+                <span class="gate-context-note is-hidden" id="warn-rework-note" data-i18n="warn_rework_note">Xử lý ERROR
+                  trước khi chốt duyệt</span>
               </div>
               <div class="warn-toolbar">
                 <div class="filter-pills" role="group" aria-label="Filter warnings by status">
-                  <button type="button" class="filter-pill is-active" data-warn-filter="all" aria-pressed="true" data-i18n="filter_all">Tất cả</button>
-                  <button type="button" class="filter-pill" data-warn-filter="open" aria-pressed="false" data-i18n="filter_open">Chưa duyệt</button>
-                  <button type="button" class="filter-pill" data-warn-filter="acked" aria-pressed="false" data-i18n="filter_acked">Đã duyệt</button>
+                  <button type="button" class="filter-pill is-active" data-warn-filter="all" aria-pressed="true"
+                    data-i18n="filter_all">Tất cả</button>
+                  <button type="button" class="filter-pill" data-warn-filter="open" aria-pressed="false"
+                    data-i18n="filter_open">Chưa duyệt</button>
+                  <button type="button" class="filter-pill" data-warn-filter="acked" aria-pressed="false"
+                    data-i18n="filter_acked">Đã duyệt</button>
                 </div>
-                <button type="button" id="btn-ack-all-warnings" class="btn-outline btn-sm is-hidden" data-i18n="btn_ack_all">Duyệt tất cả</button>
+                <button type="button" id="btn-ack-all-warnings" class="btn-outline btn-sm is-hidden"
+                  data-i18n="btn_ack_all">Duyệt tất cả</button>
                 <div id="ack-all-confirm-bar" class="confirm-bar is-hidden">
-                  <button type="button" id="btn-ack-all-confirm" class="btn-primary btn-sm" data-i18n="btn_confirm_ack_all">Xác nhận duyệt hết</button>
-                  <button type="button" id="btn-ack-all-cancel" class="btn-outline btn-sm" data-i18n="btn_cancel">Hủy</button>
+                  <button type="button" id="btn-ack-all-confirm" class="btn-primary btn-sm"
+                    data-i18n="btn_confirm_ack_all">Xác nhận duyệt hết</button>
+                  <button type="button" id="btn-ack-all-cancel" class="btn-outline btn-sm"
+                    data-i18n="btn_cancel">Hủy</button>
                 </div>
-                <button type="button" id="btn-unack-all-warnings" class="btn-outline btn-sm is-hidden" data-i18n="btn_unack_all">Hoàn tác tất cả</button>
+                <button type="button" id="btn-unack-all-warnings" class="btn-outline btn-sm is-hidden"
+                  data-i18n="btn_unack_all">Hoàn tác tất cả</button>
               </div>
             </div>
 
@@ -782,7 +897,8 @@
             <div class="section-header">
               <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; UAT Presets</h2>
               <button type="button" class="btn-outline btn-sm" id="btn-overview-upload">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
                   <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
                   <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
                 </svg>
@@ -848,7 +964,8 @@
                 <div class="triage-title-row">
                   <h2 class="triage-title" data-i18n="triage_findings">Findings</h2>
                   <span id="problems-count" class="count-pill mono">0</span>
-                  <button type="button" id="btn-clear-filters" class="btn-micro is-hidden" data-i18n="btn_reset_filters">Reset filters</button>
+                  <button type="button" id="btn-clear-filters" class="btn-micro is-hidden"
+                    data-i18n="btn_reset_filters">Reset filters</button>
                 </div>
                 <div class="triage-filters">
                   <select id="filter-severity" class="survey-select-sm" aria-label="Filter severity">
@@ -859,7 +976,8 @@
                   <select id="filter-category" class="survey-select-sm" aria-label="Filter category">
                     <option value="ALL" data-i18n="opt_all_cats">All Categories</option>
                   </select>
-                  <input id="input-search" type="search" class="survey-search-sm" placeholder="Search rule, frame, class..." data-i18n-ph="ph_search" aria-label="Search findings" />
+                  <input id="input-search" type="search" class="survey-search-sm"
+                    placeholder="Search rule, frame, class..." data-i18n-ph="ph_search" aria-label="Search findings" />
                 </div>
               </div>
 
@@ -879,11 +997,15 @@
               <div id="inspector-content" class="inspector-content is-hidden">
                 <!-- #inspector-details is prepended here by app.js -->
                 <div id="warning-review-box" class="review-card is-hidden">
-                  <label for="input-review-reason" class="review-label" data-i18n="review_box_label">Warning Sign-off (Read-Only audit log)</label>
-                  <input id="input-review-reason" type="text" class="survey-input" placeholder="Lý do xác nhận / Reason (optional)" data-i18n-ph="ph_review_reason" />
+                  <label for="input-review-reason" class="review-label" data-i18n="review_box_label">Warning Sign-off
+                    (Read-Only audit log)</label>
+                  <input id="input-review-reason" type="text" class="survey-input"
+                    placeholder="Lý do xác nhận / Reason (optional)" data-i18n-ph="ph_review_reason" />
                   <div class="review-actions">
-                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm" data-i18n="btn_ack">Acknowledge</button>
-                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm" data-i18n="btn_undo">Undo</button>
+                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm"
+                      data-i18n="btn_ack">Acknowledge</button>
+                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm"
+                      data-i18n="btn_undo">Undo</button>
                   </div>
                 </div>
 
@@ -929,7 +1051,8 @@
     <div class="dialog-head">
       <h2 id="help-dialog-title" class="dialog-title" data-i18n="help_title">Auto-QC Reference &amp; Shortcuts</h2>
       <button type="button" id="btn-help-close" class="icon-btn" aria-label="Close help">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
         </svg>
@@ -939,20 +1062,25 @@
       <div class="dialog-section">
         <h3 data-i18n="help_gate_h">3-State Release Gate (Cổng Kiểm Duyệt)</h3>
         <ul class="dialog-list">
-          <li><strong class="text-error">REWORK</strong> — <span data-i18n="help_rework_body">≥ 1 blocking ERROR. Fix defects in CVAT and re-scan before submission.</span></li>
-          <li><strong class="text-warn">HOLD</strong> — <span data-i18n="help_hold_body">0 ERROR, but unreviewed WARNING frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.</span></li>
-          <li><strong class="text-pass">RELEASE</strong> — <span data-i18n="help_release_body">0 ERROR and warnings within threshold. Ready for CVAT <em>Finish the job</em>.</span></li>
+          <li><strong class="text-error">REWORK</strong> — <span data-i18n="help_rework_body">≥ 1 blocking ERROR. Fix
+              defects in CVAT and re-scan before submission.</span></li>
+          <li><strong class="text-warn">HOLD</strong> — <span data-i18n="help_hold_body">0 ERROR, but unreviewed WARNING
+              frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.</span></li>
+          <li><strong class="text-pass">RELEASE</strong> — <span data-i18n="help_release_body">0 ERROR and warnings
+              within threshold. Ready for CVAT <em>Finish the job</em>.</span></li>
         </ul>
       </div>
       <div class="dialog-section">
         <h3 data-i18n="help_ro_h">Read-Only Guarantee (CVAT cohort-5a Rule #6)</h3>
-        <p class="dialog-copy">Auto-QC never modifies your source images or annotation files and never uploads back to CVAT. Warning acknowledgements are stored separately in <code>reports/reviewed_warnings.json</code>.</p>
+        <p class="dialog-copy">Auto-QC never modifies your source images or annotation files and never uploads back to
+          CVAT. Warning acknowledgements are stored separately in <code>reports/reviewed_warnings.json</code>.</p>
       </div>
       <div class="dialog-section">
         <h3 data-i18n="help_short_h">Keyboard Shortcuts</h3>
         <div class="shortcut-grid mono">
           <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span data-i18n="help_sc_run">Run Auto-QC</span>
-          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span data-i18n="help_sc_nav">Previous / Next finding</span>
+          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span data-i18n="help_sc_nav">Previous / Next
+            finding</span>
           <span><kbd>A</kbd></span><span data-i18n="help_sc_all">Toggle Show All annotations</span>
           <span><kbd>Z</kbd></span><span data-i18n="help_sc_crop">Toggle Zoom Crop</span>
           <span><kbd>R</kbd></span><span data-i18n="help_sc_repair">Toggle Repair Preview</span>
@@ -985,4 +1113,5 @@
   <script type="module" src="/static/landing.js"></script>
   <script type="module" src="/static/app.js?v=20261208f"></script>
 </body>
+
 </html>
