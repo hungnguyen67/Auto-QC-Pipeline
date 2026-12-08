@@ -46,6 +46,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Start the server without opening a browser tab automatically.",
     )
+    parser.add_argument(
+        "--no-reload",
+        action="store_true",
+        help="Disable automatic server reload when Python files change.",
+    )
     return parser.parse_args(argv)
 
 
@@ -67,7 +72,13 @@ def main(argv: list[str] | None = None) -> int:
 
     import uvicorn
 
-    uvicorn.run("app.orca_server:app", host="127.0.0.1", port=args.port, reload=False)
+    uvicorn.run(
+        "app.orca_server:app",
+        host="127.0.0.1",
+        port=args.port,
+        reload=not args.no_reload,
+        reload_dirs=[str(ROOT / "app"), str(ROOT / "src"), str(ROOT / "configs")],
+    )
     return 0
 
 

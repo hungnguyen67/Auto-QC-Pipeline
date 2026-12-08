@@ -34,6 +34,8 @@ EXPECTED_CSV_COLUMNS = [
 ]
 
 PROJECT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "qc_config.yaml"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+STREAMLIT_APP = PROJECT_ROOT / "app" / "streamlit_app.py"
 
 
 def _sha256(path: Path) -> str:
@@ -665,7 +667,7 @@ def test_streamlit_app_profile_b_semantic_seg() -> None:
     from streamlit.testing.v1 import AppTest
     from qc_engine.models import AnnotationRecord, MaskGeometry, PolygonGeometry
 
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=15)
+    at = AppTest.from_file(STREAMLIT_APP, default_timeout=15)
     at.run()
     assert not at.exception
 
@@ -673,7 +675,7 @@ def test_streamlit_app_profile_b_semantic_seg() -> None:
     assert not at.exception
     assert len(at.tabs) == 3
 
-    spec = importlib.util.spec_from_file_location("streamlit_app", Path("app/streamlit_app.py"))
+    spec = importlib.util.spec_from_file_location("streamlit_app", STREAMLIT_APP)
     assert spec is not None and spec.loader is not None
     streamlit_app = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(streamlit_app)
@@ -861,7 +863,7 @@ def test_streamlit_app_profile_c_bdd100k(tmp_path: Path) -> None:
     assert result.dataset_format == "bdd100k"
     assert result.exit_code == 20
 
-    at = AppTest.from_file("app/streamlit_app.py", default_timeout=15)
+    at = AppTest.from_file(STREAMLIT_APP, default_timeout=15)
     at.run()
     assert not at.exception
 
