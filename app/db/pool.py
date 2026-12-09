@@ -86,3 +86,30 @@ def ensure_default_project(
         raise RuntimeError(f"Failed to ensure project row for slug={slug!r}.")
     project_id = row[0]
     return project_id if isinstance(project_id, uuid.UUID) else uuid.UUID(str(project_id))
+
+
+def ensure_dataset(
+    conn: psycopg.Connection,
+    project_id: uuid.UUID,
+    external_key: str = "default",
+    source_type: str = "local",
+    name: str | None = None,
+) -> uuid.UUID:
+    """Ensure a dataset row exists for the project and return its UUID."""
+    dataset_name = name or external_key
+    conn.execute(
+        "INSERT INTO datasets (id, project_id, external_key, source_type, name) "
+        "VALUES (%s, %s, %s, %s, %s) "
+        "ON CONFLICT (project_id, external_key) DO NOTHING",
+        (uuid.uuid4(), project_id, external_key, source_type, dataset_name),
+    )
+    row = conn.execute(
+        "SELECT id FROM datasets WHERE project_id = %s AND external_key = %s",
+        (project_id, external_key),
+    ).fetchone()
+    if row is None:
+        raise RuntimeError(
+            f"Failed to ensure dataset row for project_id={project_id}, external_key={external_key!r}."
+        )
+    dataset_id = row[0]
+    return dataset_id if isinstance(dataset_id, uuid.UUID) else uuid.UUID(str(dataset_id))

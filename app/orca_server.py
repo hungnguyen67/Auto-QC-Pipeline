@@ -31,8 +31,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 if __package__:
+    from .db.cases import CaseRulingConflictError, PostgresRulingStore
+    from .db.pool import get_database_url, get_pool
     from .guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
 else:
+    from db.cases import CaseRulingConflictError, PostgresRulingStore
+    from db.pool import get_database_url, get_pool
     from guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,8 +135,17 @@ _RULING_STORES: dict[Path, RulingStore] = {}
 _RULING_STORES_LOCK = threading.Lock()
 
 
-def _get_ruling_store() -> RulingStore:
+def _get_ruling_store(
+    project_slug: str = "default",
+    dataset_key: str = "default",
+) -> RulingStore | PostgresRulingStore:
     raw_path = os.environ.get("T022_RULINGS_PATH", "").strip()
+    if get_database_url() and not (raw_path and not os.environ.get("DATABASE_URL", "").strip()):
+        return PostgresRulingStore(
+            get_pool(),
+            project_slug=project_slug,
+            dataset_key=dataset_key,
+        )
     path = Path(raw_path) if raw_path else (ROOT / "reports" / "rulings.json")
     resolved = path.resolve()
     with _RULING_STORES_LOCK:
@@ -1468,6 +1481,8 @@ def submit_ruling(case_id: str, body: RecordRulingRequest) -> dict[str, Any]:
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CaseRulingConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"Unknown case: {case_id}") from exc
     except ValueError as exc:
@@ -1518,6 +1533,8 @@ def get_case_messages(case_id: str) -> dict[str, Any]:
 @app.get("/api/process-metrics")
 def get_process_metrics() -> dict[str, Any]:
     store = _get_ruling_store()
+    if hasattr(store, "compute_metrics"):
+        return store.compute_metrics()
     return compute_process_metrics(store.list_cases())
 
 
