@@ -1,314 +1,313 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d4ed8'/%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Auto-QC — Kiểm định Nhãn 2D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230A1021'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23FFB36B' stroke-width='1.5'/%3E%3Cpath d='M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4' stroke='%23FF4D2E' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23FF4D2E'/%3E%3C/svg%3E" />
+  <title>Auto-QC · T022 — Bàn soi nhãn trước khi nộp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-    rel="stylesheet"
-  />
-  <link rel="stylesheet" href="/static/landing.css" />
+    href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/landing.css?v=od2" />
 </head>
+
 <body class="mode-landing">
+  <!-- Shared SVG definitions for hatch patterns, gradients, and frame clipping -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="lSky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0B1325" />
+        <stop offset="1" stop-color="#14223D" />
+      </linearGradient>
+      <linearGradient id="lRoad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#19253E" />
+        <stop offset="1" stop-color="#0F172A" />
+      </linearGradient>
+      <pattern id="lHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="10" height="10" fill="rgba(255,77,46,0.16)" />
+        <line x1="0" y1="0" x2="0" y2="10" stroke="#FF4D2E" stroke-width="3" />
+      </pattern>
+      <pattern id="lHatchS" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" fill="rgba(181,47,21,0.14)" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#B52F15" stroke-width="2" />
+      </pattern>
+      <clipPath id="lClipFrame">
+        <rect width="1280" height="720" />
+      </clipPath>
+      <mask id="lOutside">
+        <rect x="-2000" y="-2000" width="6000" height="6000" fill="#fff" />
+        <rect width="1280" height="720" fill="#000" />
+      </mask>
+    </defs>
+  </svg>
+
+  <div class="l-sprog" id="sprog" aria-hidden="true"></div>
+  <div class="l-wipe" id="lWipe" aria-hidden="true"></div>
+
   <div id="landing-shell" class="landing-shell">
     <a class="skip-link" href="#landing-main">Chuyển tới nội dung chính</a>
-    <header class="apple-nav" role="banner">
-      <div class="apple-nav-inner">
-        <a class="brand-lockup" href="#hero" aria-label="Auto-QC Trang chủ">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-            aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="5" />
-            <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
+
+    <nav class="l-nav" id="lNav" aria-label="Điều hướng chính">
+      <a class="l-logo" href="#top" aria-label="Auto-QC Trang chủ">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#FFB36B" stroke-width="1.6" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="1" />
+          <path d="M12 1v5M12 18v5M1 12h5M18 12h5" />
+          <circle cx="12" cy="12" r="2.2" fill="#FF4D2E" stroke="none" />
+        </svg>
+        Auto-QC <small>T022</small>
+      </a>
+      <ul>
+        <li><a href="#top" data-spy="top" class="on">Thử</a></li>
+        <li><a href="#specimens" data-spy="specimens">Lỗi bắt được</a></li>
+        <li><a href="#invariants" data-spy="invariants">Bất biến</a></li>
+        <li><a href="#profiles" data-spy="profiles">Hồ sơ</a></li>
+        <li><a href="#gate" data-spy="gate">Cổng</a></li>
+      </ul>
+      <div class="l-nav-actions">
+        <button type="button" class="l-snd-btn" id="lSoundBtn" aria-pressed="false" title="Bật/tắt âm thanh cơ học (Web Audio)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path class="snd-waves" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14" />
           </svg>
-          <span class="brand-name">Auto-QC</span>
-        </a>
+          <span class="l-snd-lbl">SFX</span>
+        </button>
+        <a class="l-btn" href="/" data-enter-app>Mở bàn soi <span class="arr" aria-hidden="true">→</span></a>
+      </div>
+    </nav>
 
-        <nav class="nav-links" aria-label="Điều hướng giới thiệu">
-          <a href="#showcase">Tổng quan</a>
-          <a href="#bento">Tính năng</a>
-          <a href="#profiles">Hồ sơ dữ liệu</a>
-          <a href="#gate">Cổng phát hành</a>
-        </nav>
+    <!-- HERO: NIGHT SKY OPTICAL LIGHT-TABLE -->
+    <header class="l-hero" id="top" role="banner">
+      <div class="l-mat" aria-hidden="true"></div>
+      <div class="l-stamp l-hero-stamp rework" id="heroStamp">Rework</div>
 
-        <div class="nav-actions">
-          <a href="/" class="btn-pill-sm">Mở Web App</a>
+      <div class="l-stage">
+        <svg id="heroSvg" data-hero-src="/static/hero-frame.jpg?v=2" viewBox="-70 -70 1500 860"
+          aria-label="Khung hình mẫu G01_B001.jpg — kéo hộp nhãn để thử kiểm định"></svg>
+      </div>
+
+      <div class="l-hint" id="hint" aria-hidden="true">
+        kéo hộp vào trong khung
+        <svg width="60" height="50">
+          <path d="M56 4 C 30 6, 14 18, 8 42" fill="none" stroke="currentColor" stroke-width="1.4" />
+          <path d="M2 34 L8 43 L15 36" fill="none" stroke="currentColor" stroke-width="1.4" />
+        </svg>
+      </div>
+
+      <div class="l-xread" id="xread" aria-hidden="true">
+        <span class="k">X_MAX · PX</span>
+        <span class="v" id="xVal">1305</span>
+        <div class="rl">
+          <i id="xFill"></i>
+          <b style="left:91.4%"></b>
+          <em style="left:91.4%">W 1280</em>
         </div>
+      </div>
+
+      <div class="l-hero-copy">
+        <div class="kicker"><b>T022</b> · Pre-submission QC · BBox &amp; Seg 2D</div>
+        <h1>
+          <span>Máy kiểm</span>
+          <span class="l2">quy tắc.<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 C 70 4, 160 6, 297 10" /></svg></span>
+          <span class="l3">Người kiểm <em>ý&nbsp;nghĩa.</em></span>
+        </h1>
+        <div class="l-hero-cta">
+          <a class="l-btn" href="/" data-enter-app>Mở bàn soi <span class="arr" aria-hidden="true">→</span></a>
+          <a class="l-btn ghost" href="#specimens">Xem lỗi nó bắt</a>
+        </div>
+      </div>
+
+      <div class="l-readout" aria-live="polite">
+        <span class="lbl">thử nhanh</span>
+        <button type="button" class="l-chip" data-preset="oob" aria-pressed="true">Vượt biên</button>
+        <button type="button" class="l-chip" data-preset="edge" aria-pressed="false">Chạm mép</button>
+        <button type="button" class="l-chip" data-preset="fix" aria-pressed="false">Sửa đúng</button>
+        <button type="button" class="l-chip" id="truncChip" aria-pressed="false" title="Bật/tắt thuộc tính truncated">truncated: <b id="truncVal">false</b></button>
       </div>
     </header>
 
     <main id="landing-main">
-      <section id="hero" class="section-hero">
-        <div class="container">
-          <p class="eyebrow">T022 Pre-Submission Quality Control</p>
-          <h1 class="hero-headline">Máy kiểm quy tắc.<br />Người kiểm ý nghĩa.</h1>
-          <p class="hero-subtitle">
-            Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối,
-            không chỉnh sửa dữ&nbsp;liệu&nbsp;gốc.
-          </p>
-
-          <div class="cta-row">
-            <a href="/" class="btn-pill">Mở Auto-QC Web App</a>
-            <a href="#bento" class="btn-pill-outline">Tìm hiểu thêm</a>
+      <!-- MIDDLE ARCHIVAL BANDS: DAYLIGHT OBSERVATORY VELLUM -->
+      <div class="vellum-zone">
+        <!-- 01: SPECIMENS -->
+        <section class="l-sec" id="specimens">
+          <div class="l-sec-head">
+            <div class="num">01 — MẪU LỖI</div>
+            <h2>Lỗi viền, nhiễu click, <i>đa giác tự cắt.</i></h2>
           </div>
-        </div>
-      </section>
+          <div class="l-board" id="board"></div>
+          <div class="l-board-hint" data-rv="up" style="--d:.7s">kéo thẻ · bấm “sửa” để xem bản đúng</div>
+        </section>
 
-      <section id="showcase" class="section-showcase" aria-label="Xem trước kiểm định trực quan">
-        <div class="container">
-          <div class="stage-frame">
-            <div class="stage-chrome">
-              <div class="stage-meta">
-                <span id="stage-rule-code" class="mono">BBOX_OUT_OF_BOUNDS</span>
-                <span id="stage-metrics-line" class="mono muted-mono">1280 × 720 · car · x_max=1315 &gt; W=1280</span>
-              </div>
-              <div class="stage-controls">
-                <div id="stage-layer-tabs" class="segmented-tabs" role="tablist" aria-label="Chế độ lớp lỗi">
-                  <button type="button" id="tab-oob" class="seg-tab is-active" role="tab" aria-selected="true"
-                    aria-controls="stage-tabpanel" data-layer="oob">Vượt biên</button>
-                  <button type="button" id="tab-bowtie" class="seg-tab" role="tab" aria-selected="false"
-                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="bowtie">Tự cắt</button>
-                  <button type="button" id="tab-trunc" class="seg-tab" role="tab" aria-selected="false"
-                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="trunc">Chạm mép</button>
-                </div>
-                <span id="stage-gate-pill" class="gate-pill gate-rework">REWORK</span>
-              </div>
-            </div>
-
-            <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
-              <img id="landing-stage-img" src="/static/hero-frame.jpg?v=2"
-                alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi" class="stage-photo" width="1280"
-                height="720" draggable="false" />
-              <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
-                <g id="layer-oob" class="defect-layer is-active">
-                  <rect x="1080" y="380" width="235" height="150" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A"
-                    stroke-width="3" />
-                  <line x1="1280" y1="355" x2="1280" y2="555" stroke="#FF453A" stroke-width="2"
-                    stroke-dasharray="8 6" />
-                  <rect x="970" y="346" width="248" height="28" rx="6" fill="#FF453A" />
-                  <text x="982" y="365" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
-                    font-weight="500">BBOX_OUT_OF_BOUNDS +35px</text>
-                </g>
-                <g id="layer-bowtie" class="defect-layer">
-                  <polygon points="280,410 560,610 560,410 280,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A"
-                    stroke-width="3" />
-                  <polygon points="280,410 420,510 280,610" fill="none" stroke="#30D158" stroke-width="2"
-                    stroke-dasharray="7 5" />
-                  <polygon points="560,410 420,510 560,610" fill="none" stroke="#30D158" stroke-width="2"
-                    stroke-dasharray="7 5" />
-                  <circle cx="420" cy="510" r="7" fill="#FF453A" />
-                  <rect x="280" y="376" width="242" height="28" rx="6" fill="#FF453A" />
-                  <text x="292" y="395" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
-                    font-weight="500">POLYGON_SELF_INTERSECTION</text>
-                </g>
-                <g id="layer-trunc" class="defect-layer">
-                  <rect x="2" y="280" width="240" height="260" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A"
-                    stroke-width="3" />
-                  <rect x="14" y="246" width="276" height="28" rx="6" fill="#FF9F0A" />
-                  <text x="26" y="265" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14"
-                    font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
-                </g>
-              </svg>
-            </div>
+        <!-- 02: INVARIANTS -->
+        <section class="l-sec l-inv" id="invariants">
+          <div class="l-sec-head">
+            <div class="num">02 — BẤT BIẾN</div>
+            <h2>Chỉ đọc. <i>Lần nào cũng cùng một kết quả.</i></h2>
           </div>
-        </div>
-      </section>
-
-      <section id="bento" class="section-band">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-headline">Thiết kế cho độ chính xác.<br />Từ cấu trúc tới từng điểm ảnh.</h2>
-          </div>
-
-          <div class="bento-grid">
-            <article class="bento-card bento-wide">
-              <div class="bento-copy">
-                <span class="bento-kicker">READ-ONLY INVARIANCE</span>
-                <h3 class="bento-title">Tuyệt đối không sửa dữ liệu gốc.</h3>
-                <p class="bento-desc">
-                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, xuất báo cáo
-                  riêng biệt.
-                </p>
-              </div>
-              <div class="bento-visual visual-pipeline" aria-hidden="true">
-                <div class="pipe-node">
-                  <span class="pipe-badge mono">LOCKED</span>
-                  <span class="pipe-file mono">annotations.xml</span>
-                </div>
-                <span class="pipe-arrow">→</span>
-                <div class="pipe-node pipe-core">
-                  <span class="pipe-badge mono">READ-ONLY</span>
-                  <span class="pipe-file mono">Auto-QC</span>
-                </div>
-                <span class="pipe-arrow">→</span>
-                <div class="pipe-node">
-                  <span class="pipe-badge mono">REPORT</span>
-                  <span class="pipe-file mono">errors.json</span>
-                </div>
-              </div>
-            </article>
-
-            <article class="bento-card bento-has-media">
-              <div class="bento-copy">
-                <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
-                <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu&nbsp;click.</h3>
-                <p class="bento-desc">
-                  Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span
-                    class="mono">occluded</span>).
-                </p>
-              </div>
-              <div class="card-visual-box" aria-hidden="true">
-                <img src="/static/thumb-a.jpg" alt="" class="card-visual-img" draggable="false" />
-                <div class="card-visual-chip chip-pass mono">traffic light · 6×10px · PASS</div>
-                <div class="card-visual-chip chip-err mono">click noise · 2×1.5px · ERROR</div>
-              </div>
-            </article>
-
-            <article class="bento-card bento-has-media">
-              <div class="bento-copy">
-                <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
-                <h3 class="bento-title">Từ đường cong Bezier đến&nbsp;Mask–BBox.</h3>
-                <p class="bento-desc">
-                  Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span
-                    class="mono">IoU + Δ_max</span> trên 10K bitmask.
-                </p>
-              </div>
-              <div class="card-visual-box" aria-hidden="true">
-                <img src="/static/thumb-c.jpg" alt="" class="card-visual-img" draggable="false" />
-                <div class="card-visual-chip chip-blue mono">ins_seg RGBA · IoU 0.94</div>
-                <div class="card-visual-chip chip-warn mono">Bezier 'C' · tessellated</div>
-              </div>
-            </article>
-
-            <article class="bento-card bento-wide">
-              <div class="bento-copy">
-                <span class="bento-kicker">DETERMINISTIC ENGINE</span>
-                <h3 class="bento-title">Cùng một dữ liệu, một kết quả duy nhất.</h3>
-                <p class="bento-desc">
-                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 và xuất báo cáo
-                  CSV / JSON chuẩn hóa.
-                </p>
+          <div class="l-inv-grid">
+            <div class="l-pipe" id="pipe" data-rv="up">
+              <div class="l-file src" id="srcFile" data-rv="left" style="--d:.2s" tabindex="0"
+                aria-label="annotations.xml — chỉ đọc, thử kéo">
+                <span class="lock" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="5" y="11" width="14" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </span>
+                <div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
                 <div>
-                  <a href="/" class="link-chevron">Chạy thử ngay <span aria-hidden="true">›</span></a>
+                  <div class="nm">annotations.xml</div>
+                  <div class="sub">CVAT 1.1 · gốc</div>
                 </div>
+                <span class="beam" aria-hidden="true"></span>
               </div>
-              <div class="bento-visual visual-code mono" aria-hidden="true">
-                <div class="code-line"><span class="code-k">config_sha256</span> <span
-                    class="code-v">"9f4c82a1e04b..."</span></div>
-                <div class="code-line"><span class="code-k">gate_decision</span> <span class="code-err">"REWORK"</span>
-                </div>
-                <div class="code-line"><span class="code-k">total_frames</span> <span class="code-v">24</span></div>
+              <div class="flow" aria-hidden="true"></div>
+              <div class="eng" data-rv="pop" style="--d:.35s">qc_config.yaml<b>Auto-QC</b>sha256 · 9f4c82a1e04b</div>
+              <div class="l-file out o1">
+                <div class="nm">errors.json</div>
+                <div class="sub">4 findings</div>
               </div>
-            </article>
+              <div class="l-file out o2">
+                <div class="nm">report.csv</div>
+                <div class="sub">24 frames</div>
+              </div>
+              <div class="l-locknote" id="lockNote">← thử kéo file gốc</div>
+            </div>
+
+            <div class="l-receipt-wrap">
+              <button type="button" class="l-btn vellum-btn l-rerun" id="rerun" data-rv="up" style="--d:.1s">
+                Chạy lại <span class="arr" aria-hidden="true">↻</span>
+              </button>
+              <div class="l-receipt" id="receipt" data-rv="print" style="--d:.3s">
+                <h3>PHIẾU KIỂM ĐỊNH</h3>
+                <div class="c">Auto-QC · T022 · deterministic</div>
+                <div class="kv"><span>config</span><span>configs/qc_config.yaml</span></div>
+                <div class="kv"><span>config_sha256</span><span>9f4c82a1e04b...</span></div>
+                <div class="kv"><span>total_frames</span><span>24</span></div>
+                <div class="hr"></div>
+                <div class="runs" id="runs"></div>
+                <div class="hr"></div>
+                <div class="tot"><span>SỐ KẾT QUẢ KHÁC NHAU</span><span id="uniq">1 · sau 2 lần chạy</span></div>
+                <svg class="l-barcode" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true">
+                  <g fill="#0E1A33">
+                    <rect x="0" y="0" width="3" height="28" /><rect x="6" y="0" width="2" height="28" />
+                    <rect x="12" y="0" width="5" height="28" /><rect x="20" y="0" width="2" height="28" />
+                    <rect x="26" y="0" width="4" height="28" /><rect x="34" y="0" width="2" height="28" />
+                    <rect x="40" y="0" width="6" height="28" /><rect x="50" y="0" width="2" height="28" />
+                    <rect x="56" y="0" width="3" height="28" /><rect x="64" y="0" width="5" height="28" />
+                    <rect x="74" y="0" width="2" height="28" /><rect x="80" y="0" width="4" height="28" />
+                    <rect x="88" y="0" width="2" height="28" /><rect x="94" y="0" width="6" height="28" />
+                    <rect x="104" y="0" width="2" height="28" /><rect x="110" y="0" width="3" height="28" />
+                    <rect x="118" y="0" width="5" height="28" /><rect x="128" y="0" width="2" height="28" />
+                    <rect x="134" y="0" width="4" height="28" /><rect x="142" y="0" width="2" height="28" />
+                    <rect x="148" y="0" width="6" height="28" /><rect x="158" y="0" width="3" height="28" />
+                    <rect x="166" y="0" width="2" height="28" /><rect x="172" y="0" width="5" height="28" />
+                    <rect x="182" y="0" width="2" height="28" /><rect x="188" y="0" width="4" height="28" />
+                    <rect x="196" y="0" width="6" height="28" /><rect x="206" y="0" width="2" height="28" />
+                    <rect x="212" y="0" width="4" height="28" /><rect x="220" y="0" width="2" height="28" />
+                    <rect x="226" y="0" width="5" height="28" /><rect x="235" y="0" width="5" height="28" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03: PROFILES -->
+        <section class="l-sec l-profiles" id="profiles">
+          <div class="l-sec-head">
+            <div class="num">03 — HỒ SƠ DỮ LIỆU</div>
+            <h2>Ba nguồn nhãn. <i>Một tiêu chuẩn.</i></h2>
+          </div>
+          <div class="l-prof">
+            <div class="l-letters" role="tablist" aria-label="Hồ sơ dữ liệu">
+              <button type="button" role="tab" aria-selected="true" data-prof="A" data-rv="left" style="--d:.05s">
+                <span class="L">A</span><span class="n">CVAT Urban</span><span class="s">cvat_xml 1.1</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-prof="B" data-rv="left" style="--d:.15s">
+                <span class="L">B</span><span class="n">Semantic Seg</span><span class="s">19 lớp · RGB</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-prof="C" data-rv="left" style="--d:.25s">
+                <span class="L">C</span><span class="n">BDD100K</span><span class="s">det_20 · ins_seg</span>
+              </button>
+            </div>
+            <div class="l-pview">
+              <div class="frame" data-rv="wipe" style="--d:.15s">
+                <svg id="profSvg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid meet"></svg>
+                <div class="l-bz-note" id="bzNote" hidden></div>
+              </div>
+              <div class="l-pfacts" id="pfacts" data-rv="up" style="--d:.45s"></div>
+              <div class="l-swatches" id="swatches" hidden></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 04: CLOSING NIGHT SKY RELEASE GATE SIMULATOR -->
+      <section class="l-sec l-gate" id="gate">
+        <div class="l-sec-head">
+          <div class="num">04 — CỔNG PHÁT HÀNH</div>
+          <h2>Một cổng. <i>Ba lối ra.</i></h2>
+          <div class="aside">Chỉnh hai thông số bên dưới — phán quyết đổi theo đúng quy tắc mà web app dùng.</div>
+        </div>
+        <div class="l-gate-grid">
+          <div class="l-ctl">
+            <div data-rv="up" style="--d:.08s">
+              <label for="eVal">Lỗi mức ERROR trong lô</label>
+              <div class="l-stepper">
+                <button type="button" id="eMinus" aria-label="Bớt lỗi">−</button>
+                <output id="eVal">1</output>
+                <button type="button" id="ePlus" aria-label="Thêm lỗi">+</button>
+              </div>
+            </div>
+            <div data-rv="up" style="--d:.18s">
+              <label for="wRange">Frame có WARNING chưa duyệt <span class="rng-v">· 25%</span></label>
+              <div class="l-rng">
+                <input type="range" id="wRange" min="0" max="50" value="25"
+                  aria-label="Tỷ lệ frame có cảnh báo chưa duyệt" />
+                <span class="thr"><span>ngưỡng 10%</span></span>
+              </div>
+            </div>
+            <div class="l-track" data-rv="up" style="--d:.28s">
+              <div class="line"></div>
+              <div class="puck" id="puck"></div>
+              <div class="l-stops">
+                <div data-s="rework" class="on"><b style="color:#FF7860">REWORK</b><span>chặn nộp</span></div>
+                <div data-s="hold"><b style="color:#FFB36B">HOLD</b><span>chờ duyệt</span></div>
+                <div data-s="release"><b style="color:#34D399">RELEASE</b><span>đạt chuẩn</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="l-verdict" data-rv="pop" style="--d:.25s">
+            <div class="l-stamp rework" id="gStamp" data-s="rework">Rework</div>
+            <p id="gLine">Có lỗi chặn — sửa trên CVAT rồi quét lại.</p>
+            <div class="why" id="gWhy">ERROR = 1 >= 1</div>
           </div>
         </div>
       </section>
 
-      <section id="profiles" class="section-band">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-headline">Ba hồ sơ dữ liệu.<br />Một tiêu chuẩn kiểm định.</h2>
-          </div>
-
-          <div class="bento-grid bento-3">
-            <article class="bento-card profile-card">
-              <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-a.jpg" alt="" class="profile-img" draggable="false" />
-                <span class="profile-tag mono">20 CLASSES</span>
-              </div>
-              <div class="profile-copy">
-                <span class="bento-kicker">PROFILE A</span>
-                <h3 class="bento-title">CVAT Urban</h3>
-                <p class="bento-desc">BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
-              </div>
-            </article>
-
-            <article class="bento-card profile-card">
-              <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-b.jpg" alt="" class="profile-img" draggable="false" />
-                <div class="swatch-strip">
-                  <span style="background:#804080"></span>
-                  <span style="background:#F423E8"></span>
-                  <span style="background:#DC143C"></span>
-                  <span style="background:#00008E"></span>
-                  <span style="background:#6B8E23"></span>
-                </div>
-              </div>
-              <div class="profile-copy">
-                <span class="bento-kicker">PROFILE B</span>
-                <h3 class="bento-title">Semantic Seg</h3>
-                <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>
-                  và khe hở.</p>
-              </div>
-            </article>
-
-            <article class="bento-card profile-card">
-              <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-c.jpg" alt="" class="profile-img" draggable="false" />
-                <span class="profile-tag mono">10K INS_SEG</span>
-              </div>
-              <div class="profile-copy">
-                <span class="bento-kicker">PROFILE C</span>
-                <h3 class="bento-title">BDD100K</h3>
-                <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA
-                  bitmask.</p>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="gate" class="section-band section-final">
-        <div class="container">
-          <div class="section-head">
-            <h2 class="section-headline">Quyết định rõ ràng trước khi nộp.</h2>
-            <p class="hero-subtitle">Cổng 3 trạng thái loại bỏ hoàn toàn các vòng trả job vì lỗi kỹ thuật.</p>
-          </div>
-
-          <div class="bento-grid bento-3">
-            <div class="bento-card gate-card">
-              <span class="gate-pill gate-rework">REWORK</span>
-              <h3 class="bento-title">Chặn nộp</h3>
-              <p class="bento-desc">Tồn tại ít nhất 1 lỗi mức <span class="mono">ERROR</span> hoặc sai cấu trúc bắt
-                buộc.</p>
-            </div>
-
-            <div class="bento-card gate-card">
-              <span class="gate-pill gate-hold">HOLD</span>
-              <h3 class="bento-title">Chờ duyệt</h3>
-              <p class="bento-desc">0 lỗi <span class="mono">ERROR</span>, nhưng tỷ lệ frame có <span
-                  class="mono">WARNING</span> chưa ký duyệt đạt ngưỡng.</p>
-            </div>
-
-            <div class="bento-card gate-card">
-              <span class="gate-pill gate-release">RELEASE</span>
-              <h3 class="bento-title">Đạt chuẩn</h3>
-              <p class="bento-desc">Toàn bộ lô ảnh vượt qua kiểm định hình học và sẵn sàng gửi&nbsp;Cross-Review.</p>
-            </div>
-          </div>
-
-          <div class="final-cta">
-            <a href="/" class="btn-pill">Bắt đầu kiểm định trên Web App</a>
-          </div>
+      <section class="l-cta">
+        <div class="l-cta-box" data-rv="up">
+          <h3>Thả lô ảnh vào. <i>Nhận phán quyết.</i></h3>
+          <a class="l-btn" href="/" data-enter-app>Mở bàn soi với mẫu demo <span class="arr" aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>
 
-
-    <footer class="apple-footer" role="contentinfo">
-      <div class="container footer-inner">
-        <span>T022 Auto-QC · Pre-Submission 2D Quality Control</span>
-        <div class="footer-links">
-          <a href="/">Web App</a>
-          <a href="#profiles">Profiles</a>
-          <a href="#gate">Release Gate</a>
-        </div>
+    <footer class="l-cta" style="padding-top:0" role="contentinfo">
+      <div class="l-foot" style="margin-top:0">
+        <span>Auto-QC · T022 Pre-Submission Quality Control</span>
+        <span>CVAT 1.1 · BDD100K · chỉ đọc · cục bộ</span>
       </div>
     </footer>
   </div>
-  <script type="module" src="/static/landing.js"></script>
+
+  <script src="/static/landing.js?v=od2"></script>
+  <script src="/static/landing-overdrive.js?v=od2"></script>
 </body>
+
 </html>
