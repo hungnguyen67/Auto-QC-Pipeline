@@ -54,11 +54,25 @@ def _resolve_allowed_hosts(allowed_hosts: Optional[set[str]]) -> set[str]:
     return parsed if parsed else set(DEFAULT_ALLOWED_HOSTS)
 
 
+def _host_matches_allowlist(hostname: str, allowed: set[str]) -> bool:
+    """Return True if hostname matches an exact entry or safe '*.domain' pattern."""
+    if not hostname:
+        return False
+    for entry in allowed:
+        if entry.startswith("*."):
+            suffix = entry[2:]
+            if suffix and "." in suffix and hostname.endswith(f".{suffix}") and len(hostname) > len(suffix) + 1:
+                return True
+        elif hostname == entry:
+            return True
+    return False
+
+
 def validate_cvat_base_url(
     base_url: str,
     allowed_hosts: Optional[set[str]] = None,
 ) -> str:
-    """Validate and normalize a local CVAT base URL against an SSRF allowlist."""
+    """Validate and normalize a CVAT base URL against an SSRF allowlist."""
     raw = (base_url or "").strip()
     if not raw:
         raise CVATForbiddenHostError("CVAT base URL must not be empty.")
@@ -78,7 +92,7 @@ def validate_cvat_base_url(
 
     hostname = (parsed.hostname or "").lower()
     allowed = _resolve_allowed_hosts(allowed_hosts)
-    if not hostname or hostname not in allowed:
+    if not _host_matches_allowlist(hostname, allowed):
         raise CVATForbiddenHostError(
             f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
         )

@@ -1162,10 +1162,13 @@ def export_errors_json(session_id: str) -> Response:
 
 
 def _ensure_cvat_enabled() -> None:
-    if os.environ.get("ORCA_UPLOAD_ONLY", "").strip() == "1":
+    if (
+        os.environ.get("ORCA_UPLOAD_ONLY", "").strip() == "1"
+        and os.environ.get("ORCA_ALLOW_CVAT", "").strip() != "1"
+    ):
         raise HTTPException(
             status_code=403,
-            detail="CVAT local integration is disabled in ORCA_UPLOAD_ONLY mode",
+            detail="CVAT integration is disabled in ORCA_UPLOAD_ONLY mode (set ORCA_ALLOW_CVAT=1 to enable)",
         )
 
 
