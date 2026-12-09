@@ -12,6 +12,6 @@ The canonical application is the FastAPI web app:
 
 - `ORCA_UPLOAD_ONLY=1`: Locks server-side directory path inputs on `/api/run`.
 - `ORCA_ALLOW_CVAT=1`: Enables `/api/cvat/test` and `/api/cvat/pull` even when `ORCA_UPLOAD_ONLY=1`.
-- `CVAT_ALLOWED_HOSTS`: Comma-separated SSRF allowlist of CVAT hostnames (defaults to `app.cvat.ai` in `render.yaml`; add your team's self-hosted CVAT HTTPS domain or a scoped wildcard like `*.trycloudflare.com` if tunneling a local CVAT instance).
+- `CVAT_ALLOWED_HOSTS`: Comma-separated SSRF allowlist of CVAT hostnames (defaults to `app.cvat.ai,cvat.edufun.ai` in `render.yaml`; add your team's self-hosted CVAT HTTPS domain or a scoped wildcard like `*.trycloudflare.com` if tunneling a local CVAT instance).
 
 The former Streamlit entrypoint and Dockerfile are removed from the current deployment.
