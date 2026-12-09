@@ -21,35 +21,35 @@ const I18N = {
     nav_settings: "Cấu hình",
     nav_run_qc: "Chạy QC",
     nav_running: "Đang quét...",
-    drawer_thresholds: "Ngưỡng kiểm tra (Rule Thresholds)",
+    drawer_thresholds: "Ngưỡng kiểm tra",
     btn_reset_defaults: "Mặc định",
-    chip_readonly: "Read-Only · Không sửa file gốc",
+    chip_readonly: "Chỉ đọc · Không sửa file gốc",
     chip_latency: "Độ trễ:",
     donut_clean: "Đạt",
-    legend_error_frames: "Frame lỗi",
-    legend_warn_frames: "Frame cảnh báo",
-    legend_clean_frames: "Frame đạt",
-    viz_frame_strip: "Bản đồ trạng thái Frame",
-    viz_warn_gauge: "Ngưỡng giữ bài (HOLD)",
-    stat_frames: "Tổng Frame",
-    stat_annotations: "Tổng Nhãn",
-    stat_errors: "Lỗi chặn (ERROR)",
+    legend_error_frames: "Khung hình lỗi",
+    legend_warn_frames: "Khung hình cảnh báo",
+    legend_clean_frames: "Khung hình đạt",
+    viz_frame_strip: "Bản đồ trạng thái khung hình",
+    viz_warn_gauge: "Ngưỡng giữ bài",
+    stat_frames: "Tổng khung hình",
+    stat_annotations: "Tổng nhãn",
+    stat_errors: "Lỗi chặn",
     stat_warnings: "Cảnh báo mở",
     sec_analysis: "Phân tích & Chẩn đoán",
     tab_breakdown: "Phân loại lỗi",
     tab_consistency: "Độ đồng nhất",
-    chart_by_rule: "Theo Quy tắc (By Rule)",
-    chart_by_class: "Theo Nhóm nhãn (By Class)",
+    chart_by_rule: "Theo Quy tắc",
+    chart_by_class: "Theo Nhóm nhãn",
     chart_click_hint: "Bấm thanh để lọc",
     sec_consistency: "Thống kê Độ đồng nhất Nhãn",
     consistency_hint: "Cam = tỷ lệ ≥ 50% cần lưu ý",
-    col_class: "Class",
+    col_class: "Nhóm nhãn",
     col_count: "Số lượng",
     col_area: "Diện tích trung vị (px²)",
-    col_occluded: "Bị che (Occluded)",
-    col_truncated: "Bị cắt (Truncated)",
-    sec_warning_signoff: "Duyệt cảnh báo (Warning Sign-off)",
-    warn_rework_note: "Xử lý ERROR trước khi chốt duyệt",
+    col_occluded: "Bị che",
+    col_truncated: "Bị cắt",
+    sec_warning_signoff: "Duyệt cảnh báo",
+    warn_rework_note: "Xử lý lỗi chặn trước khi chốt duyệt",
     filter_all: "Tất cả",
     filter_open: "Chưa duyệt",
     filter_acked: "Đã duyệt",
@@ -58,12 +58,12 @@ const I18N = {
     btn_cancel: "Hủy",
     btn_unack_all: "Hoàn tác tất cả",
     empty_warnings: "Không có cảnh báo nào cần duyệt.",
-    sec_datasets: "Bộ dữ liệu & UAT Presets",
+    sec_datasets: "Bộ dữ liệu & Mẫu có sẵn",
     btn_upload_zip: "Tải lên XML / ZIP",
     btn_inspect: "Soi lỗi",
     btn_ack: "Duyệt",
     btn_undo: "Hoàn tác",
-    btn_load: "Tải lên Dashboard",
+    btn_load: "Tải lên Tổng quan",
     btn_rerun: "Chạy lại",
     btn_loading: "Đang tải...",
     badge_active: "Đang dùng",
@@ -71,61 +71,62 @@ const I18N = {
     status_error: "Có lỗi chặn",
     status_warn: "Có cảnh báo mở",
     status_clean: "Đạt chuẩn",
-    spatial_title: "Bản đồ Không gian Lỗi (1280×720 Projection)",
+    spatial_title: "Bản đồ Không gian Lỗi (1280×720)",
     spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
     loupe_cta: "Bấm để soi →",
     // Drawer / config
     drawer_subtitle: "Chỉ đọc · configs/qc_config.yaml",
     grp_profile_format: "Hồ sơ & Định dạng",
-    lbl_qc_profile: "Hồ sơ QC (QC Profile)",
-    lbl_dataset_format: "Định dạng dữ liệu (Dataset Format)",
+    lbl_qc_profile: "Hồ sơ QC",
+    lbl_dataset_format: "Định dạng dữ liệu",
     grp_dataset_source: "Nguồn dữ liệu",
-    lbl_preset: "Bộ Preset",
-    btn_load_preset: "Tải Preset",
-    btn_demo_sample: "Mẫu Demo",
-    lbl_upload_ann: "Tải lên Annotation / ZIP (.xml, .json, .zip)",
+    lbl_preset: "Bộ mẫu",
+    btn_load_preset: "Tải bộ mẫu",
+    btn_demo_sample: "Mẫu thử",
+    lbl_upload_ann: "Tải lên nhãn / ZIP (.xml, .json, .zip)",
     lbl_images_dir: "Thư mục ảnh (ghi đè tùy chọn)",
     ph_images_dir: "Đường dẫn tương đối trong tests/fixtures hoặc private/",
-    hint_images_dir: "Tự động quản lý theo Preset.",
-    lbl_ins_seg_dir: "Thư mục Mask instance (BDD100K 10K ins_seg)",
+    hint_images_dir: "Tự động quản lý theo bộ mẫu.",
+    lbl_ins_seg_dir: "Thư mục mặt nạ (BDD100K 10K ins_seg)",
     ph_ins_seg_dir: "ins_seg/bitmasks/val",
-    lbl_tol_px: "Dung sai OOB (px)",
-    lbl_min_w: "Bề rộng Box tối thiểu (px)",
-    lbl_dup_iou: "IoU trùng lặp (Duplicate IoU)",
-    lbl_warn_hold: "Tỷ lệ giữ bài WARN (%)",
+    lbl_tol_px: "Dung sai biên ngoài (px)",
+    lbl_min_w: "Bề rộng hộp tối thiểu (px)",
+    lbl_dup_iou: "Ngưỡng IoU trùng lặp",
+    lbl_warn_hold: "Tỷ lệ giữ bài cảnh báo (%)",
     // Overview static
-    gate_idle_rationale: "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT.",
+    gate_idle_rationale: "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài.",
     btn_export_csv: "Xuất CSV",
     btn_export_json: "Xuất JSON",
-    meta_rule_release: "Tiêu chí RELEASE: 0 ERROR · <10% frame WARNING chưa duyệt",
+    meta_rule_release: "Tiêu chí ĐẠT: 0 lỗi chặn · <10% khung hình cảnh báo chưa duyệt",
     // Workbench / inspect
-    no_frames: "Chưa tải frame nào",
+    no_frames: "Chưa tải khung hình nào",
     sw_all: "Tất cả",
-    sw_crop: "Crop",
-    sw_repair: "Repair",
-    btn_fit: "Fit",
-    empty_frame_title: "Chưa chọn frame",
-    empty_frame_sub: "Chạy QC để xem overlay kiểm tra.",
+    sw_crop: "Phóng vùng",
+    sw_repair: "Gợi ý sửa",
+    btn_fit: "Vừa khung",
+    empty_frame_title: "Chưa chọn khung hình",
+    empty_frame_sub: "Chạy QC để xem hình ảnh kiểm tra.",
     triage_findings: "Kết quả lỗi",
     btn_reset_filters: "Đặt lại bộ lọc",
     opt_all: "Tất cả",
-    opt_errors: "ERROR",
-    opt_warnings: "WARNING",
+    opt_errors: "Lỗi chặn",
+    opt_warnings: "Cảnh báo",
     opt_all_cats: "Tất cả nhóm",
-    lbl_frame: "Frame",
-    lbl_object: "Object",
-    lbl_rule: "Rule",
-    lbl_metrics: "Metrics JSON",
-    ph_search: "Tìm rule, frame, class...",
+    lbl_frame: "Khung hình",
+    lbl_object: "Đối tượng",
+    lbl_rule: "Quy tắc",
+    lbl_metrics: "Chỉ số chi tiết",
+    ph_search: "Tìm quy tắc, khung hình, nhãn...",
     no_findings: "Không có kết quả lỗi.",
     select_finding: "Chọn một kết quả để soi.",
-    review_box_label: "Duyệt cảnh báo (nhật ký audit Read-Only)",
+    review_box_label: "Duyệt cảnh báo (Nhật ký chỉ đọc)",
     ph_review_reason: "Lý do xác nhận (tùy chọn)",
-    payload_summary: "Issue Payload & Copy (cho CVAT)",
+    payload_summary: "Chi tiết lỗi & Sao chép (CVAT)",
+    btn_copy_issue: "Sao chép",
     drawer_title: "Cấu hình QC",
-    preset_placeholder: "-- Chọn Preset --",
+    preset_placeholder: "-- Chọn bộ mẫu --",
     source_prefix: "Nguồn:",
-    source_demo: "Nguồn: Mẫu Demo",
+    source_demo: "Nguồn: Mẫu thử",
     btn_apply_run: "Áp dụng & Chạy QC",
     footer_readonly: "Chỉ đọc · Cục bộ",
     help_title: "Tham chiếu Auto-QC & Phím tắt",
@@ -156,7 +157,21 @@ const I18N = {
     cvat_btn_disconnect: "Ngắt kết nối (Về Demo)",
     cvat_history_title: "Lịch sử phiên gần đây",
     cvat_btn_clear_history: "Xóa",
-    cvat_btn_open_frame: "Mở Frame trên CVAT",
+    cvat_btn_open_frame: "Mở khung hình trên CVAT",
+    // Escalation & ruling loop
+    esc_actor_section: "Người dùng & Vai trò",
+    esc_role_label: "Vai trò",
+    esc_actor_label: "Tên người thực hiện",
+    esc_metrics_title: "Chỉ số Quy trình Ca khó",
+    esc_inbox_title: "Hộp thư Ca khó & Sổ phán quyết",
+    esc_refresh: "Làm mới",
+    esc_ruling_form_title: "Ghi phán quyết (chỉ Trưởng nhóm / Mô hình)",
+    esc_submit_ruling: "Chốt phán quyết",
+    esc_box_title: "Hỏi ý kiến & Phân luồng",
+    esc_open_case: "Hỏi ý kiến",
+    esc_send_msg: "Gửi thảo luận",
+    ph_case_question: "Nhập câu hỏi hoặc ghi chú thảo luận cho ca này...",
+    ph_ruling_answer: "Giải thích phán quyết theo tài liệu hướng dẫn...",
   },
   en: {
     nav_dashboard: "Dashboard",
@@ -265,6 +280,7 @@ const I18N = {
     review_box_label: "Warning Sign-off (Read-Only audit log)",
     ph_review_reason: "Reason (optional)",
     payload_summary: "Issue Payload & Copy (for CVAT)",
+    btn_copy_issue: "Copy",
     drawer_title: "QC Configuration",
     preset_placeholder: "-- Select Preset --",
     source_prefix: "Source:",
@@ -300,6 +316,20 @@ const I18N = {
     cvat_history_title: "Recent CVAT Sessions",
     cvat_btn_clear_history: "Clear",
     cvat_btn_open_frame: "Open Frame in CVAT",
+    // Escalation & ruling loop
+    esc_actor_section: "Actor & Role",
+    esc_role_label: "Role",
+    esc_actor_label: "Actor Name",
+    esc_metrics_title: "Escalation Process Metrics",
+    esc_inbox_title: "Difficult Cases Inbox & Rulings",
+    esc_refresh: "Refresh",
+    esc_ruling_form_title: "Record Ruling (Lead / Modeling only)",
+    esc_submit_ruling: "Submit Ruling",
+    esc_box_title: "Escalation & Triage",
+    esc_open_case: "Ask for Ruling",
+    esc_send_msg: "Send Discussion",
+    ph_case_question: "Enter a question or discussion note for this case...",
+    ph_ruling_answer: "Explain the ruling per guideline...",
   },
 };
 
@@ -682,6 +712,9 @@ function applyLanguage(lang) {
   populateCategoryFilter();
   renderProblemsList();
   renderInspector();
+  if (typeof loadCasesInbox === "function") {
+    loadCasesInbox();
+  }
 }
 
 function initLanguage() {
@@ -3986,7 +4019,9 @@ async function loadCasesInbox() {
             `<span class="mono">${escapeHtml(c.lane)} · ${escapeHtml(c.status)}${c.decision ? " (" + escapeHtml(c.decision) + ")" : ""}</span>` +
             `</div>` +
             `<div style="margin-top:4px;color:var(--survey-ink-2);">${escapeHtml(c.question)}</div>` +
-            (c.answer ? `<div style="margin-top:4px;"><strong>Ruling:</strong> ${escapeHtml(c.answer)}</div>` : "") +
+            (c.answer
+              ? `<div style="margin-top:4px;"><strong>${state.lang === "vi" ? "Phán quyết:" : "Ruling:"}</strong> ${escapeHtml(c.answer)}</div>`
+              : "") +
             `</div>`
         )
         .join("");
@@ -4016,12 +4051,15 @@ async function loadProcessMetrics() {
       ? "--"
       : `${m.median_time_to_ruling_min}m`;
     const hitPct = `${Math.round((Number(m.precedent_hit_rate) || 0) * 100)}%`;
+    const labels = state.lang === "vi"
+      ? { total: "Tổng:", open: "Đang mở:", answered: "Đã chốt:", median: "Trung vị chốt:", hit: "Tỷ lệ tiền lệ:" }
+      : { total: "Total:", open: "Open:", answered: "Answered:", median: "Median Ruling:", hit: "Precedent Hit:" };
     el.innerHTML =
-      `<span>Total: <strong>${escapeHtml(String(m.total_cases ?? 0))}</strong></span> · ` +
-      `<span>Open: <strong>${escapeHtml(String(m.open_cases ?? 0))}</strong></span> · ` +
-      `<span>Answered: <strong>${escapeHtml(String(m.answered_cases ?? 0))}</strong></span> · ` +
-      `<span>Median Ruling: <strong>${escapeHtml(medianTxt)}</strong></span> · ` +
-      `<span>Precedent Hit: <strong>${escapeHtml(hitPct)}</strong></span>`;
+      `<span>${labels.total} <strong>${escapeHtml(String(m.total_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.open} <strong>${escapeHtml(String(m.open_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.answered} <strong>${escapeHtml(String(m.answered_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.median} <strong>${escapeHtml(medianTxt)}</strong></span> · ` +
+      `<span>${labels.hit} <strong>${escapeHtml(hitPct)}</strong></span>`;
   } catch (_) {
     // Ignore transient metrics error
   }
