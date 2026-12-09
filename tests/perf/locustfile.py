@@ -11,8 +11,8 @@ from locust import HttpUser, between, task
 ERROR_TYPES = ["BBOX_TINY", "BBOX_OOB", "CLASS_DRIFT", "OCCLUSION_MISSING", "DUPLICATE_BOX"]
 CLASS_NAMES = ["car", "pedestrian", "cyclist", "truck", "traffic_sign"]
 BENCH_SESSION_ID = os.environ.get("LOCUST_SESSION_ID", "bench-default")
-# Default seeded cases for project_slug='default' are CASE-BENCH-000000, 000010, ...
-DEFAULT_CASE_CODES = [f"CASE-BENCH-{i * 10:06d}" for i in range(100)]
+# Default seeded OPEN cases for project_slug='default' are CASE-BENCH-000070, 000080, 000090, ...
+DEFAULT_OPEN_CASE_CODES = [f"CASE-BENCH-{i * 10:06d}" for i in range(100) if (i % 10) >= 7]
 
 
 class MixedWorkflow(HttpUser):
@@ -21,7 +21,7 @@ class MixedWorkflow(HttpUser):
     wait_time = between(0.05, 0.25)
 
     def on_start(self) -> None:
-        self._case_codes = list(DEFAULT_CASE_CODES)
+        self._case_codes = list(DEFAULT_OPEN_CASE_CODES)
         resp = self.client.get("/api/cases", params={"status": "OPEN"}, name="/api/cases?status=OPEN")
         if resp.status_code == 200:
             cases = resp.json().get("cases", [])
@@ -109,10 +109,18 @@ class ContentionWorkflow(HttpUser):
 
     wait_time = between(0.01, 0.05)
 
+    def on_start(self) -> None:
+        self._open_case_codes = list(DEFAULT_OPEN_CASE_CODES[:5])
+        resp = self.client.get("/api/cases", params={"status": "OPEN"}, name="/api/cases?status=OPEN [contention]")
+        if resp.status_code == 200:
+            cases = resp.json().get("cases", [])
+            if cases:
+                self._open_case_codes = [c["case_id"] for c in cases[:10]]
+
     @task(2)
     def concurrent_open_same_finding(self) -> None:
         bucket = random.randint(0, 4)
-        self.client.post(
+        resp = self.client.post(
             "/api/cases",
             json={
                 "frame_id": f"contention_frame_{bucket}.jpg",
@@ -126,10 +134,14 @@ class ContentionWorkflow(HttpUser):
             },
             name="POST /api/cases [contention]",
         )
+        if resp.status_code == 200:
+            cid = resp.json().get("case", {}).get("case_id")
+            if cid and cid not in self._open_case_codes:
+                self._open_case_codes.append(cid)
 
     @task(1)
     def concurrent_ruling(self) -> None:
-        case_id = random.choice(DEFAULT_CASE_CODES[:5])
+        case_id = random.choice(self._open_case_codes)
         with self.client.post(
             f"/api/cases/{case_id}/ruling",
             json={

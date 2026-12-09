@@ -23,7 +23,9 @@ if str(ROOT) not in sys.path:
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+from app.db.sessions import serialize_annotation  # noqa: E402
 from qc_engine.config import load_config  # noqa: E402
+from qc_engine.models import AnnotationRecord, BBox  # noqa: E402
 
 ERROR_TYPES = ["BBOX_TINY", "BBOX_OOB", "CLASS_DRIFT", "OCCLUSION_MISSING", "DUPLICATE_BOX"]
 CLASS_NAMES = ["car", "pedestrian", "cyclist", "truck", "traffic_sign"]
@@ -92,16 +94,17 @@ def seed_database(
     all_slugs = project_slugs + ["uat-clean"]
 
     blobs = [_make_jpeg_blob(seed + idx) for idx in range(5)]
-    sample_annotations = json.dumps(
-        [
-            {
-                "annotation_id": "ann_0",
-                "class_name": "car",
-                "bbox_xywh": [100.0, 120.0, 48.0, 32.0],
-                "attributes": {"occluded": False, "truncated": False},
-            }
-        ]
-    )
+
+    def _frame_annotations_json(frame_name: str) -> str:
+        ann = AnnotationRecord(
+            frame_id=frame_name,
+            annotation_id="ann_0",
+            class_name="car",
+            shape_type="bbox",
+            bbox=BBox(100.0, 120.0, 148.0, 152.0),
+            attributes={"occluded": False, "truncated": False},
+        )
+        return json.dumps([serialize_annotation(ann)], ensure_ascii=False)
 
     with psycopg.connect(database_url, autocommit=False) as conn:
         with conn.cursor() as cur:
@@ -114,7 +117,7 @@ def seed_database(
                     (sha, size_bytes, payload),
                 )
 
-            project_rows: list[tuple[uuid.UUID, str]] = []
+            project_rows: list[tuple[uuid.UUID, uuid.UUID, str]] = []
             for slug in all_slugs:
                 pid = uuid.uuid5(uuid.NAMESPACE_DNS, f"t022.bench.project.{slug}.{seed}")
                 did = uuid.uuid5(uuid.NAMESPACE_DNS, f"t022.bench.dataset.{slug}.{seed}")
@@ -134,15 +137,18 @@ def seed_database(
             frames_per_project = 10
             for p_idx, (pid, did, slug) in enumerate(project_rows):
                 session_id = f"bench-{slug}"
+                proj_findings = (findings // len(project_rows)) + (1 if p_idx < (findings % len(project_rows)) else 0)
+                err_count = sum(1 for k in range(proj_findings) if k % 5 == 0)
+                warn_count = proj_findings - err_count
                 summary_json = json.dumps(
                     {
                         "total_frames": frames_per_project,
                         "total_annotations": frames_per_project * 5,
-                        "total_errors": findings // len(project_rows),
-                        "hard_fail_count": 10,
-                        "warning_count": (findings // len(project_rows)) - 10,
-                        "warn_ratio": 0.12,
-                        "gate_decision": "PASS",
+                        "total_findings": proj_findings,
+                        "error_count": err_count,
+                        "warning_count": warn_count,
+                        "unreviewed_warning_count": warn_count,
+                        "gate_decision": "REWORK",
                     }
                 )
                 cur.execute(
@@ -156,14 +162,14 @@ def seed_database(
                         pid,
                         did,
                         f"{slug}.zip",
-                        "balanced",
+                        "cvat_bbox_polygon_polyline",
                         "cvat_xml",
                         0.10,
-                        "PASS",
+                        "REWORK",
                         cfg_sha,
                         cfg_snapshot,
                         summary_json,
-                        json.dumps({"frames": frames_per_project}),
+                        json.dumps([]),
                     ),
                 )
                 with cur.copy(
@@ -172,17 +178,18 @@ def seed_database(
                 ) as copy:
                     for f_idx in range(frames_per_project):
                         blob_sha = blobs[(p_idx + f_idx) % len(blobs)][0]
+                        frame_name = f"frame_{f_idx:05d}.jpg"
                         copy.write_row(
                             (
                                 pid,
                                 session_id,
                                 f_idx,
-                                f"frame_{f_idx:05d}.jpg",
+                                frame_name,
                                 640,
                                 360,
                                 "{}",
                                 blob_sha,
-                                sample_annotations,
+                                _frame_annotations_json(frame_name),
                             )
                         )
 
@@ -194,7 +201,7 @@ def seed_database(
                 "FROM STDIN"
             ) as copy:
                 per_proj_idx = [0] * n_proj
-                loc_json = json.dumps({"bbox_xywh": [100.0, 120.0, 48.0, 32.0]})
+                loc_json = json.dumps({"bbox": [100.0, 120.0, 148.0, 152.0]})
                 met_json = json.dumps({"width_px": 6.0})
                 for i in range(findings):
                     p_idx = i % n_proj
@@ -293,7 +300,7 @@ def seed_database(
                                 created_at + timedelta(minutes=12),
                                 "Hưng",
                                 "Lead",
-                                "RULE",
+                                "RULING",
                                 "VALID: Theo guideline v2",
                             )
                         )

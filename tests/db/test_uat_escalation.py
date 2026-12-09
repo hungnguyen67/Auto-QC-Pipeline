@@ -225,3 +225,51 @@ def test_uat_minh_lan_hung_escalation_and_isolation(
     finally:
         orca_server._clear_session_cache()
         db_pool.close_pool()
+
+
+def test_seeded_benchmark_session_overlay_and_metrics_compatible(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import importlib.util
+
+    seed_path = ROOT / "tests" / "perf" / "seed.py"
+    spec = importlib.util.spec_from_file_location("perf_seed", seed_path)
+    assert spec is not None and spec.loader is not None
+    perf_seed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(perf_seed)
+    seed_benchmark_database = perf_seed.seed_database
+
+    db_url = _get_test_db_url()
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    orca_server._clear_session_cache()
+    db_pool.close_pool()
+
+    try:
+        seed_benchmark_database(
+            database_url=db_url,
+            seed=42,
+            projects=1,
+            findings=10,
+            cases=10,
+            messages=10,
+        )
+        client = TestClient(orca_server.app)
+
+        sess_resp = client.get("/api/session/bench-default")
+        assert sess_resp.status_code == 200
+        assert sess_resp.json()["profile"] == "cvat_bbox_polygon_polyline"
+
+        overlay_resp = client.get("/api/overlay/bench-default", params={"error_index": 0, "show_all": "true"})
+        assert overlay_resp.status_code == 200
+        assert overlay_resp.headers["content-type"].startswith("image/png")
+
+        metrics_resp = client.get("/api/process-metrics")
+        assert metrics_resp.status_code == 200
+        metrics = metrics_resp.json()
+        assert metrics["total_cases"] == 10
+        assert metrics["answered_cases"] == 7
+        assert metrics["open_cases"] == 3
+        assert metrics["median_time_to_ruling_min"] == 12.0
+    finally:
+        orca_server._clear_session_cache()
+        db_pool.close_pool()
