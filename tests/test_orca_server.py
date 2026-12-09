@@ -644,6 +644,8 @@ def test_post_run_with_preset_id_demo_a_sample(client: TestClient) -> None:
     assert data["profile"] == "cvat_bbox_polygon_polyline"
     assert data["dataset_format"] == "cvat_xml"
     assert len(data["errors"]) > 0
+    for err in data["errors"]:
+        assert err["lane"] in {"SELF_FIX", "ASK_LEAD", "ASK_MODELING"}
 
     unknown_resp = client.post(
         "/api/run",

@@ -40,6 +40,11 @@ SRC_DIR = ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from qc_engine.case_discussion import (  # noqa: E402
+    add_case_message,
+    build_case_card,
+    list_case_messages,
+)
 from qc_engine.config import QCConfig, load_config  # noqa: E402
 from qc_engine.engine import QCRunResult, run_qc  # noqa: E402
 from qc_engine.integrations.cvat_client import (  # noqa: E402
@@ -54,10 +59,14 @@ from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa:
 from qc_engine.parsers.bdd100k_parser import BDD100KParser  # noqa: E402
 from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
 from qc_engine.parsers.normalizer import normalize_frames  # noqa: E402
+from qc_engine.process_metrics import compute_process_metrics  # noqa: E402
 from qc_engine.reporter import write_reports  # noqa: E402
+from qc_engine.rulings import RulingStore  # noqa: E402
+from qc_engine.triage import classify_lane, load_triage_rules  # noqa: E402
 from qc_engine.visualizer import draw_overlay  # noqa: E402
 
 CONFIG_PATH = ROOT / "configs" / "qc_config.yaml"
+TRIAGE_CONFIG_PATH = ROOT / "configs" / "triage.yaml"
 GUIDELINE_TEMPLATE_PATH = ROOT / "docs" / "GUIDELINE_UPLOAD_SAMPLE.docx"
 DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
 REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
@@ -118,6 +127,50 @@ class CVATPullRunRequest(BaseModel):
 _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
 _SESSION_LOCK = threading.Lock()
 _REVIEWED_LOCK = threading.Lock()
+_RULING_STORES: dict[Path, RulingStore] = {}
+_RULING_STORES_LOCK = threading.Lock()
+
+
+def _get_ruling_store() -> RulingStore:
+    raw_path = os.environ.get("T022_RULINGS_PATH", "").strip()
+    path = Path(raw_path) if raw_path else (ROOT / "reports" / "rulings.json")
+    resolved = path.resolve()
+    with _RULING_STORES_LOCK:
+        store = _RULING_STORES.get(resolved)
+        if store is None:
+            store = RulingStore(resolved)
+            _RULING_STORES[resolved] = store
+        return store
+
+
+class OpenCaseRequest(BaseModel):
+    """Payload for opening or retrieving a difficult case."""
+
+    frame_id: str
+    annotation_id: str
+    error_type: str
+    class_name: str
+    lane: str = "ASK_LEAD"
+    question: str
+    actor: str
+    role: str = "Annotator"
+
+
+class RecordRulingRequest(BaseModel):
+    """Payload for recording a Lead/Modeling ruling on a case."""
+
+    decision: str
+    answer: str
+    actor: str
+    role: str
+
+
+class CaseMessageRequest(BaseModel):
+    """Payload for appending a private discussion message to a case."""
+
+    actor: str
+    role: str
+    text: str
 
 app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 if WEB_DIR.is_dir():
@@ -406,6 +459,10 @@ def _guideline_preview(cfg: QCConfig, guideline: dict[str, Any]) -> dict[str, An
     }
 
 
+def _get_triage_rules() -> dict[str, Any]:
+    return load_triage_rules(TRIAGE_CONFIG_PATH)
+
+
 def _error_to_dict(err: ErrorRecord) -> dict[str, Any]:
     return {
         "frame_id": err.frame_id,
@@ -416,6 +473,7 @@ def _error_to_dict(err: ErrorRecord) -> dict[str, Any]:
         "severity": err.severity,
         "qc_category": err.qc_category,
         "cvat_issue_type": err.cvat_issue_type,
+        "lane": classify_lane(err, _get_triage_rules()),
         "guideline_ref": err.guideline_ref,
         "message": err.message,
         "location": err.location,
@@ -1366,6 +1424,98 @@ def post_cvat_pull(
             "frame_urls": frame_urls,
         },
     }
+
+
+@app.post("/api/cases")
+def open_case(body: OpenCaseRequest) -> dict[str, Any]:
+    store = _get_ruling_store()
+    try:
+        record = store.open_case(
+            frame_id=body.frame_id,
+            annotation_id=body.annotation_id,
+            error_type=body.error_type,
+            class_name=body.class_name,
+            lane=body.lane,
+            question=body.question,
+            actor=body.actor,
+            role=body.role,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"case": record.to_dict()}
+
+
+@app.get("/api/cases")
+def list_cases(status: Optional[str] = None) -> dict[str, Any]:
+    store = _get_ruling_store()
+    cases = store.list_cases(status=status)
+    return {"cases": [c.to_dict() for c in cases]}
+
+
+@app.post("/api/cases/{case_id}/ruling")
+def submit_ruling(case_id: str, body: RecordRulingRequest) -> dict[str, Any]:
+    store = _get_ruling_store()
+    try:
+        record = store.record_ruling(
+            case_id=case_id,
+            decision=body.decision,
+            answer=body.answer,
+            actor=body.actor,
+            role=body.role,
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown case: {case_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"case": record.to_dict()}
+
+
+@app.get("/api/precedents")
+def get_precedents(error_type: str = "", class_name: str = "", limit: int = 3) -> dict[str, Any]:
+    store = _get_ruling_store()
+    precedents = store.find_precedents(error_type=error_type, class_name=class_name, limit=limit)
+    return {"precedents": [p.to_dict() for p in precedents]}
+
+
+@app.post("/api/cases/{case_id}/messages")
+def post_case_message(case_id: str, body: CaseMessageRequest) -> dict[str, Any]:
+    store = _get_ruling_store()
+    try:
+        message = add_case_message(
+            store,
+            case_id,
+            actor=body.actor,
+            role=body.role,
+            text=body.text,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown case: {case_id}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"message": message}
+
+
+@app.get("/api/cases/{case_id}/messages")
+def get_case_messages(case_id: str) -> dict[str, Any]:
+    store = _get_ruling_store()
+    try:
+        case = store.get_case(case_id)
+        messages = list_case_messages(store, case_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown case: {case_id}") from exc
+    return {
+        "case_id": case_id,
+        "card": build_case_card(case),
+        "messages": messages,
+    }
+
+
+@app.get("/api/process-metrics")
+def get_process_metrics() -> dict[str, Any]:
+    store = _get_ruling_store()
+    return compute_process_metrics(store.list_cases())
 
 
 if __name__ == "__main__":

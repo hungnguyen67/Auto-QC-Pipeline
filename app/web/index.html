@@ -459,6 +459,23 @@
         </section>
 
         <section class="drawer-group">
+          <h3 class="drawer-group-title" data-i18n="esc_actor_section">Người dùng &amp; Vai trò</h3>
+          <div class="field">
+            <label for="select-actor-role" data-i18n="esc_role_label">Vai trò</label>
+            <select id="select-actor-role" class="survey-select">
+              <option value="Annotator">Annotator</option>
+              <option value="QC">QC</option>
+              <option value="Lead">Lead</option>
+              <option value="Modeling">Modeling</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
+            <input id="input-actor-name" type="text" class="survey-input" value="Minh" placeholder="Minh, Lan, Hung, Dung..." />
+          </div>
+        </section>
+
+        <section class="drawer-group">
           <h3 class="drawer-group-title">QC Guideline theo lượt</h3>
           <a id="btn-download-guideline-template" class="btn-outline btn-sm" href="/api/guideline/template" download>Tải
             form guideline DOCX tiếng Việt</a>
@@ -803,6 +820,36 @@
                   <div id="chart-by-class" class="chart-box"></div>
                 </div>
               </div>
+
+              <div class="survey-plate" style="margin-top:16px;">
+                <div class="plate-head">
+                  <h3 class="plate-title" data-i18n="esc_metrics_title">Chỉ số Quy trình Ca khó (Process Metrics)</h3>
+                </div>
+                <div id="process-metrics" class="process-metrics-strip mono"></div>
+              </div>
+
+              <div class="survey-plate" style="margin-top:16px;">
+                <div class="plate-head">
+                  <h3 class="plate-title" data-i18n="esc_inbox_title">Hộp thư Ca khó &amp; Sổ phán quyết</h3>
+                  <button type="button" id="btn-refresh-cases" class="btn-outline btn-sm" data-i18n="esc_refresh">Làm mới</button>
+                </div>
+                <div id="cases-list" class="cases-list"></div>
+                <div id="case-ruling-form" class="review-card is-hidden" style="margin-top:12px;">
+                  <div class="review-label" data-i18n="esc_ruling_form_title">Ghi phán quyết (chỉ Lead / Modeling)</div>
+                  <div style="display:grid;grid-template-columns:1fr 160px;gap:8px;margin-top:6px;">
+                    <select id="select-ruling-case" class="survey-select" aria-label="Select open case"></select>
+                    <select id="select-ruling-decision" class="survey-select" aria-label="Ruling decision">
+                      <option value="VALID">VALID</option>
+                      <option value="INVALID">INVALID</option>
+                      <option value="NEEDS_CHANGE">NEEDS_CHANGE</option>
+                    </select>
+                  </div>
+                  <input id="input-ruling-answer" type="text" class="survey-input" style="margin-top:8px;" placeholder="Giải thích phán quyết theo guideline..." />
+                  <div class="review-actions" style="margin-top:8px;">
+                    <button type="button" id="btn-submit-ruling" class="btn-primary btn-sm" data-i18n="esc_submit_ruling">Chốt phán quyết</button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <!-- Sub-View B: Consistency Table with Visual Rate Meters -->
@@ -985,6 +1032,20 @@
                     <button type="button" id="btn-unack-warning" class="btn-outline btn-sm"
                       data-i18n="btn_undo">Undo</button>
                   </div>
+                </div>
+
+                <div id="case-escalation-box" class="review-card">
+                  <div class="review-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="review-label" data-i18n="esc_box_title">Hỏi ý kiến &amp; Phân luồng</span>
+                    <span id="lane-chip" class="lane-chip mono">SELF_FIX</span>
+                  </div>
+                  <div id="precedent-banner" class="precedent-banner is-hidden"></div>
+                  <textarea id="input-case-question" class="survey-input" rows="2" placeholder="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này..."></textarea>
+                  <div class="review-actions" style="margin-top:6px;">
+                    <button type="button" id="btn-open-case" class="btn-primary btn-sm" data-i18n="esc_open_case">Hỏi ý kiến</button>
+                    <button type="button" id="btn-send-message" class="btn-outline btn-sm" data-i18n="esc_send_msg">Gửi thảo luận</button>
+                  </div>
+                  <div id="case-discussion-thread" class="case-discussion-thread is-hidden"></div>
                 </div>
 
                 <details class="payload-disclosure">

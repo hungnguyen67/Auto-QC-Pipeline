@@ -1760,6 +1760,16 @@ function renderInspector() {
     codeBox.textContent = formatIssuePayload(err, mode);
   }
 
+  const laneChip = $("lane-chip");
+  if (laneChip) {
+    const lane = err.lane || "SELF_FIX";
+    laneChip.textContent = lane;
+    laneChip.classList.remove("lane-modeling", "lane-lead");
+    if (lane === "ASK_MODELING") laneChip.classList.add("lane-modeling");
+    else if (lane === "ASK_LEAD") laneChip.classList.add("lane-lead");
+  }
+  loadPrecedentsForError(err);
+
   const openCvatBtn = $("btn-open-cvat-frame");
   if (openCvatBtn) {
     const activeFrameId = state.activeFrameId || err.frame_id;
@@ -2618,6 +2628,7 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
   updateGateAndTelemetry();
   renderAnalytics();
   renderConsistency();
+  loadCasesInbox();
   applyFiltersAndRender();
 
   if (state.filteredIndices.length > 0) {
@@ -3812,6 +3823,250 @@ async function runSelectedPreset() {
   await runQC();
 }
 
+let _activeCaseIdForInspector = null;
+
+function getActorInfo() {
+  const role = $("select-actor-role")?.value || "Annotator";
+  const actor = ($("input-actor-name")?.value || "Minh").trim() || "Minh";
+  return { actor, role };
+}
+
+function syncRulingFormVisibility() {
+  const form = $("case-ruling-form");
+  if (!form) return;
+  const { role } = getActorInfo();
+  if (role === "Lead" || role === "Modeling") {
+    form.classList.remove("is-hidden");
+  } else {
+    form.classList.add("is-hidden");
+  }
+}
+
+async function loadPrecedentsForError(err) {
+  const banner = $("precedent-banner");
+  if (!banner || !err) return;
+  try {
+    const params = new URLSearchParams({
+      error_type: err.error_type || "",
+      class_name: err.class_name || "",
+      limit: "3",
+    });
+    const resp = await fetch(`/api/precedents?${params.toString()}`);
+    if (!resp.ok) {
+      banner.classList.add("is-hidden");
+      return;
+    }
+    const data = await resp.json();
+    const precedents = Array.isArray(data.precedents) ? data.precedents : [];
+    if (precedents.length === 0) {
+      banner.classList.add("is-hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    const latest = precedents[0];
+    const label = state.lang === "vi"
+      ? `${precedents.length} ca tương tự đã được chốt (${escapeHtml(latest.decision || "")}): ${escapeHtml(latest.answer || "")}`
+      : `${precedents.length} similar case(s) ruled (${escapeHtml(latest.decision || "")}): ${escapeHtml(latest.answer || "")}`;
+    banner.innerHTML = label;
+    banner.classList.remove("is-hidden");
+  } catch (_) {
+    banner.classList.add("is-hidden");
+  }
+}
+
+async function renderCaseDiscussionThread(caseId) {
+  const threadEl = $("case-discussion-thread");
+  if (!threadEl || !caseId) return;
+  try {
+    const resp = await fetch(`/api/cases/${encodeURIComponent(caseId)}/messages`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const msgs = Array.isArray(data.messages) ? data.messages : [];
+    if (msgs.length === 0) {
+      threadEl.classList.add("is-hidden");
+      threadEl.innerHTML = "";
+      return;
+    }
+    threadEl.innerHTML = msgs
+      .map(
+        (m) =>
+          `<div class="case-msg-item"><strong>${escapeHtml(m.actor)} (${escapeHtml(m.role)}):</strong> ${escapeHtml(m.text)}</div>`
+      )
+      .join("");
+    threadEl.classList.remove("is-hidden");
+  } catch (_) {
+    // Ignore transient discussion fetch error
+  }
+}
+
+async function openCaseForSelectedError() {
+  if (state.selectedErrorIndex === null || !state.errors[state.selectedErrorIndex]) return;
+  const err = state.errors[state.selectedErrorIndex];
+  const question = ($("input-case-question")?.value || "").trim() || err.message || "Cần xác nhận ca này";
+  const { actor, role } = getActorInfo();
+  try {
+    const resp = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        frame_id: err.frame_id,
+        annotation_id: err.annotation_id,
+        error_type: err.error_type,
+        class_name: err.class_name,
+        lane: err.lane || "ASK_LEAD",
+        question,
+        actor,
+        role,
+      }),
+    });
+    if (!resp.ok) {
+      showToast(`Case open failed (HTTP ${resp.status})`, "error");
+      return;
+    }
+    const data = await resp.json();
+    _activeCaseIdForInspector = data.case?.case_id || null;
+    showToast(`Case ${_activeCaseIdForInspector || ""} opened`, "info");
+    if (_activeCaseIdForInspector) {
+      await renderCaseDiscussionThread(_activeCaseIdForInspector);
+    }
+    await loadCasesInbox();
+  } catch (e) {
+    showToast(`Case error: ${e?.message || e}`, "error");
+  }
+}
+
+async function sendCaseMessageForSelectedError() {
+  if (!_activeCaseIdForInspector) {
+    await openCaseForSelectedError();
+  }
+  if (!_activeCaseIdForInspector) return;
+  const text = ($("input-case-question")?.value || "").trim();
+  if (!text) {
+    showToast("Enter a discussion message first.", "warning");
+    return;
+  }
+  const { actor, role } = getActorInfo();
+  try {
+    const resp = await fetch(`/api/cases/${encodeURIComponent(_activeCaseIdForInspector)}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ actor, role, text }),
+    });
+    if (!resp.ok) {
+      showToast(`Send message failed (HTTP ${resp.status})`, "error");
+      return;
+    }
+    if ($("input-case-question")) $("input-case-question").value = "";
+    await renderCaseDiscussionThread(_activeCaseIdForInspector);
+    await loadCasesInbox();
+  } catch (e) {
+    showToast(`Message error: ${e?.message || e}`, "error");
+  }
+}
+
+async function loadCasesInbox() {
+  const listEl = $("cases-list");
+  const selectEl = $("select-ruling-case");
+  if (!listEl) return;
+  syncRulingFormVisibility();
+  try {
+    const resp = await fetch("/api/cases");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const cases = Array.isArray(data.cases) ? data.cases : [];
+    if (cases.length === 0) {
+      listEl.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${state.lang === "vi" ? "Chưa có ca khó nào được mở." : "No escalated cases yet."}</p></div>`;
+    } else {
+      listEl.innerHTML = cases
+        .map(
+          (c) =>
+            `<div class="case-card-item">` +
+            `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;">` +
+            `<span class="mono">${escapeHtml(c.case_id)} · ${escapeHtml(c.error_type)} (${escapeHtml(c.class_name)})</span>` +
+            `<span class="mono">${escapeHtml(c.lane)} · ${escapeHtml(c.status)}${c.decision ? " (" + escapeHtml(c.decision) + ")" : ""}</span>` +
+            `</div>` +
+            `<div style="margin-top:4px;color:var(--survey-ink-2);">${escapeHtml(c.question)}</div>` +
+            (c.answer ? `<div style="margin-top:4px;"><strong>Ruling:</strong> ${escapeHtml(c.answer)}</div>` : "") +
+            `</div>`
+        )
+        .join("");
+    }
+    if (selectEl) {
+      const openCases = cases.filter((c) => c.status === "OPEN");
+      selectEl.innerHTML = openCases.length
+        ? openCases
+            .map((c) => `<option value="${escapeHtml(c.case_id)}">${escapeHtml(c.case_id)} · ${escapeHtml(c.class_name)}</option>`)
+            .join("")
+        : `<option value="">-- No OPEN cases --</option>`;
+    }
+    await loadProcessMetrics();
+  } catch (_) {
+    // Ignore transient inbox fetch error
+  }
+}
+
+async function loadProcessMetrics() {
+  const el = $("process-metrics");
+  if (!el) return;
+  try {
+    const resp = await fetch("/api/process-metrics");
+    if (!resp.ok) return;
+    const m = await resp.json();
+    const medianTxt = m.median_time_to_ruling_min === null || m.median_time_to_ruling_min === undefined
+      ? "--"
+      : `${m.median_time_to_ruling_min}m`;
+    const hitPct = `${Math.round((Number(m.precedent_hit_rate) || 0) * 100)}%`;
+    el.innerHTML =
+      `<span>Total: <strong>${escapeHtml(String(m.total_cases ?? 0))}</strong></span> · ` +
+      `<span>Open: <strong>${escapeHtml(String(m.open_cases ?? 0))}</strong></span> · ` +
+      `<span>Answered: <strong>${escapeHtml(String(m.answered_cases ?? 0))}</strong></span> · ` +
+      `<span>Median Ruling: <strong>${escapeHtml(medianTxt)}</strong></span> · ` +
+      `<span>Precedent Hit: <strong>${escapeHtml(hitPct)}</strong></span>`;
+  } catch (_) {
+    // Ignore transient metrics error
+  }
+}
+
+async function submitRulingFromForm() {
+  const caseId = $("select-ruling-case")?.value || "";
+  const decision = $("select-ruling-decision")?.value || "VALID";
+  const answer = ($("input-ruling-answer")?.value || "").trim();
+  const { actor, role } = getActorInfo();
+  if (!caseId || !answer) {
+    showToast("Select an open case and enter a ruling explanation.", "warning");
+    return;
+  }
+  try {
+    const resp = await fetch(`/api/cases/${encodeURIComponent(caseId)}/ruling`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ decision, answer, actor, role }),
+    });
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => ({}));
+      showToast(errBody.detail || `Ruling failed (HTTP ${resp.status})`, "error");
+      return;
+    }
+    if ($("input-ruling-answer")) $("input-ruling-answer").value = "";
+    showToast(`Ruling saved for ${caseId}`, "info");
+    await loadCasesInbox();
+    if (state.selectedErrorIndex !== null && state.errors[state.selectedErrorIndex]) {
+      await loadPrecedentsForError(state.errors[state.selectedErrorIndex]);
+    }
+  } catch (e) {
+    showToast(`Ruling error: ${e?.message || e}`, "error");
+  }
+}
+
+function bindEscalationControls() {
+  $("btn-open-case")?.addEventListener("click", openCaseForSelectedError);
+  $("btn-send-message")?.addEventListener("click", sendCaseMessageForSelectedError);
+  $("btn-refresh-cases")?.addEventListener("click", loadCasesInbox);
+  $("btn-submit-ruling")?.addEventListener("click", submitRulingFromForm);
+  $("select-actor-role")?.addEventListener("change", syncRulingFormVisibility);
+  syncRulingFormVisibility();
+}
+
 async function boot() {
   initTheme();
   initLanguage();
@@ -3869,6 +4124,8 @@ async function boot() {
 
     await loadPresets();
     restoreCvatSessionPrefs();
+    bindEscalationControls();
+    await loadCasesInbox();
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();

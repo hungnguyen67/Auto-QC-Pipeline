@@ -1,0 +1,16 @@
+# Escalation triage routing rules for Auto-QC findings.
+# Precedence: by_error_type > by_cvat_issue_type > by_severity.
+# Valid lanes: SELF_FIX, ASK_LEAD, ASK_MODELING
+
+by_error_type: {}
+
+by_cvat_issue_type:
+  UNCERTAIN_CLASS: ASK_MODELING
+  UNCERTAIN_SCOPE: ASK_MODELING
+  UNCERTAIN_BOUNDARY: ASK_LEAD
+  LOW_VISIBILITY: ASK_LEAD
+  ATTRIBUTE_CHECK: ASK_LEAD
+
+by_severity:
+  ERROR: SELF_FIX
+  WARNING: ASK_LEAD
