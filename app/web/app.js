@@ -3030,10 +3030,7 @@ async function runQC({ silent = false } = {}) {
     fd.append("warn_ratio_hold_pct", $("slider-warn-hold")?.value || "10");
 
     if (state.activeGuideline) {
-      fd.append(
-        "guideline_config",
-        JSON.stringify(state.activeGuideline.config),
-      );
+      fd.append("guideline_config", JSON.stringify(state.activeGuideline.config));
       fd.append("guideline_id", state.activeGuideline.guideline.id);
       fd.append("guideline_version", state.activeGuideline.guideline.version);
     }
