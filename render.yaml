@@ -10,5 +10,9 @@ services:
         value: src
       - key: ORCA_UPLOAD_ONLY
         value: "1"
+      - key: ORCA_ALLOW_CVAT
+        value: "1"
+      - key: CVAT_ALLOWED_HOSTS
+        value: "app.cvat.ai"
       - key: PYTHON_VERSION
         value: 3.11.9

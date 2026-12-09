@@ -42,6 +42,27 @@ def test_validate_cvat_base_url_blocks_non_local_hosts(monkeypatch: pytest.Monke
         validate_cvat_base_url("ftp://localhost:8080")
 
 
+def test_validate_cvat_base_url_supports_allowlist_and_safe_wildcards(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CVAT_ALLOWED_HOSTS", "app.cvat.ai,*.trycloudflare.com,*.com,*")
+
+    assert validate_cvat_base_url("https://app.cvat.ai/") == "https://app.cvat.ai"
+    assert (
+        validate_cvat_base_url("https://demo-tunnel.trycloudflare.com")
+        == "https://demo-tunnel.trycloudflare.com"
+    )
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://trycloudflare.com")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://evil.com")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("http://169.254.169.254")
+
+
 def test_client_disallows_redirects_and_sends_token_header() -> None:
     seen_requests: list[httpx.Request] = []
 

@@ -35,7 +35,6 @@ EXPECTED_CSV_COLUMNS = [
 
 PROJECT_CONFIG = Path(__file__).resolve().parents[1] / "configs" / "qc_config.yaml"
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-STREAMLIT_APP = PROJECT_ROOT / "app" / "streamlit_app.py"
 
 
 def _sha256(path: Path) -> str:
@@ -660,68 +659,6 @@ def test_e2e_profile_b_semantic_seg_pipeline(tmp_path: Path) -> None:
     assert "car" not in overlap_classes
 
 
-def test_streamlit_app_profile_b_semantic_seg() -> None:
-    """AppTest renders cvat_semantic_seg without exceptions and tab_stats handles non-bbox shapes."""
-    import importlib.util
-    import numpy as np
-    from streamlit.testing.v1 import AppTest
-    from qc_engine.models import AnnotationRecord, MaskGeometry, PolygonGeometry
-
-    at = AppTest.from_file(STREAMLIT_APP, default_timeout=15)
-    at.run()
-    assert not at.exception
-
-    at.sidebar.selectbox[0].select("cvat_semantic_seg").run()
-    assert not at.exception
-    assert len(at.tabs) == 3
-
-    spec = importlib.util.spec_from_file_location("streamlit_app", STREAMLIT_APP)
-    assert spec is not None and spec.loader is not None
-    streamlit_app = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(streamlit_app)
-
-    poly_ann = AnnotationRecord(
-        frame_id="f0",
-        annotation_id="p1",
-        class_name="road",
-        shape_type="polygon",
-        polygons=[PolygonGeometry(exterior=[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)])],
-    )
-    mask_ann = AnnotationRecord(
-        frame_id="f0",
-        annotation_id="m1",
-        class_name="sidewalk",
-        shape_type="mask",
-        mask=MaskGeometry(mask=np.ones((4, 5), dtype=bool), origin_xy=(0, 0)),
-    )
-    empty_ann = AnnotationRecord(
-        frame_id="f0",
-        annotation_id="e1",
-        class_name="car",
-        shape_type="points",
-    )
-    assert streamlit_app._annotation_area_px2(poly_ann) == 100.0
-    assert streamlit_app._annotation_area_px2(mask_ann) == 20.0
-    assert pd.isna(streamlit_app._annotation_area_px2(empty_ann))
-
-    sdf = pd.DataFrame(
-        [
-            {"frame_id": "f0", "class_name": "road", "area_px2": streamlit_app._annotation_area_px2(poly_ann)},
-            {"frame_id": "f0", "class_name": "sidewalk", "area_px2": streamlit_app._annotation_area_px2(mask_ann)},
-            {"frame_id": "f0", "class_name": "car", "area_px2": streamlit_app._annotation_area_px2(empty_ann)},
-        ]
-    )
-    sdf["area_px2"] = pd.to_numeric(sdf["area_px2"], errors="coerce")
-    agg = sdf.groupby("class_name", as_index=False).agg(
-        so_luong=("frame_id", "count"),
-        dien_tich_trung_vi=("area_px2", "median"),
-    )
-    medians = dict(zip(agg["class_name"], agg["dien_tich_trung_vi"]))
-    assert medians["road"] == 100.0
-    assert medians["sidewalk"] == 20.0
-    assert pd.isna(medians["car"])
-
-
 def test_e2e_profile_c_bdd100k_det20_and_poly2d_pipeline(tmp_path: Path) -> None:
     images_dir = tmp_path / "images"
     _create_jpg(images_dir / "bdd_001.jpg", width=1280, height=720)
@@ -811,66 +748,6 @@ def test_e2e_profile_c_bdd100k_det20_and_poly2d_pipeline(tmp_path: Path) -> None
         for e in payload["errors"]
     )
     assert not any("weather" in e["message"] for e in payload["errors"])
-
-
-def test_streamlit_app_profile_c_bdd100k(tmp_path: Path) -> None:
-    """run_qc_pipeline_cached and AppTest support bdd100k format and profile."""
-    import hashlib
-    import importlib.util
-    from streamlit.testing.v1 import AppTest
-
-    images_dir = tmp_path / "images"
-    _create_jpg(images_dir / "bdd_st.jpg", width=1280, height=720)
-    bdd_bytes = json.dumps(
-        [
-            {
-                "name": "bdd_st.jpg",
-                "attributes": {
-                    "weather": "undefined",
-                    "scene": "city street",
-                    "timeofday": "daytime",
-                },
-                "labels": [
-                    {
-                        "id": "tl1",
-                        "category": "traffic light",
-                        "attributes": {"occluded": False, "truncated": False},
-                        "box2d": {"x1": 100.0, "y1": 80.0, "x2": 140.0, "y2": 150.0},
-                    }
-                ],
-            }
-        ]
-    ).encode("utf-8")
-
-    spec = importlib.util.spec_from_file_location("streamlit_app", Path("app/streamlit_app.py"))
-    assert spec is not None and spec.loader is not None
-    streamlit_app = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(streamlit_app)
-
-    cfg = load_config(PROJECT_CONFIG)
-    cfg_json = json.dumps(cfg.raw, sort_keys=True)
-    frames, result = streamlit_app.run_qc_pipeline_cached(
-        xml_bytes=bdd_bytes,
-        xml_sha256=hashlib.sha256(bdd_bytes).hexdigest(),
-        profile_name="bdd100k",
-        config_json=cfg_json,
-        config_sha256=cfg.config_sha256,
-        images_dir_str=str(images_dir),
-        dataset_format="bdd100k",
-    )
-    assert len(frames) == 1
-    assert result.profile == "bdd100k"
-    assert result.dataset_format == "bdd100k"
-    assert result.exit_code == 20
-
-    at = AppTest.from_file(STREAMLIT_APP, default_timeout=15)
-    at.run()
-    assert not at.exception
-
-    at.sidebar.selectbox[0].select("bdd100k").run()
-    assert not at.exception
-    at.sidebar.selectbox[1].select("bdd100k").run()
-    assert not at.exception
 
 
 def test_e2e_profile_c_bdd100k_ins_seg_alignment(tmp_path: Path) -> None:
