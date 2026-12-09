@@ -3131,3 +3131,61 @@ kbd {
   color: var(--survey-ink-dim);
   font-size: 10.5px;
 }
+
+.lane-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--survey-border);
+  background: var(--survey-recessed);
+  color: var(--survey-ink);
+}
+
+.lane-chip.lane-modeling {
+  background: var(--sig-error-soft);
+  color: var(--sig-error-ink);
+  border-color: var(--sig-error-border);
+}
+
+.lane-chip.lane-lead {
+  background: var(--sig-warn-soft, rgba(245, 158, 11, 0.14));
+  color: var(--sig-warn-ink, #b45309);
+  border-color: var(--sig-warn-border, rgba(245, 158, 11, 0.35));
+}
+
+.precedent-banner {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--survey-border-strong);
+  background: var(--survey-recessed);
+  font-size: 12px;
+  color: var(--survey-ink-2);
+}
+
+.cases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.case-card-item {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--survey-border);
+  background: var(--survey-ground);
+  font-size: 12.5px;
+}
+
+.case-discussion-thread {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  max-height: 150px;
+  overflow-y: auto;
+}

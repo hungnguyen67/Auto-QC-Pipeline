@@ -10,5 +10,9 @@ services:
         value: src
       - key: ORCA_UPLOAD_ONLY
         value: "1"
+      - key: ORCA_ALLOW_CVAT
+        value: "1"
+      - key: CVAT_ALLOW_PUBLIC_HTTPS
+        value: "1"
       - key: PYTHON_VERSION
         value: 3.11.9

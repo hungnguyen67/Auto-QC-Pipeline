@@ -269,3 +269,28 @@ def test_cvat_local_landmarks_and_bindings_present() -> None:
         content = path.read_text(encoding="utf-8")
         matches = EMOJI_PATTERN.findall(content)
         assert not matches, f"Found forbidden emoji characters in {path.name}: {matches}"
+
+
+def test_escalation_case_loop_landmarks_and_bindings_present() -> None:
+    html = INDEX_HTML.read_text(encoding="utf-8")
+    for element_id in (
+        "select-actor-role",
+        "input-actor-name",
+        "lane-chip",
+        "precedent-banner",
+        "input-case-question",
+        "btn-open-case",
+        "btn-send-message",
+        "cases-list",
+        "btn-submit-ruling",
+    ):
+        assert f'id="{element_id}"' in html, f"Missing escalation landmark id={element_id!r}"
+
+    js = APP_JS.read_text(encoding="utf-8")
+    for token in ("/api/cases", "/api/precedents", "/api/cases/"):
+        assert token in js, f"Missing escalation API binding {token!r} in app.js"
+
+    for path in (INDEX_HTML, STYLES_CSS, APP_JS):
+        content = path.read_text(encoding="utf-8")
+        matches = EMOJI_PATTERN.findall(content)
+        assert not matches, f"Found forbidden emoji characters in {path.name}: {matches}"

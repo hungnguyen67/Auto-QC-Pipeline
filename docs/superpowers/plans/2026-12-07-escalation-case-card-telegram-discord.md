@@ -6,7 +6,7 @@ nọ
 
 **Goal:** Biến Auto-QC từ "công cụ bắt lỗi" thành "công cụ chốt ca khó": mỗi ca khó được phân luồng tự động tới đúng người (Annotator / Lead / Modeling), gửi thành một Case Card đầy đủ ngữ cảnh qua private discussion thread trong ứng dụng, câu trả lời được lưu thành phán quyết có người chịu trách nhiệm, và lần sau ca tương tự tự hiện tiền lệ — đo được bằng số vòng trả/job, % lỗi bắt trước cross-review và các chỉ số quy trình mới.
 
-**Architecture:** Giữ nguyên lõi quy tắc tất định `src/qc_engine/`. Thêm 3 module nhỏ độc lập: `triage.py` (bảng quy tắc phân luồng cấu hình bằng YAML), `rulings.py` (sổ ca + nhật ký kiểm toán lưu JSON, ghi nguyên tử), `case_discussion.py` (dựng Case Card và gửi private discussion qua `httpx`). `app/orca_server.py` thêm các endpoint `/api/cases*`, `/api/precedents`, `/api/process-metrics`; `app/web/` thêm khối "Hỏi ý kiến" trong Inspector và hộp thư ca khó. Phán quyết chỉ mang tính tư vấn: **không bao giờ đổi `gate_decision`**.
+**Architecture:** Giữ nguyên lõi quy tắc tất định `src/qc_engine/`. Thêm 3 module nhỏ độc lập: `triage.py` (bảng quy tắc phân luồng cấu hình bằng YAML), `rulings.py` (sổ ca + nhật ký kiểm toán lưu JSON, ghi nguyên tử), `case_discussion.py` (dựng Case Card và lưu message nội bộ trong ứng dụng). `app/orca_server.py` thêm các endpoint `/api/cases*`, `/api/precedents`, `/api/process-metrics`; `app/web/` thêm khối "Hỏi ý kiến" trong Inspector và hộp thư ca khó. Phán quyết chỉ mang tính tư vấn: **không bao giờ đổi `gate_decision`**.
 
 **Tech Stack:** Python `>= 3.10`, FastAPI, `httpx >= 0.27` (đã có), PyYAML, Vanilla HTML/CSS/ES6, `pytest`.
 
@@ -201,7 +201,7 @@ pytest tests/test_case_discussion.py tests/test_orca_cases_api.py -v
 - [ ] Step 5: Commit
 
 git add src/qc_engine/case_discussion.py app/orca_server.py tests/test_case_discussion.py tests/test_orca_cases_api.py
-git commit -m feat(cases):-add-private-in-app-discussion-thread
+git commit -m "feat(cases): add private in-app discussion thread"
 ### Task 4: Giao diện "Hỏi ý kiến", tiền lệ & hộp thư ca khó (`app/web/`)
 
 **Files:**
@@ -211,10 +211,10 @@ git commit -m feat(cases):-add-private-in-app-discussion-thread
 
 **Interfaces:**
 
-- Consumes: `lane` trong payload `POST /api/run`; `/api/cases*`, `/api/precedents` (Task 2); `/api/cases/{id}/notify` (Task 3).
+- Consumes: `lane` trong payload `POST /api/run`; `/api/cases*`, `/api/precedents` (Task 2); `/api/cases/{id}/messages` (Task 3).
 - Produces: các phần tử DOM mới (đọc `app.js` hiện tại trước khi sửa vì tệp đã được đồng đội cập nhật):
   - `#select-actor-role`, `#input-actor-name` (trong ngăn cấu hình)
-  - `#lane-chip` (trong Inspector), `#precedent-banner`, `#input-case-question`, `#btn-open-case`, `#btn-notify-case`
+  - `#lane-chip` (trong Inspector), `#precedent-banner`, `#input-case-question`, `#btn-open-case`, `#btn-send-message`
   - `#cases-list` (hộp thư ca khó ở trang Analysis & Decision), `#btn-submit-ruling`
 
 - [ ] **Step 1: Thêm test thất bại vào `tests/test_orca_ui_assets.py`**

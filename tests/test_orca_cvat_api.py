@@ -20,7 +20,10 @@ from qc_engine.integrations.cvat_client import CVATAuthError, CVATJobMeta
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setattr(orca_server, "REVIEWED_PATH", tmp_path / "reviewed_warnings.json")
     monkeypatch.delenv("ORCA_UPLOAD_ONLY", raising=False)
+    monkeypatch.delenv("ORCA_ALLOW_CVAT", raising=False)
     monkeypatch.delenv("CVAT_LOCAL_TOKEN", raising=False)
+    monkeypatch.delenv("CVAT_ALLOWED_HOSTS", raising=False)
+    monkeypatch.delenv("CVAT_ALLOW_PUBLIC_HTTPS", raising=False)
     orca_server._clear_session_cache()
     return TestClient(orca_server.app)
 
@@ -215,3 +218,36 @@ def test_session_eviction_cleans_temp_cvat_frame_dir(
     assert resp2.status_code == 200
 
     assert not assets_dir_1.exists()
+
+
+def test_cvat_allowed_in_upload_only_mode_when_explicitly_enabled(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ORCA_UPLOAD_ONLY", "1")
+    monkeypatch.setenv("ORCA_ALLOW_CVAT", "1")
+    monkeypatch.setenv("CVAT_ALLOWED_HOSTS", "app.cvat.ai")
+
+    class FakeRemoteCVATClient:
+        def __init__(self, base_url: str, token: str | None = None, **kwargs: Any) -> None:
+            from qc_engine.integrations.cvat_client import validate_cvat_base_url
+
+            self.base_url = validate_cvat_base_url(base_url)
+
+        def __enter__(self) -> FakeRemoteCVATClient:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def check_connection(self) -> dict[str, str]:
+            return {"version": "2.82.0"}
+
+    monkeypatch.setattr(orca_server, "CVATLocalClient", FakeRemoteCVATClient)
+
+    ok_resp = client.post("/api/cvat/test", json={"base_url": "https://app.cvat.ai"})
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["ok"] is True
+
+    blocked_host = client.post("/api/cvat/test", json={"base_url": "http://localhost:8080"})
+    assert blocked_host.status_code == 403

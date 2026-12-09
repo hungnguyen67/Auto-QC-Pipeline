@@ -21,35 +21,35 @@ const I18N = {
     nav_settings: "Cấu hình",
     nav_run_qc: "Chạy QC",
     nav_running: "Đang quét...",
-    drawer_thresholds: "Ngưỡng kiểm tra (Rule Thresholds)",
+    drawer_thresholds: "Ngưỡng kiểm tra",
     btn_reset_defaults: "Mặc định",
-    chip_readonly: "Read-Only · Không sửa file gốc",
+    chip_readonly: "Chỉ đọc · Không sửa file gốc",
     chip_latency: "Độ trễ:",
     donut_clean: "Đạt",
-    legend_error_frames: "Frame lỗi",
-    legend_warn_frames: "Frame cảnh báo",
-    legend_clean_frames: "Frame đạt",
-    viz_frame_strip: "Bản đồ trạng thái Frame",
-    viz_warn_gauge: "Ngưỡng giữ bài (HOLD)",
-    stat_frames: "Tổng Frame",
-    stat_annotations: "Tổng Nhãn",
-    stat_errors: "Lỗi chặn (ERROR)",
+    legend_error_frames: "Khung hình lỗi",
+    legend_warn_frames: "Khung hình cảnh báo",
+    legend_clean_frames: "Khung hình đạt",
+    viz_frame_strip: "Bản đồ trạng thái khung hình",
+    viz_warn_gauge: "Ngưỡng giữ bài",
+    stat_frames: "Tổng khung hình",
+    stat_annotations: "Tổng nhãn",
+    stat_errors: "Lỗi chặn",
     stat_warnings: "Cảnh báo mở",
     sec_analysis: "Phân tích & Chẩn đoán",
     tab_breakdown: "Phân loại lỗi",
     tab_consistency: "Độ đồng nhất",
-    chart_by_rule: "Theo Quy tắc (By Rule)",
-    chart_by_class: "Theo Nhóm nhãn (By Class)",
+    chart_by_rule: "Theo Quy tắc",
+    chart_by_class: "Theo Nhóm nhãn",
     chart_click_hint: "Bấm thanh để lọc",
     sec_consistency: "Thống kê Độ đồng nhất Nhãn",
     consistency_hint: "Cam = tỷ lệ ≥ 50% cần lưu ý",
-    col_class: "Class",
+    col_class: "Nhóm nhãn",
     col_count: "Số lượng",
     col_area: "Diện tích trung vị (px²)",
-    col_occluded: "Bị che (Occluded)",
-    col_truncated: "Bị cắt (Truncated)",
-    sec_warning_signoff: "Duyệt cảnh báo (Warning Sign-off)",
-    warn_rework_note: "Xử lý ERROR trước khi chốt duyệt",
+    col_occluded: "Bị che",
+    col_truncated: "Bị cắt",
+    sec_warning_signoff: "Duyệt cảnh báo",
+    warn_rework_note: "Xử lý lỗi chặn trước khi chốt duyệt",
     filter_all: "Tất cả",
     filter_open: "Chưa duyệt",
     filter_acked: "Đã duyệt",
@@ -58,7 +58,7 @@ const I18N = {
     btn_cancel: "Hủy",
     btn_unack_all: "Hoàn tác tất cả",
     empty_warnings: "Không có cảnh báo nào cần duyệt.",
-    sec_datasets: "Bộ dữ liệu & UAT Presets",
+    sec_datasets: "Bộ dữ liệu & Mẫu có sẵn",
     btn_upload_zip: "Tải lên XML / ZIP",
     btn_inspect: "Soi lỗi",
     btn_ack: "Duyệt",
@@ -72,68 +72,73 @@ const I18N = {
     status_error: "Có lỗi chặn",
     status_warn: "Có cảnh báo mở",
     status_clean: "Đạt chuẩn",
-    spatial_title: "Bản đồ Không gian Lỗi (1280×720 Projection)",
+    spatial_title: "Bản đồ Không gian Lỗi (1280×720)",
     spatial_hint: "Di chuột vào vùng lỗi hoặc thanh bên dưới · Bấm để soi",
     loupe_cta: "Bấm để soi →",
     // Drawer / config
     drawer_subtitle: "Chỉ đọc · configs/qc_config.yaml",
     grp_profile_format: "Hồ sơ & Định dạng",
-    lbl_qc_profile: "Hồ sơ QC (QC Profile)",
-    lbl_dataset_format: "Định dạng dữ liệu (Dataset Format)",
+    lbl_qc_profile: "Hồ sơ QC",
+    lbl_dataset_format: "Định dạng dữ liệu",
     grp_dataset_source: "Nguồn dữ liệu",
-    lbl_preset: "Bộ Preset",
-    btn_load_preset: "Tải Preset",
-    btn_demo_sample: "Mẫu Demo",
-    lbl_upload_ann: "Tải lên Annotation / ZIP (.xml, .json, .zip)",
+    lbl_preset: "Bộ mẫu",
+    btn_load_preset: "Tải bộ mẫu",
+    btn_demo_sample: "Mẫu thử",
+    lbl_upload_ann: "Tải lên nhãn / ZIP (.xml, .json, .zip)",
     lbl_images_dir: "Thư mục ảnh (ghi đè tùy chọn)",
     ph_images_dir: "Đường dẫn tương đối trong tests/fixtures hoặc private/",
-    hint_images_dir: "Tự động quản lý theo Preset.",
-    lbl_ins_seg_dir: "Thư mục Mask instance (BDD100K 10K ins_seg)",
+    hint_images_dir: "Tự động quản lý theo bộ mẫu.",
+    lbl_ins_seg_dir: "Thư mục mặt nạ (BDD100K 10K ins_seg)",
     ph_ins_seg_dir: "ins_seg/bitmasks/val",
-    lbl_tol_px: "Dung sai OOB (px)",
-    lbl_min_w: "Bề rộng Box tối thiểu (px)",
-    lbl_dup_iou: "IoU trùng lặp (Duplicate IoU)",
-    lbl_warn_hold: "Tỷ lệ giữ bài WARN (%)",
+    lbl_tol_px: "Dung sai biên ngoài (px)",
+    lbl_min_w: "Bề rộng hộp tối thiểu (px)",
+    lbl_dup_iou: "Ngưỡng IoU trùng lặp",
+    lbl_warn_hold: "Tỷ lệ giữ bài cảnh báo (%)",
     // Overview static
-    gate_idle_rationale: "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT.",
+    gate_idle_rationale: "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài.",
     btn_export_csv: "Xuất CSV",
     btn_export_json: "Xuất JSON",
-    meta_rule_release: "Tiêu chí RELEASE: 0 ERROR · <10% frame WARNING chưa duyệt",
+    meta_rule_release:
+      "Tiêu chí ĐẠT: 0 lỗi chặn · <10% khung hình cảnh báo chưa duyệt",
     // Workbench / inspect
-    no_frames: "Chưa tải frame nào",
+    no_frames: "Chưa tải khung hình nào",
     sw_all: "Tất cả",
-    sw_crop: "Crop",
-    sw_repair: "Repair",
-    btn_fit: "Fit",
-    empty_frame_title: "Chưa chọn frame",
-    empty_frame_sub: "Chạy QC để xem overlay kiểm tra.",
+    sw_crop: "Phóng vùng",
+    sw_repair: "Gợi ý sửa",
+    btn_fit: "Vừa khung",
+    empty_frame_title: "Chưa chọn khung hình",
+    empty_frame_sub: "Chạy QC để xem hình ảnh kiểm tra.",
     triage_findings: "Kết quả lỗi",
     btn_reset_filters: "Đặt lại bộ lọc",
     opt_all: "Tất cả",
-    opt_errors: "ERROR",
-    opt_warnings: "WARNING",
+    opt_errors: "Lỗi chặn",
+    opt_warnings: "Cảnh báo",
     opt_all_cats: "Tất cả nhóm",
-    lbl_frame: "Frame",
-    lbl_object: "Object",
-    lbl_rule: "Rule",
-    lbl_metrics: "Metrics JSON",
-    ph_search: "Tìm rule, frame, class...",
+    lbl_frame: "Khung hình",
+    lbl_object: "Đối tượng",
+    lbl_rule: "Quy tắc",
+    lbl_metrics: "Chỉ số chi tiết",
+    ph_search: "Tìm quy tắc, khung hình, nhãn...",
     no_findings: "Không có kết quả lỗi.",
     select_finding: "Chọn một kết quả để soi.",
-    review_box_label: "Duyệt cảnh báo (nhật ký audit Read-Only)",
+    review_box_label: "Duyệt cảnh báo (Nhật ký chỉ đọc)",
     ph_review_reason: "Lý do xác nhận (tùy chọn)",
-    payload_summary: "Issue Payload & Copy (cho CVAT)",
+    payload_summary: "Chi tiết lỗi & Sao chép (CVAT)",
+    btn_copy_issue: "Sao chép",
     drawer_title: "Cấu hình QC",
-    preset_placeholder: "-- Chọn Preset --",
+    preset_placeholder: "-- Chọn bộ mẫu --",
     source_prefix: "Nguồn:",
-    source_demo: "Nguồn: Mẫu Demo",
+    source_demo: "Nguồn: Mẫu thử",
     btn_apply_run: "Áp dụng & Chạy QC",
     footer_readonly: "Chỉ đọc · Cục bộ",
     help_title: "Tham chiếu Auto-QC & Phím tắt",
     help_gate_h: "Cổng Kiểm Duyệt 3 Trạng thái",
-    help_rework_body: "≥ 1 ERROR chặn. Sửa lỗi trên CVAT và quét lại trước khi nộp.",
-    help_hold_body: "0 ERROR, nhưng tỷ lệ frame WARNING chưa duyệt ≥ ngưỡng (mặc định 10%). Rà soát và duyệt các cảnh báo hợp lệ.",
-    help_release_body: "0 ERROR và cảnh báo nằm trong ngưỡng. Sẵn sàng bấm Finish the job trên CVAT.",
+    help_rework_body:
+      "≥ 1 ERROR chặn. Sửa lỗi trên CVAT và quét lại trước khi nộp.",
+    help_hold_body:
+      "0 ERROR, nhưng tỷ lệ frame WARNING chưa duyệt ≥ ngưỡng (mặc định 10%). Rà soát và duyệt các cảnh báo hợp lệ.",
+    help_release_body:
+      "0 ERROR và cảnh báo nằm trong ngưỡng. Sẵn sàng bấm Finish the job trên CVAT.",
     help_ro_h: "Bảo đảm Read-Only (Quy tắc #6 Cohort 5A)",
     help_short_h: "Phím tắt",
     help_sc_run: "Chạy Auto-QC",
@@ -157,7 +162,21 @@ const I18N = {
     cvat_btn_disconnect: "Ngắt kết nối (Về Demo)",
     cvat_history_title: "Lịch sử phiên gần đây",
     cvat_btn_clear_history: "Xóa",
-    cvat_btn_open_frame: "Mở Frame trên CVAT",
+    cvat_btn_open_frame: "Mở khung hình trên CVAT",
+    // Escalation & ruling loop
+    esc_actor_section: "Người dùng & Vai trò",
+    esc_role_label: "Vai trò",
+    esc_actor_label: "Tên người thực hiện",
+    esc_metrics_title: "Chỉ số Quy trình Ca khó",
+    esc_inbox_title: "Hộp thư Ca khó & Sổ phán quyết",
+    esc_refresh: "Làm mới",
+    esc_ruling_form_title: "Ghi phán quyết (chỉ Trưởng nhóm / Mô hình)",
+    esc_submit_ruling: "Chốt phán quyết",
+    esc_box_title: "Hỏi ý kiến & Phân luồng",
+    esc_open_case: "Hỏi ý kiến",
+    esc_send_msg: "Gửi thảo luận",
+    ph_case_question: "Nhập câu hỏi hoặc ghi chú thảo luận cho ca này...",
+    ph_ruling_answer: "Giải thích phán quyết theo tài liệu hướng dẫn...",
   },
   en: {
     nav_dashboard: "Dashboard",
@@ -242,7 +261,8 @@ const I18N = {
     gate_idle_rationale: "Run QC to evaluate batch readiness.",
     btn_export_csv: "Export CSV",
     btn_export_json: "Export JSON",
-    meta_rule_release: "RELEASE criteria: 0 ERROR · <10% unreviewed WARNING frames",
+    meta_rule_release:
+      "RELEASE criteria: 0 ERROR · <10% unreviewed WARNING frames",
     // Workbench / inspect
     no_frames: "No frames loaded",
     sw_all: "All",
@@ -267,6 +287,7 @@ const I18N = {
     review_box_label: "Warning Sign-off (Read-Only audit log)",
     ph_review_reason: "Reason (optional)",
     payload_summary: "Issue Payload & Copy (for CVAT)",
+    btn_copy_issue: "Copy",
     drawer_title: "QC Configuration",
     preset_placeholder: "-- Select Preset --",
     source_prefix: "Source:",
@@ -275,9 +296,12 @@ const I18N = {
     footer_readonly: "Read-only · Local",
     help_title: "Auto-QC Reference & Shortcuts",
     help_gate_h: "3-State Release Gate",
-    help_rework_body: "≥ 1 blocking ERROR. Fix defects in CVAT and re-scan before submission.",
-    help_hold_body: "0 ERROR, but unreviewed WARNING frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.",
-    help_release_body: "0 ERROR and warnings within threshold. Ready for CVAT Finish the job.",
+    help_rework_body:
+      "≥ 1 blocking ERROR. Fix defects in CVAT and re-scan before submission.",
+    help_hold_body:
+      "0 ERROR, but unreviewed WARNING frame ratio ≥ threshold (default 10%). Review and acknowledge valid warnings.",
+    help_release_body:
+      "0 ERROR and warnings within threshold. Ready for CVAT Finish the job.",
     help_ro_h: "Read-Only Guarantee (CVAT cohort-5a Rule #6)",
     help_short_h: "Keyboard Shortcuts",
     help_sc_run: "Run Auto-QC",
@@ -302,6 +326,20 @@ const I18N = {
     cvat_history_title: "Recent CVAT Sessions",
     cvat_btn_clear_history: "Clear",
     cvat_btn_open_frame: "Open Frame in CVAT",
+    // Escalation & ruling loop
+    esc_actor_section: "Actor & Role",
+    esc_role_label: "Role",
+    esc_actor_label: "Actor Name",
+    esc_metrics_title: "Escalation Process Metrics",
+    esc_inbox_title: "Difficult Cases Inbox & Rulings",
+    esc_refresh: "Refresh",
+    esc_ruling_form_title: "Record Ruling (Lead / Modeling only)",
+    esc_submit_ruling: "Submit Ruling",
+    esc_box_title: "Escalation & Triage",
+    esc_open_case: "Ask for Ruling",
+    esc_send_msg: "Send Discussion",
+    ph_case_question: "Enter a question or discussion note for this case...",
+    ph_ruling_answer: "Explain the ruling per guideline...",
   },
 };
 
@@ -371,7 +409,8 @@ function openUploadDatabase() {
       }
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open upload storage"));
+    request.onerror = () =>
+      reject(request.error || new Error("Could not open upload storage"));
   });
 }
 
@@ -389,11 +428,13 @@ async function saveUploadedFile(file) {
           profile: $("select-profile")?.value || "cvat_bbox_polygon_polyline",
           datasetFormat: $("select-format")?.value || "cvat_xml",
         },
-        SAVED_UPLOAD_KEY
+        SAVED_UPLOAD_KEY,
       );
       tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error("Could not save uploaded file"));
-      tx.onabort = () => reject(tx.error || new Error("Upload save was aborted"));
+      tx.onerror = () =>
+        reject(tx.error || new Error("Could not save uploaded file"));
+      tx.onabort = () =>
+        reject(tx.error || new Error("Upload save was aborted"));
     });
   } finally {
     db.close();
@@ -407,7 +448,8 @@ async function loadSavedUpload() {
       const tx = db.transaction(UPLOAD_DB_STORE, "readonly");
       const request = tx.objectStore(UPLOAD_DB_STORE).get(SAVED_UPLOAD_KEY);
       request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error("Could not restore uploaded file"));
+      request.onerror = () =>
+        reject(request.error || new Error("Could not restore uploaded file"));
     });
   } finally {
     db.close();
@@ -421,8 +463,10 @@ async function clearSavedUpload() {
       const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
       tx.objectStore(UPLOAD_DB_STORE).delete(SAVED_UPLOAD_KEY);
       tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error("Could not clear saved upload"));
-      tx.onabort = () => reject(tx.error || new Error("Upload removal was aborted"));
+      tx.onerror = () =>
+        reject(tx.error || new Error("Could not clear saved upload"));
+      tx.onabort = () =>
+        reject(tx.error || new Error("Upload removal was aborted"));
     });
   } finally {
     db.close();
@@ -436,8 +480,10 @@ async function saveConfirmedGuideline(guideline) {
       const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
       tx.objectStore(UPLOAD_DB_STORE).put(guideline, SAVED_GUIDELINE_KEY);
       tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error("Could not save guideline settings"));
-      tx.onabort = () => reject(tx.error || new Error("Guideline save was aborted"));
+      tx.onerror = () =>
+        reject(tx.error || new Error("Could not save guideline settings"));
+      tx.onabort = () =>
+        reject(tx.error || new Error("Guideline save was aborted"));
     });
   } finally {
     db.close();
@@ -451,7 +497,10 @@ async function loadSavedGuideline() {
       const tx = db.transaction(UPLOAD_DB_STORE, "readonly");
       const request = tx.objectStore(UPLOAD_DB_STORE).get(SAVED_GUIDELINE_KEY);
       request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error("Could not restore guideline settings"));
+      request.onerror = () =>
+        reject(
+          request.error || new Error("Could not restore guideline settings"),
+        );
     });
   } finally {
     db.close();
@@ -465,8 +514,10 @@ async function clearSavedGuideline() {
       const tx = db.transaction(UPLOAD_DB_STORE, "readwrite");
       tx.objectStore(UPLOAD_DB_STORE).delete(SAVED_GUIDELINE_KEY);
       tx.oncomplete = resolve;
-      tx.onerror = () => reject(tx.error || new Error("Could not clear guideline settings"));
-      tx.onabort = () => reject(tx.error || new Error("Guideline removal was aborted"));
+      tx.onerror = () =>
+        reject(tx.error || new Error("Could not clear guideline settings"));
+      tx.onabort = () =>
+        reject(tx.error || new Error("Guideline removal was aborted"));
     });
   } finally {
     db.close();
@@ -477,19 +528,29 @@ function setThresholdValues(defaults) {
   const values = defaults || {};
   if ($("slider-tol")) {
     $("slider-tol").value = String(values.tolerance_px ?? 1.0);
-    if ($("val-tol")) $("val-tol").textContent = Number(values.tolerance_px ?? 1.0).toFixed(1);
+    if ($("val-tol"))
+      $("val-tol").textContent = Number(values.tolerance_px ?? 1.0).toFixed(1);
   }
   if ($("slider-min-w")) {
     $("slider-min-w").value = String(values.min_width_px ?? 8);
-    if ($("val-min-w")) $("val-min-w").textContent = String(Math.round(Number(values.min_width_px ?? 8)));
+    if ($("val-min-w"))
+      $("val-min-w").textContent = String(
+        Math.round(Number(values.min_width_px ?? 8)),
+      );
   }
   if ($("slider-dup-iou")) {
     $("slider-dup-iou").value = String(values.iou_error_threshold ?? 0.9);
-    if ($("val-dup-iou")) $("val-dup-iou").textContent = Number(values.iou_error_threshold ?? 0.9).toFixed(2);
+    if ($("val-dup-iou"))
+      $("val-dup-iou").textContent = Number(
+        values.iou_error_threshold ?? 0.9,
+      ).toFixed(2);
   }
   if ($("slider-warn-hold")) {
     $("slider-warn-hold").value = String(values.warn_ratio_hold_pct ?? 10);
-    if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(values.warn_ratio_hold_pct ?? 10)));
+    if ($("val-warn-hold"))
+      $("val-warn-hold").textContent = String(
+        Math.round(Number(values.warn_ratio_hold_pct ?? 10)),
+      );
   }
 }
 
@@ -535,7 +596,8 @@ function clearActiveGuideline({ clearStored = true, markDirty = true } = {}) {
   const formatSelect = $("select-format");
   if (profileSelect) {
     profileSelect.disabled = false;
-    profileSelect.value = state.config?.default_profile || "cvat_bbox_polygon_polyline";
+    profileSelect.value =
+      state.config?.default_profile || "cvat_bbox_polygon_polyline";
   }
   if (formatSelect) {
     formatSelect.disabled = false;
@@ -549,7 +611,10 @@ function clearActiveGuideline({ clearStored = true, markDirty = true } = {}) {
   syncInsSegVisibility();
   if (clearStored) {
     clearSavedGuideline().catch((err) =>
-      showToast(`Could not clear saved guideline: ${err?.message || err}`, "error")
+      showToast(
+        `Could not clear saved guideline: ${err?.message || err}`,
+        "error",
+      ),
     );
   }
   if (markDirty) setSettingsDirty(true);
@@ -586,7 +651,10 @@ async function previewGuidelineFile(file) {
   try {
     const body = new FormData();
     body.append("file", file);
-    const response = await fetch("/api/guideline/preview", { method: "POST", body });
+    const response = await fetch("/api/guideline/preview", {
+      method: "POST",
+      body,
+    });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
     if (!data.config || !data.guideline || !data.defaults) {
@@ -594,9 +662,11 @@ async function previewGuidelineFile(file) {
     }
     state.pendingGuideline = data;
     renderGuidelinePreview(data);
-    if (status) status.textContent = `Đã trích xuất: ${file.name}. Kiểm tra giá trị rồi xác nhận.`;
+    if (status)
+      status.textContent = `Đã trích xuất: ${file.name}. Kiểm tra giá trị rồi xác nhận.`;
   } catch (err) {
-    if (status) status.textContent = `Không đọc được guideline: ${err?.message || err}`;
+    if (status)
+      status.textContent = `Không đọc được guideline: ${err?.message || err}`;
     showToast(`Guideline preview failed: ${err?.message || err}`, "error");
   }
 }
@@ -605,13 +675,21 @@ async function restoreSavedGuideline() {
   try {
     const saved = await loadSavedGuideline();
     if (!saved) return false;
-    if (!saved.config?.dataset || !saved.guideline?.id || !saved.guideline?.version || !saved.defaults) {
+    if (
+      !saved.config?.dataset ||
+      !saved.guideline?.id ||
+      !saved.guideline?.version ||
+      !saved.defaults
+    ) {
       throw new Error("Saved guideline settings are incomplete.");
     }
     setActiveGuideline(saved, { markDirty: false });
     return true;
   } catch (err) {
-    showToast(`Could not restore saved guideline: ${err?.message || err}`, "error");
+    showToast(
+      `Could not restore saved guideline: ${err?.message || err}`,
+      "error",
+    );
     return false;
   }
 }
@@ -630,12 +708,16 @@ async function restoreSavedUpload() {
     state.datasetFormat = saved.datasetFormat;
     if ($("select-profile")) $("select-profile").value = saved.profile;
     if ($("select-format")) $("select-format").value = saved.datasetFormat;
-    if ($("active-source-label")) $("active-source-label").textContent = `Source: ${saved.name}`;
+    if ($("active-source-label"))
+      $("active-source-label").textContent = `Source: ${saved.name}`;
     if ($("input-file")) $("input-file").value = "";
     syncInsSegVisibility();
     return true;
   } catch (err) {
-    showToast(`Could not restore uploaded file: ${err?.message || err}`, "error");
+    showToast(
+      `Could not restore uploaded file: ${err?.message || err}`,
+      "error",
+    );
     return false;
   }
 }
@@ -650,12 +732,18 @@ function applyLanguage(lang) {
   const langBtn = $("btn-lang-toggle");
   if (langBtn) {
     langBtn.textContent = state.lang.toUpperCase();
-    langBtn.setAttribute("aria-label", state.lang === "vi" ? "Ngôn ngữ: Tiếng Việt (bấm để đổi sang English)" : "Language: English (click to switch to Vietnamese)");
+    langBtn.setAttribute(
+      "aria-label",
+      state.lang === "vi"
+        ? "Ngôn ngữ: Tiếng Việt (bấm để đổi sang English)"
+        : "Language: English (click to switch to Vietnamese)",
+    );
   }
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
     if (!key) return;
-    const translated = (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key];
+    const translated =
+      (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key];
     if (translated) el.textContent = translated;
   });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => {
@@ -684,6 +772,9 @@ function applyLanguage(lang) {
   populateCategoryFilter();
   renderProblemsList();
   renderInspector();
+  if (typeof loadCasesInbox === "function") {
+    loadCasesInbox();
+  }
 }
 
 function initLanguage() {
@@ -811,10 +902,10 @@ function updateGateAndTelemetry() {
     decision === "RELEASE"
       ? "gate-release"
       : decision === "HOLD"
-      ? "gate-hold"
-      : decision === "REWORK"
-      ? "gate-rework"
-      : "gate-idle";
+        ? "gate-hold"
+        : decision === "REWORK"
+          ? "gate-rework"
+          : "gate-idle";
 
   const badge = $("gate-badge");
   if (badge) {
@@ -828,13 +919,15 @@ function updateGateAndTelemetry() {
     ovStamp.className = `gate-stamp ${gateClass}`;
   }
 
-  const totalFrames = state.summary?.total_frames ?? state.frameList.length ?? 0;
+  const totalFrames =
+    state.summary?.total_frames ?? state.frameList.length ?? 0;
   const totalAnnotations = state.summary?.total_annotations ?? 0;
   const errCount = state.errors.filter((e) => e.severity === "ERROR").length;
   const unreviewedWarnCount = state.errors.filter(
-    (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
+    (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)],
   ).length;
-  const latencyText = state.latencyMs !== null ? `${Math.round(state.latencyMs)} ms` : "-- ms";
+  const latencyText =
+    state.latencyMs !== null ? `${Math.round(state.latencyMs)} ms` : "-- ms";
 
   const strip = $("telemetry-strip");
   if (strip) {
@@ -911,7 +1004,10 @@ function updateGateAndTelemetry() {
     warnSection.classList.toggle("is-secondary", decision === "REWORK");
   }
   if (warnReworkNote) {
-    warnReworkNote.classList.toggle("is-hidden", decision !== "REWORK" || unreviewedWarnCount === 0);
+    warnReworkNote.classList.toggle(
+      "is-hidden",
+      decision !== "REWORK" || unreviewedWarnCount === 0,
+    );
   }
 
   const statusProfile = $("status-profile");
@@ -920,7 +1016,9 @@ function updateGateAndTelemetry() {
   }
   const statusSha = $("status-sha");
   if (statusSha) {
-    const shortSha = state.configSha256 ? state.configSha256.slice(0, 12) : "--";
+    const shortSha = state.configSha256
+      ? state.configSha256.slice(0, 12)
+      : "--";
     statusSha.textContent = `sha: ${shortSha}`;
   }
 
@@ -928,9 +1026,10 @@ function updateGateAndTelemetry() {
   if (navProb) {
     navProb.textContent = String(state.errors.length);
     navProb.className = `nav-pill mono${errCount > 0 ? " pill-error" : ""}`;
-    const probAria = state.lang === "vi"
-      ? `${state.errors.length} kết quả lỗi (${errCount} lỗi chặn)`
-      : `${state.errors.length} findings (${errCount} errors)`;
+    const probAria =
+      state.lang === "vi"
+        ? `${state.errors.length} kết quả lỗi (${errCount} lỗi chặn)`
+        : `${state.errors.length} findings (${errCount} errors)`;
     navProb.setAttribute("aria-label", probAria);
     navProb.title = probAria;
   }
@@ -939,12 +1038,14 @@ function updateGateAndTelemetry() {
   if (navWarn) {
     navWarn.textContent = String(unreviewedWarnCount);
     navWarn.className = `nav-pill mono${unreviewedWarnCount > 0 ? " pill-warn" : ""}`;
-    const warnAria = state.lang === "vi"
-      ? `${unreviewedWarnCount} cảnh báo mở`
-      : `${unreviewedWarnCount} open warnings`;
-    const warnTitle = state.lang === "vi"
-      ? `${unreviewedWarnCount} cảnh báo mở chờ duyệt`
-      : `${unreviewedWarnCount} open warnings pending sign-off`;
+    const warnAria =
+      state.lang === "vi"
+        ? `${unreviewedWarnCount} cảnh báo mở`
+        : `${unreviewedWarnCount} open warnings`;
+    const warnTitle =
+      state.lang === "vi"
+        ? `${unreviewedWarnCount} cảnh báo mở chờ duyệt`
+        : `${unreviewedWarnCount} open warnings pending sign-off`;
     navWarn.setAttribute("aria-label", warnAria);
     navWarn.title = warnTitle;
   }
@@ -955,7 +1056,9 @@ function updateGateAndTelemetry() {
   }
   const ovTitle = $("ov-batch-title");
   if (ovTitle) {
-    const srcText = ($("active-source-label")?.textContent || "").replace(/^(Source|Nguồn):\s*/i, "").trim();
+    const srcText = ($("active-source-label")?.textContent || "")
+      .replace(/^(Source|Nguồn):\s*/i, "")
+      .trim();
     ovTitle.textContent = srcText || t("nav_dashboard");
   }
 
@@ -967,7 +1070,9 @@ function updateGateAndTelemetry() {
 function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
   const frames = state.frameList.length
     ? state.frameList
-    : Array.from({ length: totalFrames }, (_, i) => ({ frame_id: `F${i + 1}` }));
+    : Array.from({ length: totalFrames }, (_, i) => ({
+        frame_id: `F${i + 1}`,
+      }));
 
   const frameStatusMap = new Map();
   for (const f of frames) {
@@ -978,7 +1083,11 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
     const prev = frameStatusMap.get(fid) || "pass";
     if (err.severity === "ERROR") {
       frameStatusMap.set(fid, "error");
-    } else if (err.severity === "WARNING" && !state.reviewedWarnings[warningKey(err)] && prev !== "error") {
+    } else if (
+      err.severity === "WARNING" &&
+      !state.reviewedWarnings[warningKey(err)] &&
+      prev !== "error"
+    ) {
       frameStatusMap.set(fid, "warn");
     }
   }
@@ -1032,8 +1141,8 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
         ? `${cleanFrames}/${frames.length} đạt · bấm frame để soi`
         : `${cleanFrames}/${frames.length} clean · click frame`
       : state.lang === "vi"
-      ? "Chưa tải frame"
-      : "No frames loaded";
+        ? "Chưa tải frame"
+        : "No frames loaded";
   }
 
   const tileIconSvg = (st) => {
@@ -1052,12 +1161,19 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
       stripEl.dataset.frameKey = "";
     } else {
       const nextKey = frames.map((f) => f.frame_id).join("|");
-      const sameFrames = stripEl.dataset.frameKey === nextKey && stripEl.children.length === frames.length;
+      const sameFrames =
+        stripEl.dataset.frameKey === nextKey &&
+        stripEl.children.length === frames.length;
 
       if (sameFrames) {
         frames.forEach((f, idx) => {
           const st = frameStatusMap.get(f.frame_id) || "pass";
-          const statusLabel = st === "error" ? t("status_error") : st === "warn" ? t("status_warn") : t("status_clean");
+          const statusLabel =
+            st === "error"
+              ? t("status_error")
+              : st === "warn"
+                ? t("status_warn")
+                : t("status_clean");
           const btn = stripEl.children[idx];
           if (btn) {
             btn.title = `${f.frame_id} — ${statusLabel}`;
@@ -1076,7 +1192,12 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
             const st = frameStatusMap.get(f.frame_id) || "pass";
             const shortName = String(f.frame_id).replace(/\.[^.]+$/, "");
             const delay = Math.min(idx * 35, 240);
-            const statusLabel = st === "error" ? t("status_error") : st === "warn" ? t("status_warn") : t("status_clean");
+            const statusLabel =
+              st === "error"
+                ? t("status_error")
+                : st === "warn"
+                  ? t("status_warn")
+                  : t("status_clean");
             return (
               `<button type="button" class="frame-tile-btn" data-strip-frame="${escapeHtml(f.frame_id)}" title="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}" aria-label="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}">` +
               `<span class="frame-tile-bar tile-${st} is-entering" style="--stagger:${delay}ms;">${tileIconSvg(st)}</span>` +
@@ -1095,14 +1216,19 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
             const fid = btn.getAttribute("data-strip-frame");
             if (!fid) return;
             const loupeImg = $("loupe-img");
-            const morphEl = loupeImg && !loupeImg.classList.contains("is-hidden") ? loupeImg : null;
+            const morphEl =
+              loupeImg && !loupeImg.classList.contains("is-hidden")
+                ? loupeImg
+                : null;
             hideFrameLoupe();
             state.filterExactRule = "";
             state.filterExactClass = "";
             withViewTransition(
               () => {
                 switchView("workbench", { animate: false });
-                const matchIdx = state.errors.findIndex((e) => e.frame_id === fid);
+                const matchIdx = state.errors.findIndex(
+                  (e) => e.frame_id === fid,
+                );
                 if (matchIdx >= 0) {
                   if ($("filter-severity")) $("filter-severity").value = "ALL";
                   if ($("filter-category")) $("filter-category").value = "ALL";
@@ -1113,7 +1239,7 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
                   selectCleanFrame(fid);
                 }
               },
-              { morphSourceEl: morphEl }
+              { morphSourceEl: morphEl },
             );
           });
         });
@@ -1122,8 +1248,13 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
   }
 
   // Animate Warning Hold Threshold Gauge (synced to lastRunWarnHoldPct + clamped tag)
-  const holdLimitPct = Math.max(1, Math.min(100, Number(state.lastRunWarnHoldPct || 10)));
-  const warnFrameRatioPct = frames.length ? Math.round((warnFrames / denom) * 100) : 0;
+  const holdLimitPct = Math.max(
+    1,
+    Math.min(100, Number(state.lastRunWarnHoldPct || 10)),
+  );
+  const warnFrameRatioPct = frames.length
+    ? Math.round((warnFrames / denom) * 100)
+    : 0;
   const fillEl = $("threshold-fill");
   const markerRail = $("threshold-marker-rail");
   const markerLabel = $("threshold-marker-label");
@@ -1149,7 +1280,8 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
     const ratio = Math.min(1, warnFrameRatioPct / 100);
     fillEl.className = "threshold-fill";
     if (warnFrameRatioPct === 0) fillEl.classList.add("is-clear");
-    else if (warnFrameRatioPct >= holdLimitPct) fillEl.classList.add("is-exceeded");
+    else if (warnFrameRatioPct >= holdLimitPct)
+      fillEl.classList.add("is-exceeded");
     window.requestAnimationFrame(() => {
       fillEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
     });
@@ -1166,7 +1298,10 @@ function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
   const unackAllBtn = $("btn-unack-all-warnings");
 
   const decision = String(state.gateDecision || "IDLE").toUpperCase();
-  const limitPct = Math.max(1, Math.min(100, Number(state.lastRunWarnHoldPct || 10)));
+  const limitPct = Math.max(
+    1,
+    Math.min(100, Number(state.lastRunWarnHoldPct || 10)),
+  );
   if (summaryLine) {
     summaryLine.textContent =
       state.lang === "vi"
@@ -1175,11 +1310,16 @@ function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
   }
 
   if (exportJsonBtn) {
-    exportJsonBtn.className = decision === "RELEASE" ? "btn-primary" : "btn-outline";
+    exportJsonBtn.className =
+      decision === "RELEASE" ? "btn-primary" : "btn-outline";
   }
 
   const allWarnings = state.errors
-    .map((err, idx) => ({ err, idx, acked: Boolean(state.reviewedWarnings[warningKey(err)]) }))
+    .map((err, idx) => ({
+      err,
+      idx,
+      acked: Boolean(state.reviewedWarnings[warningKey(err)]),
+    }))
     .filter(({ err }) => err.severity === "WARNING");
 
   const ackedCount = allWarnings.length - unreviewedWarnCount;
@@ -1213,8 +1353,8 @@ function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
       allWarnings.length === 0
         ? t("empty_warnings")
         : state.lang === "vi"
-        ? "Không có cảnh báo phù hợp bộ lọc."
-        : `No ${state.warningFilter} warnings in this batch.`;
+          ? "Không có cảnh báo phù hợp bộ lọc."
+          : `No ${state.warningFilter} warnings in this batch.`;
     listEl.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${escapeHtml(emptyMsg)}</p></div>`;
     return;
   }
@@ -1222,8 +1362,13 @@ function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
   const usePrimaryAck = decision === "HOLD";
   listEl.innerHTML = filteredWarnings
     .map(({ err, idx, acked }) => {
-      const existingReason = state.reviewedWarnings[warningKey(err)]?.reason || "";
-      const ackBtnClass = acked ? "btn-outline" : usePrimaryAck ? "btn-primary" : "btn-outline";
+      const existingReason =
+        state.reviewedWarnings[warningKey(err)]?.reason || "";
+      const ackBtnClass = acked
+        ? "btn-outline"
+        : usePrimaryAck
+          ? "btn-primary"
+          : "btn-outline";
       return (
         `<div class="decision-row">` +
         `<span class="sev-pill ${acked ? "sev-ack" : "sev-warning"}">${acked ? "ACK" : "WARN"}</span>` +
@@ -1298,7 +1443,9 @@ function applyTransform() {
       indicator.textContent = "100%";
     } else {
       const actualSizeScale = getActualSizeScale();
-      const zoomPercent = actualSizeScale ? (state.zoom / actualSizeScale) * 100 : state.zoom * 100;
+      const zoomPercent = actualSizeScale
+        ? (state.zoom / actualSizeScale) * 100
+        : state.zoom * 100;
       indicator.textContent = `${Math.round(zoomPercent)}%`;
     }
   }
@@ -1361,11 +1508,14 @@ function bindViewportPanZoom() {
       if (!img || img.classList.contains("is-hidden")) return;
       e.preventDefault();
       const delta = e.deltaY < 0 ? 0.15 : -0.15;
-      state.zoom = Math.min(5.0, Math.max(0.5, Number((state.zoom + delta).toFixed(2))));
+      state.zoom = Math.min(
+        5.0,
+        Math.max(0.5, Number((state.zoom + delta).toFixed(2))),
+      );
       state.zoomMode = "custom";
       applyTransform();
     },
-    { passive: false }
+    { passive: false },
   );
 
   wrap.addEventListener("pointerdown", (e) => {
@@ -1388,8 +1538,14 @@ function bindViewportPanZoom() {
         e.clientY >= rect.top &&
         e.clientY <= rect.bottom
       ) {
-        const rx = Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * (img.naturalWidth || rect.width));
-        const ry = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * (img.naturalHeight || rect.height));
+        const rx = Math.round(
+          ((e.clientX - rect.left) / Math.max(1, rect.width)) *
+            (img.naturalWidth || rect.width),
+        );
+        const ry = Math.round(
+          ((e.clientY - rect.top) / Math.max(1, rect.height)) *
+            (img.naturalHeight || rect.height),
+        );
         coordsEl.textContent = `x: ${rx}, y: ${ry}`;
       }
     }
@@ -1430,7 +1586,7 @@ function renderViewportTabs() {
       const frameId = btn.getAttribute("data-frame-id");
       if (!frameId) return;
       const matchingErrorIdx = state.filteredIndices.find(
-        (idx) => state.errors[idx] && state.errors[idx].frame_id === frameId
+        (idx) => state.errors[idx] && state.errors[idx].frame_id === frameId,
       );
       if (matchingErrorIdx !== undefined) {
         selectError(matchingErrorIdx);
@@ -1511,7 +1667,9 @@ function selectError(origIndex, { scrollIntoView = false } = {}) {
   loadOverlay({ errorIndex: origIndex });
 
   if (scrollIntoView) {
-    const row = document.querySelector(`.problem-row[data-error-index="${origIndex}"]`);
+    const row = document.querySelector(
+      `.problem-row[data-error-index="${origIndex}"]`,
+    );
     if (row && typeof row.scrollIntoView === "function") {
       row.scrollIntoView({ block: "nearest" });
     }
@@ -1523,12 +1681,14 @@ function populateCategoryFilter() {
   if (!select) return;
   const prev = select.value;
   const categories = Array.from(
-    new Set(state.errors.map((e) => e.qc_category).filter(Boolean))
+    new Set(state.errors.map((e) => e.qc_category).filter(Boolean)),
   ).sort();
 
   select.innerHTML =
     `<option value="ALL">${escapeHtml(t("opt_all_cats"))}</option>` +
-    categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+    categories
+      .map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+      .join("");
 
   if (categories.includes(prev)) {
     select.value = prev;
@@ -1544,7 +1704,11 @@ function applyFiltersAndRender() {
   if (clearBtn) {
     clearBtn.classList.toggle(
       "is-hidden",
-      sev === "ALL" && cat === "ALL" && !query && !state.filterExactRule && !state.filterExactClass
+      sev === "ALL" &&
+        cat === "ALL" &&
+        !query &&
+        !state.filterExactRule &&
+        !state.filterExactClass,
     );
   }
 
@@ -1553,10 +1717,13 @@ function applyFiltersAndRender() {
     const err = state.errors[i];
     if (sev !== "ALL" && err.severity !== sev) continue;
     if (cat !== "ALL" && err.qc_category !== cat) continue;
-    if (state.filterExactRule && err.error_type !== state.filterExactRule) continue;
-    if (state.filterExactClass && err.class_name !== state.filterExactClass) continue;
+    if (state.filterExactRule && err.error_type !== state.filterExactRule)
+      continue;
+    if (state.filterExactClass && err.class_name !== state.filterExactClass)
+      continue;
     if (query) {
-      const hay = `${err.frame_id} ${err.annotation_id} ${err.error_type} ${err.class_name} ${err.message}`.toLowerCase();
+      const hay =
+        `${err.frame_id} ${err.annotation_id} ${err.error_type} ${err.class_name} ${err.message}`.toLowerCase();
       if (!hay.includes(query)) continue;
     }
     indices.push(i);
@@ -1585,7 +1752,12 @@ function applyFiltersAndRender() {
   updateStatusProblemPos();
 }
 
-function jumpToInspectWithFilter({ severity = "ALL", search = "", exactRule = "", exactClass = "" } = {}) {
+function jumpToInspectWithFilter({
+  severity = "ALL",
+  search = "",
+  exactRule = "",
+  exactClass = "",
+} = {}) {
   const sevEl = $("filter-severity");
   const catEl = $("filter-category");
   const searchEl = $("input-search");
@@ -1634,8 +1806,17 @@ function renderProblemsList() {
       const err = state.errors[origIdx];
       const isSelected = origIdx === state.selectedErrorIndex;
       const isAcked = Boolean(state.reviewedWarnings[warningKey(err)]);
-      const sevClass = err.severity === "ERROR" ? "sev-error" : isAcked ? "sev-ack" : "sev-warning";
-      const sevText = isAcked ? "ACK" : err.severity === "ERROR" ? "ERR" : "WARN";
+      const sevClass =
+        err.severity === "ERROR"
+          ? "sev-error"
+          : isAcked
+            ? "sev-ack"
+            : "sev-warning";
+      const sevText = isAcked
+        ? "ACK"
+        : err.severity === "ERROR"
+          ? "ERR"
+          : "WARN";
 
       return (
         `<div class="problem-row${isSelected ? " is-selected" : ""}" role="row" tabindex="0" ` +
@@ -1684,7 +1865,7 @@ function formatIssuePayload(err, mode) {
         frame_finding_count: frameErrors.length,
       },
       null,
-      2
+      2,
     );
   }
 
@@ -1696,9 +1877,14 @@ function formatIssuePayload(err, mode) {
     `Detail: ${err.message}`,
   ];
   if (frameErrors.length > 1) {
-    lines.push("", `All findings on frame ${err.frame_id} (${frameErrors.length}):`);
+    lines.push(
+      "",
+      `All findings on frame ${err.frame_id} (${frameErrors.length}):`,
+    );
     for (const fe of frameErrors) {
-      lines.push(`- [${fe.severity}] ${fe.error_type} (${fe.annotation_id}): ${fe.message}`);
+      lines.push(
+        `- [${fe.severity}] ${fe.error_type} (${fe.annotation_id}): ${fe.message}`,
+      );
     }
   }
   return lines.join("\n");
@@ -1713,7 +1899,10 @@ function renderInspector() {
   const modeSelect = $("issue-copy-mode");
   if (!empty || !content) return;
 
-  if (state.selectedErrorIndex === null || !state.errors[state.selectedErrorIndex]) {
+  if (
+    state.selectedErrorIndex === null ||
+    !state.errors[state.selectedErrorIndex]
+  ) {
     empty.classList.remove("is-hidden");
     content.classList.add("is-hidden");
     if (reasonInput) reasonInput.value = "";
@@ -1762,10 +1951,22 @@ function renderInspector() {
     codeBox.textContent = formatIssuePayload(err, mode);
   }
 
+  const laneChip = $("lane-chip");
+  if (laneChip) {
+    const lane = err.lane || "SELF_FIX";
+    laneChip.textContent = lane;
+    laneChip.classList.remove("lane-modeling", "lane-lead");
+    if (lane === "ASK_MODELING") laneChip.classList.add("lane-modeling");
+    else if (lane === "ASK_LEAD") laneChip.classList.add("lane-lead");
+  }
+  loadPrecedentsForError(err);
+
   const openCvatBtn = $("btn-open-cvat-frame");
   if (openCvatBtn) {
     const activeFrameId = state.activeFrameId || err.frame_id;
-    const rawUrl = activeFrameId ? state.cvatContext?.frame_urls?.[activeFrameId] : null;
+    const rawUrl = activeFrameId
+      ? state.cvatContext?.frame_urls?.[activeFrameId]
+      : null;
     let safeHref = "";
     if (typeof rawUrl === "string" && rawUrl) {
       try {
@@ -1794,7 +1995,10 @@ function renderBarChart(containerId, items, { filterKind }) {
     el.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${state.lang === "vi" ? "Chưa ghi nhận lỗi nào." : "No findings recorded."}</p></div>`;
     return;
   }
-  const totalCount = Math.max(1, items.reduce((acc, item) => acc + item.count, 0));
+  const totalCount = Math.max(
+    1,
+    items.reduce((acc, item) => acc + item.count, 0),
+  );
   el.innerHTML = items
     .map((item, idx) => {
       const sharePct = Math.round((item.count / totalCount) * 100);
@@ -1804,14 +2008,14 @@ function renderBarChart(containerId, items, { filterKind }) {
         item.severity === "ERROR"
           ? "fill-error"
           : item.severity === "WARNING"
-          ? "fill-warn"
-          : "fill-accent";
+            ? "fill-warn"
+            : "fill-accent";
       const sevBadge =
         item.severity === "ERROR"
           ? '<span class="sev-pill sev-error">ERROR</span>'
           : item.severity === "WARNING"
-          ? '<span class="sev-pill sev-warning">WARN</span>'
-          : "";
+            ? '<span class="sev-pill sev-warning">WARN</span>'
+            : "";
       return (
         `<button type="button" class="bar-queue-btn" data-chart-filter="${escapeHtml(item.label)}" data-chart-kind="${escapeHtml(filterKind)}" title="Filter Inspect by ${escapeHtml(item.label)}">` +
         `<div class="bar-queue-head">` +
@@ -1832,7 +2036,11 @@ function renderBarChart(containerId, items, { filterKind }) {
       renderSpatialMap();
     };
     const clearFilter = () => {
-      if (state.spatialFilter && state.spatialFilter.value === value && state.spatialFilter.kind === kind) {
+      if (
+        state.spatialFilter &&
+        state.spatialFilter.value === value &&
+        state.spatialFilter.kind === kind
+      ) {
         state.spatialFilter = null;
         renderSpatialMap();
       }
@@ -1862,7 +2070,11 @@ function renderAnalytics() {
     const t = err.error_type || "UNKNOWN";
     const c = err.class_name || "(none)";
 
-    const existingType = byTypeMap.get(t) || { label: t, count: 0, hasError: false };
+    const existingType = byTypeMap.get(t) || {
+      label: t,
+      count: 0,
+      hasError: false,
+    };
     existingType.count += 1;
     if (err.severity === "ERROR") existingType.hasError = true;
     byTypeMap.set(t, existingType);
@@ -1881,7 +2093,11 @@ function renderAnalytics() {
     .sort((a, b) => b.count - a.count);
 
   const byClassItems = Array.from(byClassMap.values())
-    .map((item) => ({ label: item.label, count: item.count, severity: "ACCENT" }))
+    .map((item) => ({
+      label: item.label,
+      count: item.count,
+      severity: "ACCENT",
+    }))
     .sort((a, b) => b.count - a.count);
 
   const propBar = $("severity-proportion-bar");
@@ -1893,18 +2109,30 @@ function renderAnalytics() {
   const errPct = sum > 0 ? Math.round((errTotal / sum) * 100) : 0;
   const warnPct = sum > 0 ? 100 - errPct : 0;
 
-  if (legRuleErr) legRuleErr.textContent = sum > 0 ? `ERROR ${errTotal} (${errPct}%)` : "ERROR 0";
-  if (legRuleWarn) legRuleWarn.textContent = sum > 0 ? `WARNING ${warnTotal} (${warnPct}%)` : "WARNING 0";
+  if (legRuleErr)
+    legRuleErr.textContent =
+      sum > 0 ? `ERROR ${errTotal} (${errPct}%)` : "ERROR 0";
+  if (legRuleWarn)
+    legRuleWarn.textContent =
+      sum > 0 ? `WARNING ${warnTotal} (${warnPct}%)` : "WARNING 0";
 
   if (propBar) {
     if (sum === 0) {
       propBar.setAttribute("aria-label", "0 errors, 0 warnings (clean)");
-      propBar.innerHTML = '<div class="prop-seg seg-pass" style="width:100%;"></div>';
-    } else {
-      propBar.setAttribute("aria-label", `${errTotal} errors (${errPct}%), ${warnTotal} warnings (${warnPct}%)`);
       propBar.innerHTML =
-        (errPct > 0 ? `<div class="prop-seg seg-error" style="width:${errPct}%;" title="${errTotal} errors (${errPct}%)"></div>` : "") +
-        (warnPct > 0 ? `<div class="prop-seg seg-warn" style="width:${warnPct}%;" title="${warnTotal} warnings (${warnPct}%)"></div>` : "");
+        '<div class="prop-seg seg-pass" style="width:100%;"></div>';
+    } else {
+      propBar.setAttribute(
+        "aria-label",
+        `${errTotal} errors (${errPct}%), ${warnTotal} warnings (${warnPct}%)`,
+      );
+      propBar.innerHTML =
+        (errPct > 0
+          ? `<div class="prop-seg seg-error" style="width:${errPct}%;" title="${errTotal} errors (${errPct}%)"></div>`
+          : "") +
+        (warnPct > 0
+          ? `<div class="prop-seg seg-warn" style="width:${warnPct}%;" title="${warnTotal} warnings (${warnPct}%)"></div>`
+          : "");
     }
   }
 
@@ -1917,11 +2145,17 @@ function renderAnalytics() {
    Overdrive 1: View Transitions & Optical Film-Loupe
    ========================================================================== */
 function prefersReducedMotion() {
-  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return Boolean(
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 }
 
 function withViewTransition(updateFn, { morphSourceEl = null } = {}) {
-  if (typeof document.startViewTransition !== "function" || prefersReducedMotion()) {
+  if (
+    typeof document.startViewTransition !== "function" ||
+    prefersReducedMotion()
+  ) {
     updateFn();
     return;
   }
@@ -1975,7 +2209,7 @@ function showFrameLoupe(btn) {
   const frameErrors = state.errors.filter((e) => e.frame_id === fid);
   const errCount = frameErrors.filter((e) => e.severity === "ERROR").length;
   const openWarns = frameErrors.filter(
-    (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
+    (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)],
   ).length;
 
   const idEl = $("loupe-frame-id");
@@ -1998,7 +2232,8 @@ function showFrameLoupe(btn) {
     if (frameErrors.length > 0) {
       sumEl.textContent = `${frameErrors[0].error_type}${frameErrors.length > 1 ? ` (+${frameErrors.length - 1})` : ""}`;
     } else {
-      sumEl.textContent = state.lang === "vi" ? "0 lỗi kỹ thuật" : "0 technical defects";
+      sumEl.textContent =
+        state.lang === "vi" ? "0 lỗi kỹ thuật" : "0 technical defects";
     }
   }
 
@@ -2007,9 +2242,17 @@ function showFrameLoupe(btn) {
   const loupeW = 312;
   const loupeH = 236;
   const pad = 12;
-  const lx = Math.max(pad, Math.min(window.innerWidth - loupeW - pad, rect.left + rect.width / 2 - loupeW / 2));
+  const lx = Math.max(
+    pad,
+    Math.min(
+      window.innerWidth - loupeW - pad,
+      rect.left + rect.width / 2 - loupeW / 2,
+    ),
+  );
   const fitsAbove = rect.top - loupeH - 10 >= pad;
-  const ly = fitsAbove ? rect.top - loupeH - 10 : Math.min(window.innerHeight - loupeH - pad, rect.bottom + 10);
+  const ly = fitsAbove
+    ? rect.top - loupeH - 10
+    : Math.min(window.innerHeight - loupeH - pad, rect.bottom + 10);
 
   loupe.style.setProperty("--lx", `${Math.round(lx)}px`);
   loupe.style.setProperty("--ly", `${Math.round(ly)}px`);
@@ -2065,7 +2308,8 @@ function updateSpatialHudAndCrossLit() {
     const val = b.getAttribute("data-chart-filter");
     const lit =
       Boolean(err) &&
-      ((kind === "rule" && val === err.error_type) || (kind === "class" && val === err.class_name));
+      ((kind === "rule" && val === err.error_type) ||
+        (kind === "class" && val === err.class_name));
     b.classList.toggle("is-cross-lit", lit);
   });
 
@@ -2096,7 +2340,10 @@ function renderSpatialMap(pulseTime = 0) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = Math.round(rect.width);
   const ch = Math.round(rect.height);
-  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+  if (
+    canvas.width !== Math.round(cw * dpr) ||
+    canvas.height !== Math.round(ch * dpr)
+  ) {
     canvas.width = Math.round(cw * dpr);
     canvas.height = Math.round(ch * dpr);
   }
@@ -2224,7 +2471,9 @@ function renderSpatialMap(pulseTime = 0) {
   state.errors.forEach((err, idx) => {
     const loc = err.location || {};
     const { w: fw, h: fh } = getFrameDims(err.frame_id);
-    const isAcked = err.severity === "WARNING" && Boolean(state.reviewedWarnings[warningKey(err)]);
+    const isAcked =
+      err.severity === "WARNING" &&
+      Boolean(state.reviewedWarnings[warningKey(err)]);
     const matchesFilter =
       !filter ||
       (filter.kind === "rule" && err.error_type === filter.value) ||
@@ -2238,8 +2487,8 @@ function renderSpatialMap(pulseTime = 0) {
       err.severity === "ERROR"
         ? `rgba(239, 68, 68, ${isFocused ? 0.28 : 0.16})`
         : isAcked
-        ? `rgba(34, 197, 94, ${isFocused ? 0.24 : 0.14})`
-        : `rgba(245, 158, 11, ${isFocused ? 0.28 : 0.16})`;
+          ? `rgba(34, 197, 94, ${isFocused ? 0.24 : 0.14})`
+          : `rgba(245, 158, 11, ${isFocused ? 0.28 : 0.16})`;
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -2265,7 +2514,15 @@ function renderSpatialMap(pulseTime = 0) {
         ctx.fillText("OOB", Math.min(cw - 8, rx + rw), Math.max(12, ry - 4));
       }
 
-      hits.push({ idx, x: rx - 4, y: ry - 4, w: rw + 8, h: rh + 8, cx: rx + rw / 2, cy: ry });
+      hits.push({
+        idx,
+        x: rx - 4,
+        y: ry - 4,
+        w: rw + 8,
+        h: rh + 8,
+        cx: rx + rw / 2,
+        cy: ry,
+      });
     }
 
     if (Array.isArray(loc.mask_bbox) && loc.mask_bbox.length === 4) {
@@ -2281,7 +2538,15 @@ function renderSpatialMap(pulseTime = 0) {
       ctx.strokeRect(mrx, mry, mrw, mrh);
       ctx.restore();
       if (!Array.isArray(loc.bbox)) {
-        hits.push({ idx, x: mrx - 4, y: mry - 4, w: mrw + 8, h: mrh + 8, cx: mrx + mrw / 2, cy: mry });
+        hits.push({
+          idx,
+          x: mrx - 4,
+          y: mry - 4,
+          w: mrw + 8,
+          h: mrh + 8,
+          cx: mrx + mrw / 2,
+          cy: mry,
+        });
       }
     }
 
@@ -2289,7 +2554,7 @@ function renderSpatialMap(pulseTime = 0) {
       hasPointAnim = true;
       const px = toX(loc.point[0], fw);
       const py = toY(loc.point[1], fh);
-      const phase = prefersReducedMotion() ? 0.35 : ((pulseTime / 1400) % 1);
+      const phase = prefersReducedMotion() ? 0.35 : (pulseTime / 1400) % 1;
       const ringR = 6 + phase * 12;
 
       ctx.beginPath();
@@ -2315,7 +2580,15 @@ function renderSpatialMap(pulseTime = 0) {
       ctx.lineTo(px, py + 8);
       ctx.stroke();
 
-      hits.push({ idx, x: px - 12, y: py - 12, w: 24, h: 24, cx: px, cy: py - 10 });
+      hits.push({
+        idx,
+        x: px - 12,
+        y: py - 12,
+        w: 24,
+        h: 24,
+        cx: px,
+        cy: py - 10,
+      });
     }
 
     ctx.restore();
@@ -2326,14 +2599,14 @@ function renderSpatialMap(pulseTime = 0) {
     hoverIdx !== null
       ? hits.find((h) => h.idx === hoverIdx)
       : filter
-      ? hits.find((h) => {
-          const e = state.errors[h.idx];
-          return (
-            (filter.kind === "rule" && e?.error_type === filter.value) ||
-            (filter.kind === "class" && e?.class_name === filter.value)
-          );
-        })
-      : null;
+        ? hits.find((h) => {
+            const e = state.errors[h.idx];
+            return (
+              (filter.kind === "rule" && e?.error_type === filter.value) ||
+              (filter.kind === "class" && e?.class_name === filter.value)
+            );
+          })
+        : null;
 
   if (calloutHit) {
     const err = state.errors[calloutHit.idx];
@@ -2365,9 +2638,11 @@ function renderSpatialMap(pulseTime = 0) {
     ctx.font = '600 12px "IBM Plex Sans", sans-serif';
     ctx.textAlign = "center";
     ctx.fillText(
-      state.lang === "vi" ? "0 vùng lỗi trên hệ tọa độ 1280×720 (RELEASE)" : "0 defect footprints on 1280×720 plane (RELEASE)",
+      state.lang === "vi"
+        ? "0 vùng lỗi trên hệ tọa độ 1280×720 (RELEASE)"
+        : "0 defect footprints on 1280×720 plane (RELEASE)",
       cw / 2,
-      ch / 2
+      ch / 2,
     );
   }
 
@@ -2375,11 +2650,17 @@ function renderSpatialMap(pulseTime = 0) {
   state.spatialHitBoxes = hits;
 
   // Manage subtle 60fps pulse loop only when points exist, canvas visible, and not reduced-motion
-  if (hasPointAnim && state.spatialInView && !prefersReducedMotion() && !document.hidden) {
+  if (
+    hasPointAnim &&
+    state.spatialInView &&
+    !prefersReducedMotion() &&
+    !document.hidden
+  ) {
     if (!state.spatialRafId) {
       const tick = (ts) => {
         state.spatialRafId = null;
-        if (!state.spatialInView || document.hidden || prefersReducedMotion()) return;
+        if (!state.spatialInView || document.hidden || prefersReducedMotion())
+          return;
         renderSpatialMap(ts);
       };
       state.spatialRafId = window.requestAnimationFrame(tick);
@@ -2456,7 +2737,7 @@ function initSpatialCanvas() {
         applyFiltersAndRender();
         selectError(found, { scrollIntoView: true });
       },
-      { morphSourceEl: shell }
+      { morphSourceEl: shell },
     );
   });
 }
@@ -2473,7 +2754,7 @@ function renderConsistency() {
 
   const maxArea = Math.max(
     1,
-    ...state.consistencyStats.map((r) => Number(r.median_area_px2) || 0)
+    ...state.consistencyStats.map((r) => Number(r.median_area_px2) || 0),
   );
 
   const meterHtml = (pct, label, delay, warn = false) =>
@@ -2493,7 +2774,12 @@ function renderConsistency() {
           areaHtml = '<span class="muted-cell">N/A (polygon/mask)</span>';
         } else {
           const areaPct = Math.max(4, Math.round((num / maxArea) * 100));
-          areaHtml = meterHtml(areaPct, num.toLocaleString("en-US", { maximumFractionDigits: 0 }), delay, false);
+          areaHtml = meterHtml(
+            areaPct,
+            num.toLocaleString("en-US", { maximumFractionDigits: 0 }),
+            delay,
+            false,
+          );
         }
       }
       const occPct =
@@ -2505,8 +2791,14 @@ function renderConsistency() {
           ? Math.round(Number(row.truncated_rate) * 100)
           : null;
 
-      const occHtml = occPct === null ? '<span class="muted-cell">--</span>' : meterHtml(occPct, `${occPct}%`, delay, occPct >= 50);
-      const truncHtml = truncPct === null ? '<span class="muted-cell">--</span>' : meterHtml(truncPct, `${truncPct}%`, delay, truncPct >= 50);
+      const occHtml =
+        occPct === null
+          ? '<span class="muted-cell">--</span>'
+          : meterHtml(occPct, `${occPct}%`, delay, occPct >= 50);
+      const truncHtml =
+        truncPct === null
+          ? '<span class="muted-cell">--</span>'
+          : meterHtml(truncPct, `${truncPct}%`, delay, truncPct >= 50);
 
       return (
         `<tr>` +
@@ -2551,7 +2843,11 @@ function setRunningUi(running) {
   if (label) label.textContent = running ? t("nav_running") : t("nav_run_qc");
 }
 
-function renderQCResult(data, latencyMs, { silent = false, restored = false } = {}) {
+function renderQCResult(
+  data,
+  latencyMs,
+  { silent = false, restored = false } = {},
+) {
   state.sessionId = data.session_id;
   state.cvatContext = data.cvat_context || null;
   state.loupeCache.clear();
@@ -2564,7 +2860,9 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
   state.summary = data.summary || {};
   state.errors = Array.isArray(data.errors) ? data.errors : [];
   state.frameList = Array.isArray(data.frame_list) ? data.frame_list : [];
-  state.consistencyStats = Array.isArray(data.consistency_stats) ? data.consistency_stats : [];
+  state.consistencyStats = Array.isArray(data.consistency_stats)
+    ? data.consistency_stats
+    : [];
   state.reviewedWarnings = data.reviewed_warnings || {};
   state.latencyMs = latencyMs;
   state.lastRunWarnHoldPct = Number($("slider-warn-hold")?.value || 10);
@@ -2614,12 +2912,14 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
 
   if ($("btn-export-csv")) $("btn-export-csv").disabled = false;
   if ($("btn-export-json")) $("btn-export-json").disabled = false;
-  if ($("btn-cvat-disconnect")) $("btn-cvat-disconnect").disabled = !Boolean(state.cvatContext);
+  if ($("btn-cvat-disconnect"))
+    $("btn-cvat-disconnect").disabled = !Boolean(state.cvatContext);
 
   populateCategoryFilter();
   updateGateAndTelemetry();
   renderAnalytics();
   renderConsistency();
+  loadCasesInbox();
   applyFiltersAndRender();
 
   if (state.filteredIndices.length > 0) {
@@ -2644,7 +2944,7 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
         errors: state.errors,
         frameList: state.frameList,
       },
-    })
+    }),
   );
 
   if (!silent) {
@@ -2665,7 +2965,9 @@ async function restoreLastRun() {
 
   try {
     const startedAt = performance.now();
-    const response = await fetch(`/api/session/${encodeURIComponent(sessionId)}`);
+    const response = await fetch(
+      `/api/session/${encodeURIComponent(sessionId)}`,
+    );
     if (response.status === 404) {
       window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
       return false;
@@ -2673,10 +2975,16 @@ async function restoreLastRun() {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    renderQCResult(await response.json(), performance.now() - startedAt, { silent: true, restored: true });
+    renderQCResult(await response.json(), performance.now() - startedAt, {
+      silent: true,
+      restored: true,
+    });
     return true;
   } catch (err) {
-    showToast(`Could not restore previous QC run: ${err?.message || err}`, "error");
+    showToast(
+      `Could not restore previous QC run: ${err?.message || err}`,
+      "error",
+    );
     return true;
   }
 }
@@ -2704,7 +3012,9 @@ async function runQC({ silent = false } = {}) {
     if (!state.useDemo && state.uploadedFile && state.uploadSavePromise) {
       const uploadSaved = await state.uploadSavePromise;
       if (!uploadSaved) {
-        throw new Error("Cannot start QC because the uploaded file was not saved for recovery.");
+        throw new Error(
+          "Cannot start QC because the uploaded file was not saved for recovery.",
+        );
       }
     }
 
@@ -2720,7 +3030,10 @@ async function runQC({ silent = false } = {}) {
     fd.append("warn_ratio_hold_pct", $("slider-warn-hold")?.value || "10");
 
     if (state.activeGuideline) {
-      fd.append("guideline_config", JSON.stringify(state.activeGuideline.config));
+      fd.append(
+        "guideline_config",
+        JSON.stringify(state.activeGuideline.config),
+      );
       fd.append("guideline_id", state.activeGuideline.guideline.id);
       fd.append("guideline_version", state.activeGuideline.guideline.version);
     }
@@ -2816,7 +3129,7 @@ function renderCvatHistory() {
         `<button type="button" class="cvat-history-item" data-cvat-hist-idx="${idx}">` +
         `<span class="mono">Job #${escapeHtml(item.jobId)}</span>` +
         `<span class="cvat-history-sub mono">${escapeHtml(item.gateDecision || item.profile || "")}</span>` +
-        `</button>`
+        `</button>`,
     )
     .join("");
 
@@ -2825,9 +3138,12 @@ function renderCvatHistory() {
       const idx = Number(btn.getAttribute("data-cvat-hist-idx"));
       const item = items[idx];
       if (!item) return;
-      if ($("input-cvat-url") && item.baseUrl) $("input-cvat-url").value = item.baseUrl;
-      if ($("input-cvat-job-id") && item.jobId) $("input-cvat-job-id").value = String(item.jobId);
-      if ($("select-profile") && item.profile) $("select-profile").value = item.profile;
+      if ($("input-cvat-url") && item.baseUrl)
+        $("input-cvat-url").value = item.baseUrl;
+      if ($("input-cvat-job-id") && item.jobId)
+        $("input-cvat-job-id").value = String(item.jobId);
+      if ($("select-profile") && item.profile)
+        $("select-profile").value = item.profile;
       await pullCvatAndRunQC();
     });
   });
@@ -2836,9 +3152,13 @@ function renderCvatHistory() {
 function saveCvatHistoryEntry({ baseUrl, jobId, profile, gateDecision }) {
   syncCvatTokenPersistence();
   const existing = loadCvatHistory().filter(
-    (entry) => !(String(entry.jobId) === String(jobId) && entry.baseUrl === baseUrl)
+    (entry) =>
+      !(String(entry.jobId) === String(jobId) && entry.baseUrl === baseUrl),
   );
-  const updated = [{ baseUrl, jobId, profile, gateDecision }, ...existing].slice(0, 8);
+  const updated = [
+    { baseUrl, jobId, profile, gateDecision },
+    ...existing,
+  ].slice(0, 8);
   try {
     window.localStorage.setItem(CVAT_HISTORY_KEY, JSON.stringify(updated));
   } catch (_) {
@@ -2870,7 +3190,8 @@ function restoreCvatSessionPrefs() {
 
     if (remember) {
       const savedToken = window.localStorage.getItem(CVAT_TOKEN_KEY);
-      if (savedToken && $("input-cvat-token")) $("input-cvat-token").value = savedToken;
+      if (savedToken && $("input-cvat-token"))
+        $("input-cvat-token").value = savedToken;
     }
 
     const hist = loadCvatHistory();
@@ -2890,7 +3211,8 @@ async function disconnectCvatToDemo() {
   state.useDemo = true;
   if ($("select-preset")) $("select-preset").value = "";
   if ($("input-file")) $("input-file").value = "";
-  if ($("active-source-label")) $("active-source-label").textContent = "Source: Demo Sample";
+  if ($("active-source-label"))
+    $("active-source-label").textContent = "Source: Demo Sample";
   if ($("select-format")) $("select-format").value = "cvat_xml";
   syncInsSegVisibility();
   if ($("btn-cvat-disconnect")) $("btn-cvat-disconnect").disabled = true;
@@ -2918,7 +3240,9 @@ function setCvatStatus(message, kind = "") {
 }
 
 async function testCvatConnection() {
-  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
+  const baseUrl = (
+    $("input-cvat-url")?.value || "http://localhost:8080"
+  ).trim();
   const btn = $("btn-cvat-test");
   if (btn) btn.disabled = true;
   setCvatStatus("Testing CVAT connection...");
@@ -2950,7 +3274,9 @@ async function testCvatConnection() {
 }
 
 async function pullCvatAndRunQC() {
-  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
+  const baseUrl = (
+    $("input-cvat-url")?.value || "http://localhost:8080"
+  ).trim();
   const jobIdRaw = ($("input-cvat-job-id")?.value || "").trim();
   const jobId = Number.parseInt(jobIdRaw, 10);
   if (!Number.isInteger(jobId) || jobId < 1) {
@@ -3032,8 +3358,13 @@ async function pullCvatAndRunQC() {
   }
 }
 
-async function submitWarningReview(acknowledged, explicitReason = null, { deferRender = false, explicitIndex = null } = {}) {
-  const targetIdx = explicitIndex !== null ? explicitIndex : state.selectedErrorIndex;
+async function submitWarningReview(
+  acknowledged,
+  explicitReason = null,
+  { deferRender = false, explicitIndex = null } = {},
+) {
+  const targetIdx =
+    explicitIndex !== null ? explicitIndex : state.selectedErrorIndex;
   if (!state.sessionId || targetIdx === null) return;
   const err = state.errors[targetIdx];
   if (!err || err.severity !== "WARNING") return;
@@ -3071,7 +3402,7 @@ async function submitWarningReview(acknowledged, explicitReason = null, { deferR
         acknowledged
           ? `Warning acknowledged. Gate: ${state.gateDecision}`
           : `Warning unacknowledged. Gate: ${state.gateDecision}`,
-        "info"
+        "info",
       );
     }
   } catch (e) {
@@ -3085,14 +3416,18 @@ async function acknowledgeAllOpenWarnings() {
   const cancelBtn = $("btn-ack-all-cancel");
   const openWarnings = state.errors
     .map((err, idx) => ({ err, idx }))
-    .filter(({ err }) => err.severity === "WARNING" && !state.reviewedWarnings[warningKey(err)]);
+    .filter(
+      ({ err }) =>
+        err.severity === "WARNING" && !state.reviewedWarnings[warningKey(err)],
+    );
 
   if (!openWarnings.length) return;
   if (confirmBtn) confirmBtn.disabled = true;
   if (cancelBtn) cancelBtn.disabled = true;
   try {
     for (let i = 0; i < openWarnings.length; i += 1) {
-      if (confirmBtn) confirmBtn.textContent = `${i + 1}/${openWarnings.length}...`;
+      if (confirmBtn)
+        confirmBtn.textContent = `${i + 1}/${openWarnings.length}...`;
       await submitWarningReview(true, "Batch acknowledged after review", {
         deferRender: true,
         explicitIndex: openWarnings[i].idx,
@@ -3106,7 +3441,7 @@ async function acknowledgeAllOpenWarnings() {
       state.lang === "vi"
         ? `Đã duyệt ${openWarnings.length} cảnh báo. Gate: ${state.gateDecision}`
         : `Acknowledged ${openWarnings.length} warnings. Gate: ${state.gateDecision}`,
-      "info"
+      "info",
     );
   } finally {
     if (confirmBtn) {
@@ -3122,12 +3457,19 @@ async function unacknowledgeAllWarnings() {
   const btn = $("btn-unack-all-warnings");
   const ackedWarnings = state.errors
     .map((err, idx) => ({ err, idx }))
-    .filter(({ err }) => err.severity === "WARNING" && Boolean(state.reviewedWarnings[warningKey(err)]));
+    .filter(
+      ({ err }) =>
+        err.severity === "WARNING" &&
+        Boolean(state.reviewedWarnings[warningKey(err)]),
+    );
   if (!ackedWarnings.length) return;
   if (btn) btn.disabled = true;
   try {
     for (const { idx } of ackedWarnings) {
-      await submitWarningReview(false, "", { deferRender: true, explicitIndex: idx });
+      await submitWarningReview(false, "", {
+        deferRender: true,
+        explicitIndex: idx,
+      });
     }
     updateGateAndTelemetry();
     renderProblemsList();
@@ -3136,7 +3478,7 @@ async function unacknowledgeAllWarnings() {
       state.lang === "vi"
         ? `Đã hoàn tác ${ackedWarnings.length} cảnh báo. Gate: ${state.gateDecision}`
         : `Reverted ${ackedWarnings.length} warnings. Gate: ${state.gateDecision}`,
-      "info"
+      "info",
     );
   } finally {
     if (btn) btn.disabled = false;
@@ -3181,7 +3523,8 @@ function switchView(view, { animate = true } = {}) {
   if (!view) return;
   hideFrameLoupe();
   const apply = () => {
-    const isDashboardSub = view === "overview" || view === "analytics" || view === "consistency";
+    const isDashboardSub =
+      view === "overview" || view === "analytics" || view === "consistency";
     const activeTop = isDashboardSub ? "overview" : view;
     const shell = $("orca-shell");
     if (shell) shell.setAttribute("data-active-view", activeTop);
@@ -3193,7 +3536,9 @@ function switchView(view, { animate = true } = {}) {
       else b.removeAttribute("aria-current");
     });
 
-    document.querySelectorAll(".workspace-view").forEach((v) => v.classList.remove("is-active"));
+    document
+      .querySelectorAll(".workspace-view")
+      .forEach((v) => v.classList.remove("is-active"));
     $(`view-${activeTop}`)?.classList.add("is-active");
 
     if (view === "analytics" || view === "consistency") {
@@ -3203,7 +3548,10 @@ function switchView(view, { animate = true } = {}) {
         b.setAttribute("aria-selected", match ? "true" : "false");
       });
       $("view-analytics")?.classList.toggle("is-active", view === "analytics");
-      $("view-consistency")?.classList.toggle("is-active", view === "consistency");
+      $("view-consistency")?.classList.toggle(
+        "is-active",
+        view === "consistency",
+      );
     }
     if (isDashboardSub) {
       window.requestAnimationFrame(() => renderSpatialMap());
@@ -3239,7 +3587,10 @@ function setSidebarOpen(open) {
   }
 
   if (open) {
-    state.lastDrawerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : toggleBtn;
+    state.lastDrawerTrigger =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : toggleBtn;
     sidebar.removeAttribute("inert");
     $("btn-close-sidebar")?.focus();
   } else {
@@ -3264,7 +3615,8 @@ function highlightActivePresetCard() {
     card.classList.toggle("is-active", isActive);
     const badge = card.querySelector(".preset-badge");
     if (badge) {
-      const baseLabel = badge.getAttribute("data-base-label") || badge.textContent;
+      const baseLabel =
+        badge.getAttribute("data-base-label") || badge.textContent;
       badge.textContent = isActive ? t("badge_active") : baseLabel;
     }
     const loadBtn = card.querySelector("[data-preset-run]");
@@ -3280,23 +3632,30 @@ function highlightActivePresetCard() {
 
 function bindNavigationAndActions() {
   document.querySelectorAll("[data-view]").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.getAttribute("data-view")));
+    btn.addEventListener("click", () =>
+      switchView(btn.getAttribute("data-view")),
+    );
   });
 
   // WAI-ARIA Tabs ArrowLeft/ArrowRight navigation for Analysis tablist
-  document.querySelectorAll('.segmented-control[role="tablist"]').forEach((tablist) => {
-    tablist.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
-      if (!tabs.length) return;
-      const idx = tabs.indexOf(document.activeElement);
-      if (idx < 0) return;
-      e.preventDefault();
-      const next = tabs[(idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-      next.focus();
-      switchView(next.getAttribute("data-view"));
+  document
+    .querySelectorAll('.segmented-control[role="tablist"]')
+    .forEach((tablist) => {
+      tablist.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        if (!tabs.length) return;
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx < 0) return;
+        e.preventDefault();
+        const next =
+          tabs[
+            (idx + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length
+          ];
+        next.focus();
+        switchView(next.getAttribute("data-view"));
+      });
     });
-  });
 
   // Delegated click handler for Warning Sign-off list (avoids per-render listener rebinding)
   $("decision-warnings-list")?.addEventListener("click", async (e) => {
@@ -3313,7 +3672,9 @@ function bindNavigationAndActions() {
     if (ackBtn) {
       const idx = Number(ackBtn.getAttribute("data-dec-ack"));
       const wasAcked = ackBtn.getAttribute("data-acked") === "1";
-      const reasonInput = $("decision-warnings-list")?.querySelector(`[data-dec-reason="${idx}"]`);
+      const reasonInput = $("decision-warnings-list")?.querySelector(
+        `[data-dec-reason="${idx}"]`,
+      );
       const explicitReason = (reasonInput?.value || "").trim();
       if (Number.isInteger(idx)) {
         state.selectedErrorIndex = idx;
@@ -3342,7 +3703,10 @@ function bindNavigationAndActions() {
     if (action === "inspect-errors") {
       jumpToInspectWithFilter({ severity: "ERROR", search: "" });
     } else if (action === "scroll-warnings") {
-      $("warning-signoff-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      $("warning-signoff-section")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
     } else {
       switchView("workbench");
     }
@@ -3352,7 +3716,9 @@ function bindNavigationAndActions() {
     const isCollapsed = $("sidebar")?.classList.contains("is-collapsed");
     setSidebarOpen(Boolean(isCollapsed));
   });
-  $("btn-close-sidebar")?.addEventListener("click", () => setSidebarOpen(false));
+  $("btn-close-sidebar")?.addEventListener("click", () =>
+    setSidebarOpen(false),
+  );
   $("drawer-backdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
   $("btn-drawer-run-qc")?.addEventListener("click", async () => {
@@ -3398,15 +3764,21 @@ function bindNavigationAndActions() {
   });
 
   $("btn-reset-thresholds")?.addEventListener("click", () => {
-    const defs = state.activeGuideline?.defaults || state.config?.defaults || {
-      tolerance_px: 1.0,
-      min_width_px: 8,
-      iou_error_threshold: 0.9,
-      warn_ratio_hold_pct: 10,
-    };
+    const defs = state.activeGuideline?.defaults ||
+      state.config?.defaults || {
+        tolerance_px: 1.0,
+        min_width_px: 8,
+        iou_error_threshold: 0.9,
+        warn_ratio_hold_pct: 10,
+      };
     setThresholdValues(defs);
     setSettingsDirty(true);
-    showToast(state.lang === "vi" ? "Đã khôi phục ngưỡng mặc định." : "Thresholds reset to defaults.", "info");
+    showToast(
+      state.lang === "vi"
+        ? "Đã khôi phục ngưỡng mặc định."
+        : "Thresholds reset to defaults.",
+      "info",
+    );
   });
 
   $("btn-theme-toggle")?.addEventListener("click", () => {
@@ -3429,7 +3801,10 @@ function bindNavigationAndActions() {
     setSettingsDirty(true);
     if (state.uploadedFile) {
       saveUploadedFile(state.uploadedFile).catch((err) =>
-        showToast(`Could not save uploaded file settings: ${err?.message || err}`, "error")
+        showToast(
+          `Could not save uploaded file settings: ${err?.message || err}`,
+          "error",
+        ),
       );
     }
   });
@@ -3438,7 +3813,10 @@ function bindNavigationAndActions() {
     setSettingsDirty(true);
     if (state.uploadedFile) {
       saveUploadedFile(state.uploadedFile).catch((err) =>
-        showToast(`Could not save uploaded file settings: ${err?.message || err}`, "error")
+        showToast(
+          `Could not save uploaded file settings: ${err?.message || err}`,
+          "error",
+        ),
       );
     }
   });
@@ -3479,15 +3857,21 @@ function bindNavigationAndActions() {
     setActiveGuideline(guideline);
     try {
       await saveConfirmedGuideline(guideline);
-      $("guideline-upload-status").textContent = "Đã xác nhận và lưu guideline cho các lượt QC tiếp theo.";
+      $("guideline-upload-status").textContent =
+        "Đã xác nhận và lưu guideline cho các lượt QC tiếp theo.";
       showToast("Guideline confirmed for the next QC run.", "info");
     } catch (err) {
       $("guideline-upload-status").textContent =
         `Đã áp dụng, nhưng không lưu được sau khi tải lại: ${err?.message || err}`;
-      showToast(`Guideline is active but could not be persisted: ${err?.message || err}`, "error");
+      showToast(
+        `Guideline is active but could not be persisted: ${err?.message || err}`,
+        "error",
+      );
     }
   });
-  $("btn-clear-guideline")?.addEventListener("click", () => clearActiveGuideline());
+  $("btn-clear-guideline")?.addEventListener("click", () =>
+    clearActiveGuideline(),
+  );
 
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
@@ -3519,15 +3903,24 @@ function bindNavigationAndActions() {
       state.uploadSavePromise = saveUploadedFile(file)
         .then(() => true)
         .catch((err) => {
-          showToast(`Uploaded file will not survive refresh: ${err?.message || err}`, "error");
+          showToast(
+            `Uploaded file will not survive refresh: ${err?.message || err}`,
+            "error",
+          );
           return false;
         });
     }
   });
 
   $("btn-use-demo")?.addEventListener("click", () => {
-    if (state.activeGuideline && state.activeGuideline.config.dataset.format !== "cvat_xml") {
-      showToast("Demo Sample only supports CVAT XML. Choose a matching CVAT guideline or clear the current one.", "error");
+    if (
+      state.activeGuideline &&
+      state.activeGuideline.config.dataset.format !== "cvat_xml"
+    ) {
+      showToast(
+        "Demo Sample only supports CVAT XML. Choose a matching CVAT guideline or clear the current one.",
+        "error",
+      );
       return;
     }
     state.activePresetId = "";
@@ -3547,12 +3940,17 @@ function bindNavigationAndActions() {
     if (!state.activeGuideline) {
       if (fmtSelect) fmtSelect.value = "cvat_xml";
       const profileSelect = $("select-profile");
-      if (profileSelect) profileSelect.value = state.config?.default_profile || "cvat_bbox_polygon_polyline";
+      if (profileSelect)
+        profileSelect.value =
+          state.config?.default_profile || "cvat_bbox_polygon_polyline";
     }
     syncInsSegVisibility();
     setSettingsDirty(true);
     clearSavedUpload().catch((err) =>
-      showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
+      showToast(
+        `Could not clear saved upload: ${err?.message || err}`,
+        "error",
+      ),
     );
   });
 
@@ -3586,11 +3984,18 @@ function bindNavigationAndActions() {
         b.classList.toggle("is-active", active);
         b.setAttribute("aria-pressed", active ? "true" : "false");
       });
-      const errCount = state.errors.filter((e) => e.severity === "ERROR").length;
-      const unrev = state.errors.filter(
-        (e) => e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)]
+      const errCount = state.errors.filter(
+        (e) => e.severity === "ERROR",
       ).length;
-      renderDecisionView(errCount, unrev, state.summary?.total_frames ?? state.frameList.length ?? 0);
+      const unrev = state.errors.filter(
+        (e) =>
+          e.severity === "WARNING" && !state.reviewedWarnings[warningKey(e)],
+      ).length;
+      renderDecisionView(
+        errCount,
+        unrev,
+        state.summary?.total_frames ?? state.frameList.length ?? 0,
+      );
     });
   });
 
@@ -3604,22 +4009,35 @@ function bindNavigationAndActions() {
     $("btn-ack-all-warnings")?.classList.remove("is-hidden");
     $("btn-ack-all-warnings")?.focus();
   });
-  $("btn-ack-all-confirm")?.addEventListener("click", acknowledgeAllOpenWarnings);
-  $("btn-unack-all-warnings")?.addEventListener("click", unacknowledgeAllWarnings);
+  $("btn-ack-all-confirm")?.addEventListener(
+    "click",
+    acknowledgeAllOpenWarnings,
+  );
+  $("btn-unack-all-warnings")?.addEventListener(
+    "click",
+    unacknowledgeAllWarnings,
+  );
 
   $("toggle-show-all")?.addEventListener("change", refreshCurrentOverlay);
   $("toggle-zoom-crop")?.addEventListener("change", refreshCurrentOverlay);
   $("toggle-show-repair")?.addEventListener("change", refreshCurrentOverlay);
 
-  $("btn-ack-warning")?.addEventListener("click", () => submitWarningReview(true));
-  $("btn-unack-warning")?.addEventListener("click", () => submitWarningReview(false));
+  $("btn-ack-warning")?.addEventListener("click", () =>
+    submitWarningReview(true),
+  );
+  $("btn-unack-warning")?.addEventListener("click", () =>
+    submitWarningReview(false),
+  );
 
   $("issue-copy-mode")?.addEventListener("change", () => {
     if (state.selectedErrorIndex === null) return;
     const err = state.errors[state.selectedErrorIndex];
     const codeBox = $("issue-code-box");
     if (err && codeBox) {
-      codeBox.textContent = formatIssuePayload(err, $("issue-copy-mode")?.value || "json");
+      codeBox.textContent = formatIssuePayload(
+        err,
+        $("issue-copy-mode")?.value || "json",
+      );
     }
   });
   $("btn-copy-issue")?.addEventListener("click", copyIssuePayload);
@@ -3641,7 +4059,12 @@ function bindKeyboardShortcuts() {
 
     const active = document.activeElement;
     const tag = active?.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active?.isContentEditable) {
+    if (
+      tag === "INPUT" ||
+      tag === "TEXTAREA" ||
+      tag === "SELECT" ||
+      active?.isContentEditable
+    ) {
       return;
     }
 
@@ -3655,18 +4078,21 @@ function bindKeyboardShortcuts() {
     }
     if (e.key === "?") {
       const dlg = $("help-dialog");
-      if (dlg && typeof dlg.showModal === "function" && !dlg.open) dlg.showModal();
+      if (dlg && typeof dlg.showModal === "function" && !dlg.open)
+        dlg.showModal();
       return;
     }
 
-    const isInspectActive = $("view-workbench")?.classList.contains("is-active");
+    const isInspectActive =
+      $("view-workbench")?.classList.contains("is-active");
     if (!isInspectActive) return;
 
     if (e.key === "ArrowDown") {
       if (!state.filteredIndices.length) return;
       e.preventDefault();
       const pos = state.filteredIndices.indexOf(state.selectedErrorIndex);
-      const nextPos = pos < 0 ? 0 : Math.min(state.filteredIndices.length - 1, pos + 1);
+      const nextPos =
+        pos < 0 ? 0 : Math.min(state.filteredIndices.length - 1, pos + 1);
       selectError(state.filteredIndices[nextPos], { scrollIntoView: true });
     } else if (e.key === "ArrowUp") {
       if (!state.filteredIndices.length) return;
@@ -3708,7 +4134,9 @@ async function loadPresets() {
     if (presetSel) {
       const options = [`<option value="">${t("preset_placeholder")}</option>`];
       for (const p of presets) {
-        options.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
+        options.push(
+          `<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`,
+        );
       }
       presetSel.innerHTML = options.join("");
     }
@@ -3721,8 +4149,8 @@ async function loadPresets() {
             p.profile === "cvat_semantic_seg"
               ? "Profile B"
               : p.profile === "bdd100k"
-              ? "Profile C"
-              : "Profile A";
+                ? "Profile C"
+                : "Profile A";
           return (
             `<div class="preset-row" data-preset-id="${escapeHtml(p.id)}">` +
             `<div class="preset-row-head">` +
@@ -3751,7 +4179,10 @@ async function loadPresets() {
           if (openInspect) {
             switchView("workbench");
           } else {
-            $("overview-gate-plate")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            $("overview-gate-plate")?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
           }
         } finally {
           btn.disabled = false;
@@ -3760,10 +4191,14 @@ async function loadPresets() {
       };
 
       grid.querySelectorAll("[data-preset-run]").forEach((btn) => {
-        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-run"), false));
+        btn.addEventListener("click", () =>
+          runPresetFromCard(btn, btn.getAttribute("data-preset-run"), false),
+        );
       });
       grid.querySelectorAll("[data-preset-inspect]").forEach((btn) => {
-        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-inspect"), true));
+        btn.addEventListener("click", () =>
+          runPresetFromCard(btn, btn.getAttribute("data-preset-inspect"), true),
+        );
       });
 
       highlightActivePresetCard();
@@ -3787,7 +4222,10 @@ async function runSelectedPreset() {
       preset.dataset_format !== state.activeGuideline.config.dataset.format)
   ) {
     if ($("select-preset")) $("select-preset").value = "";
-    showToast("This preset does not match the confirmed guideline profile and format.", "error");
+    showToast(
+      "This preset does not match the confirmed guideline profile and format.",
+      "error",
+    );
     return;
   }
   const profileSel = $("select-profile");
@@ -3804,7 +4242,7 @@ async function runSelectedPreset() {
   state.useDemo = false;
   state.activePresetId = preset.id;
   clearSavedUpload().catch((err) =>
-    showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
+    showToast(`Could not clear saved upload: ${err?.message || err}`, "error"),
   );
   const fileInput = $("input-file");
   if (fileInput) fileInput.value = "";
@@ -3812,6 +4250,298 @@ async function runSelectedPreset() {
   if (label) label.textContent = `${t("source_prefix")} ${preset.label}`;
 
   await runQC();
+}
+
+let _activeCaseIdForInspector = null;
+
+function getActorInfo() {
+  const role = $("select-actor-role")?.value || "Annotator";
+  const actor = ($("input-actor-name")?.value || "Minh").trim() || "Minh";
+  return { actor, role };
+}
+
+function syncRulingFormVisibility() {
+  const form = $("case-ruling-form");
+  if (!form) return;
+  const { role } = getActorInfo();
+  if (role === "Lead" || role === "Modeling") {
+    form.classList.remove("is-hidden");
+  } else {
+    form.classList.add("is-hidden");
+  }
+}
+
+async function loadPrecedentsForError(err) {
+  const banner = $("precedent-banner");
+  if (!banner || !err) return;
+  try {
+    const params = new URLSearchParams({
+      error_type: err.error_type || "",
+      class_name: err.class_name || "",
+      limit: "3",
+    });
+    const resp = await fetch(`/api/precedents?${params.toString()}`);
+    if (!resp.ok) {
+      banner.classList.add("is-hidden");
+      return;
+    }
+    const data = await resp.json();
+    const precedents = Array.isArray(data.precedents) ? data.precedents : [];
+    if (precedents.length === 0) {
+      banner.classList.add("is-hidden");
+      banner.innerHTML = "";
+      return;
+    }
+    const latest = precedents[0];
+    const label =
+      state.lang === "vi"
+        ? `${precedents.length} ca tương tự đã được chốt (${escapeHtml(latest.decision || "")}): ${escapeHtml(latest.answer || "")}`
+        : `${precedents.length} similar case(s) ruled (${escapeHtml(latest.decision || "")}): ${escapeHtml(latest.answer || "")}`;
+    banner.innerHTML = label;
+    banner.classList.remove("is-hidden");
+  } catch (_) {
+    banner.classList.add("is-hidden");
+  }
+}
+
+async function renderCaseDiscussionThread(caseId) {
+  const threadEl = $("case-discussion-thread");
+  if (!threadEl || !caseId) return;
+  try {
+    const resp = await fetch(
+      `/api/cases/${encodeURIComponent(caseId)}/messages`,
+    );
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const msgs = Array.isArray(data.messages) ? data.messages : [];
+    if (msgs.length === 0) {
+      threadEl.classList.add("is-hidden");
+      threadEl.innerHTML = "";
+      return;
+    }
+    threadEl.innerHTML = msgs
+      .map(
+        (m) =>
+          `<div class="case-msg-item"><strong>${escapeHtml(m.actor)} (${escapeHtml(m.role)}):</strong> ${escapeHtml(m.text)}</div>`,
+      )
+      .join("");
+    threadEl.classList.remove("is-hidden");
+  } catch (_) {
+    // Ignore transient discussion fetch error
+  }
+}
+
+async function openCaseForSelectedError() {
+  if (
+    state.selectedErrorIndex === null ||
+    !state.errors[state.selectedErrorIndex]
+  )
+    return;
+  const err = state.errors[state.selectedErrorIndex];
+  const question =
+    ($("input-case-question")?.value || "").trim() ||
+    err.message ||
+    "Cần xác nhận ca này";
+  const { actor, role } = getActorInfo();
+  try {
+    const resp = await fetch("/api/cases", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        frame_id: err.frame_id,
+        annotation_id: err.annotation_id,
+        error_type: err.error_type,
+        class_name: err.class_name,
+        lane: err.lane || "ASK_LEAD",
+        question,
+        actor,
+        role,
+      }),
+    });
+    if (!resp.ok) {
+      showToast(`Case open failed (HTTP ${resp.status})`, "error");
+      return;
+    }
+    const data = await resp.json();
+    _activeCaseIdForInspector = data.case?.case_id || null;
+    showToast(`Case ${_activeCaseIdForInspector || ""} opened`, "info");
+    if (_activeCaseIdForInspector) {
+      await renderCaseDiscussionThread(_activeCaseIdForInspector);
+    }
+    await loadCasesInbox();
+  } catch (e) {
+    showToast(`Case error: ${e?.message || e}`, "error");
+  }
+}
+
+async function sendCaseMessageForSelectedError() {
+  if (!_activeCaseIdForInspector) {
+    await openCaseForSelectedError();
+  }
+  if (!_activeCaseIdForInspector) return;
+  const text = ($("input-case-question")?.value || "").trim();
+  if (!text) {
+    showToast("Enter a discussion message first.", "warning");
+    return;
+  }
+  const { actor, role } = getActorInfo();
+  try {
+    const resp = await fetch(
+      `/api/cases/${encodeURIComponent(_activeCaseIdForInspector)}/messages`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ actor, role, text }),
+      },
+    );
+    if (!resp.ok) {
+      showToast(`Send message failed (HTTP ${resp.status})`, "error");
+      return;
+    }
+    if ($("input-case-question")) $("input-case-question").value = "";
+    await renderCaseDiscussionThread(_activeCaseIdForInspector);
+    await loadCasesInbox();
+  } catch (e) {
+    showToast(`Message error: ${e?.message || e}`, "error");
+  }
+}
+
+async function loadCasesInbox() {
+  const listEl = $("cases-list");
+  const selectEl = $("select-ruling-case");
+  if (!listEl) return;
+  syncRulingFormVisibility();
+  try {
+    const resp = await fetch("/api/cases");
+    if (!resp.ok) return;
+    const data = await resp.json();
+    const cases = Array.isArray(data.cases) ? data.cases : [];
+    if (cases.length === 0) {
+      listEl.innerHTML = `<div class="empty-state empty-compact"><p class="empty-sub">${state.lang === "vi" ? "Chưa có ca khó nào được mở." : "No escalated cases yet."}</p></div>`;
+    } else {
+      listEl.innerHTML = cases
+        .map(
+          (c) =>
+            `<div class="case-card-item">` +
+            `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;">` +
+            `<span class="mono">${escapeHtml(c.case_id)} · ${escapeHtml(c.error_type)} (${escapeHtml(c.class_name)})</span>` +
+            `<span class="mono">${escapeHtml(c.lane)} · ${escapeHtml(c.status)}${c.decision ? " (" + escapeHtml(c.decision) + ")" : ""}</span>` +
+            `</div>` +
+            `<div style="margin-top:4px;color:var(--survey-ink-2);">${escapeHtml(c.question)}</div>` +
+            (c.answer
+              ? `<div style="margin-top:4px;"><strong>${state.lang === "vi" ? "Phán quyết:" : "Ruling:"}</strong> ${escapeHtml(c.answer)}</div>`
+              : "") +
+            `</div>`,
+        )
+        .join("");
+    }
+    if (selectEl) {
+      const openCases = cases.filter((c) => c.status === "OPEN");
+      selectEl.innerHTML = openCases.length
+        ? openCases
+            .map(
+              (c) =>
+                `<option value="${escapeHtml(c.case_id)}">${escapeHtml(c.case_id)} · ${escapeHtml(c.class_name)}</option>`,
+            )
+            .join("")
+        : `<option value="">-- No OPEN cases --</option>`;
+    }
+    await loadProcessMetrics();
+  } catch (_) {
+    // Ignore transient inbox fetch error
+  }
+}
+
+async function loadProcessMetrics() {
+  const el = $("process-metrics");
+  if (!el) return;
+  try {
+    const resp = await fetch("/api/process-metrics");
+    if (!resp.ok) return;
+    const m = await resp.json();
+    const medianTxt =
+      m.median_time_to_ruling_min === null ||
+      m.median_time_to_ruling_min === undefined
+        ? "--"
+        : `${m.median_time_to_ruling_min}m`;
+    const hitPct = `${Math.round((Number(m.precedent_hit_rate) || 0) * 100)}%`;
+    const labels =
+      state.lang === "vi"
+        ? {
+            total: "Tổng:",
+            open: "Đang mở:",
+            answered: "Đã chốt:",
+            median: "Trung vị chốt:",
+            hit: "Tỷ lệ tiền lệ:",
+          }
+        : {
+            total: "Total:",
+            open: "Open:",
+            answered: "Answered:",
+            median: "Median Ruling:",
+            hit: "Precedent Hit:",
+          };
+    el.innerHTML =
+      `<span>${labels.total} <strong>${escapeHtml(String(m.total_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.open} <strong>${escapeHtml(String(m.open_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.answered} <strong>${escapeHtml(String(m.answered_cases ?? 0))}</strong></span> · ` +
+      `<span>${labels.median} <strong>${escapeHtml(medianTxt)}</strong></span> · ` +
+      `<span>${labels.hit} <strong>${escapeHtml(hitPct)}</strong></span>`;
+  } catch (_) {
+    // Ignore transient metrics error
+  }
+}
+
+async function submitRulingFromForm() {
+  const caseId = $("select-ruling-case")?.value || "";
+  const decision = $("select-ruling-decision")?.value || "VALID";
+  const answer = ($("input-ruling-answer")?.value || "").trim();
+  const { actor, role } = getActorInfo();
+  if (!caseId || !answer) {
+    showToast("Select an open case and enter a ruling explanation.", "warning");
+    return;
+  }
+  try {
+    const resp = await fetch(
+      `/api/cases/${encodeURIComponent(caseId)}/ruling`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, answer, actor, role }),
+      },
+    );
+    if (!resp.ok) {
+      const errBody = await resp.json().catch(() => ({}));
+      showToast(
+        errBody.detail || `Ruling failed (HTTP ${resp.status})`,
+        "error",
+      );
+      return;
+    }
+    if ($("input-ruling-answer")) $("input-ruling-answer").value = "";
+    showToast(`Ruling saved for ${caseId}`, "info");
+    await loadCasesInbox();
+    if (
+      state.selectedErrorIndex !== null &&
+      state.errors[state.selectedErrorIndex]
+    ) {
+      await loadPrecedentsForError(state.errors[state.selectedErrorIndex]);
+    }
+  } catch (e) {
+    showToast(`Ruling error: ${e?.message || e}`, "error");
+  }
+}
+
+function bindEscalationControls() {
+  $("btn-open-case")?.addEventListener("click", openCaseForSelectedError);
+  $("btn-send-message")?.addEventListener(
+    "click",
+    sendCaseMessageForSelectedError,
+  );
+  $("btn-refresh-cases")?.addEventListener("click", loadCasesInbox);
+  $("btn-submit-ruling")?.addEventListener("click", submitRulingFromForm);
+  $("select-actor-role")?.addEventListener("change", syncRulingFormVisibility);
+  syncRulingFormVisibility();
 }
 
 async function boot() {
@@ -3822,7 +4552,9 @@ async function boot() {
   bindNavigationAndActions();
   bindKeyboardShortcuts();
   initSpatialCanvas();
-  $("view-overview")?.addEventListener("scroll", hideFrameLoupe, { passive: true });
+  $("view-overview")?.addEventListener("scroll", hideFrameLoupe, {
+    passive: true,
+  });
 
   try {
     const resp = await fetch("/api/config");
@@ -3836,14 +4568,18 @@ async function boot() {
     const profileSel = $("select-profile");
     if (profileSel && Array.isArray(cfg.profiles) && cfg.profiles.length > 0) {
       profileSel.innerHTML = cfg.profiles
-        .map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`)
+        .map(
+          (p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`,
+        )
         .join("");
     }
 
     const formatSel = $("select-format");
     if (formatSel && Array.isArray(cfg.formats) && cfg.formats.length > 0) {
       formatSel.innerHTML = cfg.formats
-        .map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`)
+        .map(
+          (f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`,
+        )
         .join("");
     }
     syncInsSegVisibility();
@@ -3851,26 +4587,40 @@ async function boot() {
     const defs = cfg.defaults || {};
     if ($("slider-tol") && defs.tolerance_px !== undefined) {
       $("slider-tol").value = String(defs.tolerance_px);
-      if ($("val-tol")) $("val-tol").textContent = Number(defs.tolerance_px).toFixed(1);
+      if ($("val-tol"))
+        $("val-tol").textContent = Number(defs.tolerance_px).toFixed(1);
     }
     if ($("slider-min-w") && defs.min_width_px !== undefined) {
       $("slider-min-w").value = String(defs.min_width_px);
-      if ($("val-min-w")) $("val-min-w").textContent = String(Math.round(Number(defs.min_width_px)));
+      if ($("val-min-w"))
+        $("val-min-w").textContent = String(
+          Math.round(Number(defs.min_width_px)),
+        );
     }
     if ($("slider-dup-iou") && defs.iou_error_threshold !== undefined) {
       $("slider-dup-iou").value = String(defs.iou_error_threshold);
-      if ($("val-dup-iou")) $("val-dup-iou").textContent = Number(defs.iou_error_threshold).toFixed(2);
+      if ($("val-dup-iou"))
+        $("val-dup-iou").textContent = Number(defs.iou_error_threshold).toFixed(
+          2,
+        );
     }
     if ($("slider-warn-hold") && defs.warn_ratio_hold_pct !== undefined) {
       $("slider-warn-hold").value = String(defs.warn_ratio_hold_pct);
-      if ($("val-warn-hold")) $("val-warn-hold").textContent = String(Math.round(Number(defs.warn_ratio_hold_pct)));
+      if ($("val-warn-hold"))
+        $("val-warn-hold").textContent = String(
+          Math.round(Number(defs.warn_ratio_hold_pct)),
+        );
     }
     if ($("input-images-dir") && cfg.default_demo_images_dir) {
-      $("input-images-dir").value = displayRelativePath(cfg.default_demo_images_dir);
+      $("input-images-dir").value = displayRelativePath(
+        cfg.default_demo_images_dir,
+      );
     }
 
     await loadPresets();
     restoreCvatSessionPrefs();
+    bindEscalationControls();
+    await loadCasesInbox();
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();
