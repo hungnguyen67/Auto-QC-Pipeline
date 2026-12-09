@@ -645,6 +645,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   height: 26px;
   padding: 0 9px;
   border: 1px solid var(--survey-border-strong);
@@ -1623,6 +1624,66 @@ button.legend-stat:hover {
   font-weight: 700;
   letter-spacing: -0.01em;
   color: var(--survey-ink);
+}
+
+/* Static inline UI icons — production-safe: no external font, CDN, or build step. */
+.ui-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+}
+
+.title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.title-row .ui-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--survey-link);
+}
+
+.warn-title-group .ui-icon {
+  align-self: center;
+  color: var(--survey-link);
+}
+
+.drawer-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.drawer-title-row .ui-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--survey-link);
+}
+
+.drawer-group-head .drawer-title-row {
+  margin-bottom: 0;
+}
+
+.mini-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-label-row .ui-icon {
+  width: 13px;
+  height: 13px;
+  color: var(--survey-ink-dim);
+}
+
+.btn-sm .ui-icon {
+  width: 14px;
+  height: 14px;
 }
 
 .section-title-sm {
