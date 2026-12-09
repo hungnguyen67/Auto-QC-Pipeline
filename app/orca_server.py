@@ -30,15 +30,23 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-if __package__:
-    from .guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
-else:
-    from guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
-
 ROOT = Path(__file__).resolve().parents[1]
 SRC_DIR = ROOT / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
+
+if __package__:
+    from .db.cases import CaseRulingConflictError, PostgresRulingStore
+    from .db.pool import get_database_url, get_pool
+    from .db.reviews import load_warning_reviews
+    from .db.sessions import load_session, save_session, update_session_gate
+    from .guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
+else:
+    from db.cases import CaseRulingConflictError, PostgresRulingStore
+    from db.pool import get_database_url, get_pool
+    from db.reviews import load_warning_reviews
+    from db.sessions import load_session, save_session, update_session_gate
+    from guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
 
 from qc_engine.case_discussion import (  # noqa: E402
     add_case_message,
@@ -92,6 +100,7 @@ class CachedSession:
     source_name: str = ""
     guideline_id: Optional[str] = None
     guideline_version: Optional[str] = None
+    cvat_context: Optional[dict[str, Any]] = None
 
 
 class ReviewedUpdateRequest(BaseModel):
@@ -131,8 +140,17 @@ _RULING_STORES: dict[Path, RulingStore] = {}
 _RULING_STORES_LOCK = threading.Lock()
 
 
-def _get_ruling_store() -> RulingStore:
+def _get_ruling_store(
+    project_slug: str = "default",
+    dataset_key: str = "default",
+) -> RulingStore | PostgresRulingStore:
     raw_path = os.environ.get("T022_RULINGS_PATH", "").strip()
+    if get_database_url() and not (raw_path and not os.environ.get("DATABASE_URL", "").strip()):
+        return PostgresRulingStore(
+            get_pool(),
+            project_slug=project_slug,
+            dataset_key=dataset_key,
+        )
     path = Path(raw_path) if raw_path else (ROOT / "reports" / "rulings.json")
     resolved = path.resolve()
     with _RULING_STORES_LOCK:
@@ -255,16 +273,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
     return {c["id"]: c for c in candidates if c["ann_path"].is_file()}
 
 
-def _get_session(session_id: str) -> CachedSession:
-    with _SESSION_LOCK:
-        session = _SESSION_CACHE.get(session_id)
-        if session is None:
-            raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
-        _SESSION_CACHE.move_to_end(session_id)
-        return session
-
-
-def _store_session(session: CachedSession) -> None:
+def _cache_session_in_memory(session: CachedSession) -> None:
     evicted_sessions: list[CachedSession] = []
     with _SESSION_LOCK:
         _SESSION_CACHE[session.session_id] = session
@@ -274,6 +283,32 @@ def _store_session(session: CachedSession) -> None:
             evicted_sessions.append(evicted)
     for evicted in evicted_sessions:
         _remove_session_assets(evicted)
+
+
+def _get_session(session_id: str) -> CachedSession:
+    with _SESSION_LOCK:
+        session = _SESSION_CACHE.get(session_id)
+        if session is not None:
+            _SESSION_CACHE.move_to_end(session_id)
+            return session
+
+    if get_database_url():
+        loaded = load_session(get_pool(), session_id)
+        if loaded is not None:
+            _cache_session_in_memory(loaded)
+            return loaded
+
+    raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
+
+
+def _store_session(session: CachedSession) -> None:
+    if get_database_url():
+        save_session(
+            get_pool(),
+            session,
+            consistency_stats=_compute_consistency_stats(session.frames),
+        )
+    _cache_session_in_memory(session)
 
 
 def _remove_session_assets(session: CachedSession) -> None:
@@ -509,6 +544,8 @@ def _compute_gate_with_reviewed(
 
 
 def _load_initial_reviewed() -> dict[str, dict[str, str]]:
+    if get_database_url():
+        return load_warning_reviews(get_pool())
     if not REVIEWED_PATH.is_file():
         return {}
     try:
@@ -1114,16 +1151,40 @@ def post_reviewed(body: ReviewedUpdateRequest) -> dict[str, Any]:
     wkey = f"{body.frame_id}|{body.annotation_id}|{body.error_type}"
 
     with _REVIEWED_LOCK:
-        reviewed = _load_initial_reviewed()
-        if body.acknowledged:
-            reviewed[wkey] = {"reason": body.reason or "Đã kiểm tra mắt, hợp lệ"}
+        reason = body.reason or "Đã kiểm tra mắt, hợp lệ"
+        if get_database_url():
+            pool = get_pool()
+            reviewed = load_warning_reviews(pool)
+            if body.acknowledged:
+                reviewed[wkey] = {"reason": reason}
+            else:
+                reviewed.pop(wkey, None)
+            gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
+                _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
+            )
+            update_session_gate(
+                pool=pool,
+                session_id=body.session_id,
+                project_slug="default",
+                dataset_key="default",
+                frame_id=body.frame_id,
+                annotation_id=body.annotation_id,
+                error_type=body.error_type,
+                acknowledged=body.acknowledged,
+                reason=reason,
+                new_gate_decision=gate_decision,
+            )
         else:
-            reviewed.pop(wkey, None)
+            reviewed = _load_initial_reviewed()
+            if body.acknowledged:
+                reviewed[wkey] = {"reason": reason}
+            else:
+                reviewed.pop(wkey, None)
 
-        _save_reviewed_file(reviewed)
-        gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
-            _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
-        )
+            _save_reviewed_file(reviewed)
+            gate_decision, n_errors, n_unrev_warns, n_unrev_frames, warn_ratio = (
+                _compute_gate_with_reviewed(session.result, reviewed, session.warn_hold_ratio)
+            )
         session.gate_decision = gate_decision
         session.reviewed_warnings = dict(reviewed)
 
@@ -1368,6 +1429,24 @@ def post_cvat_pull(
 
     session_id = uuid.uuid4().hex
     source_name = f"cvat://job/{job_meta.job_id}"
+    frame_urls: dict[str, str] = {}
+    for fr in frames:
+        frame_idx = job_meta.frame_index_by_name.get(fr.frame_id)
+        if frame_idx is None:
+            frame_idx = job_meta.frame_index_by_name.get(Path(fr.frame_id).name)
+        if frame_idx is not None:
+            frame_urls[fr.frame_id] = build_cvat_frame_url(
+                base_url=normalized_url,
+                task_id=job_meta.task_id,
+                job_id=job_meta.job_id,
+                frame_number=frame_idx,
+            )
+    cvat_context = {
+        "base_url": normalized_url,
+        "task_id": job_meta.task_id,
+        "job_id": job_meta.job_id,
+        "frame_urls": frame_urls,
+    }
     _store_session(
         CachedSession(
             session_id=session_id,
@@ -1381,21 +1460,9 @@ def post_cvat_pull(
             reviewed_warnings=dict(reviewed),
             assets_dir=cvat_assets_dir,
             source_name=source_name,
+            cvat_context=cvat_context,
         )
     )
-
-    frame_urls: dict[str, str] = {}
-    for fr in frames:
-        frame_idx = job_meta.frame_index_by_name.get(fr.frame_id)
-        if frame_idx is None:
-            frame_idx = job_meta.frame_index_by_name.get(Path(fr.frame_id).name)
-        if frame_idx is not None:
-            frame_urls[fr.frame_id] = build_cvat_frame_url(
-                base_url=normalized_url,
-                task_id=job_meta.task_id,
-                job_id=job_meta.job_id,
-                frame_number=frame_idx,
-            )
 
     frame_list = [
         {
@@ -1468,6 +1535,8 @@ def submit_ruling(case_id: str, body: RecordRulingRequest) -> dict[str, Any]:
         )
     except PermissionError as exc:
         raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CaseRulingConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=f"Unknown case: {case_id}") from exc
     except ValueError as exc:
@@ -1518,6 +1587,8 @@ def get_case_messages(case_id: str) -> dict[str, Any]:
 @app.get("/api/process-metrics")
 def get_process_metrics() -> dict[str, Any]:
     store = _get_ruling_store()
+    if hasattr(store, "compute_metrics"):
+        return store.compute_metrics()
     return compute_process_metrics(store.list_cases())
 
 
