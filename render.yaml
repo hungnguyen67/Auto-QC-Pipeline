@@ -4,8 +4,12 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
+    preDeployCommand: python -m alembic upgrade head
     startCommand: uvicorn app.orca_server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/config
     envVars:
+      - key: DATABASE_URL
+        sync: false
       - key: PYTHONPATH
         value: src
       - key: ORCA_UPLOAD_ONLY
