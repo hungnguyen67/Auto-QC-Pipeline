@@ -38,19 +38,23 @@ let liveState = {
   activeSlot: 0,
 };
 
-function setShellMode(mode) {
-  const isApp = mode === "app";
+function setShellMode(mode, { pushHistory = false } = {}) {
+  const isStandaloneLanding = window.location.pathname === "/landing";
+  const isApp = !isStandaloneLanding && mode === "app";
+  const cssLanding = document.getElementById("css-landing");
+  if (cssLanding && !isStandaloneLanding) {
+    cssLanding.media = isApp ? "print" : "all";
+  }
   document.body.classList.toggle("mode-app", isApp);
   document.body.classList.toggle("mode-landing", !isApp);
 
-  if (isApp) {
-    if (window.location.hash !== "#app") {
-      history.replaceState(null, "", "#app");
-    }
-    window.scrollTo(0, 0);
-  } else {
-    if (window.location.hash === "#app") {
-      history.replaceState(null, "", window.location.pathname);
+  if (!isStandaloneLanding) {
+    const targetUrl = isApp ? window.location.pathname : `${window.location.pathname}#landing`;
+    const currentUrl = `${window.location.pathname}${window.location.hash}`;
+    if (pushHistory && currentUrl !== targetUrl) {
+      history.pushState({ shellMode: isApp ? "app" : "landing" }, "", targetUrl);
+    } else if (!pushHistory && currentUrl !== targetUrl && window.location.hash === "#app") {
+      history.replaceState({ shellMode: "app" }, "", window.location.pathname);
     }
     window.scrollTo(0, 0);
   }
@@ -169,21 +173,35 @@ function handleSessionUpdated(event) {
   }
 }
 
-function initShellSwitch() {
-  if (window.location.hash === "#app") {
-    setShellMode("app");
+function syncShellFromLocation() {
+  const isStandaloneLanding = window.location.pathname === "/landing";
+  if (isStandaloneLanding || window.location.hash === "#landing") {
+    setShellMode("landing", { pushHistory: false });
   } else {
-    setShellMode("landing");
+    setShellMode("app", { pushHistory: false });
   }
+}
+
+function initShellSwitch() {
+  syncShellFromLocation();
 
   document.querySelectorAll("[data-enter-app]").forEach((el) => {
-    el.addEventListener("click", () => setShellMode("app"));
+    el.addEventListener("click", () => {
+      if (window.location.pathname === "/landing") {
+        window.location.href = "/";
+      } else {
+        setShellMode("app", { pushHistory: true });
+      }
+    });
   });
 
   const backBtn = document.getElementById("btn-back-landing");
   if (backBtn) {
-    backBtn.addEventListener("click", () => setShellMode("landing"));
+    backBtn.addEventListener("click", () => setShellMode("landing", { pushHistory: true }));
   }
+
+  window.addEventListener("hashchange", syncShellFromLocation);
+  window.addEventListener("popstate", syncShellFromLocation);
 }
 
 function initDefectInspector() {

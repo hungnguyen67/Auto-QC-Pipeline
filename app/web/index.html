@@ -4,14 +4,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='4' fill='%230A1021'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='none' stroke='%23FFB36B' stroke-width='1.5'/%3E%3Cpath d='M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4' stroke='%23FF4D2E' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23FF4D2E'/%3E%3C/svg%3E" />
   <title>Auto-QC — T022 Pre-Submission Quality Control</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet" />
   <link id="css-app" rel="stylesheet" href="/static/styles.css" />
-  <link id="css-landing" rel="stylesheet" href="/static/landing.css" />
+  <link id="css-landing" rel="stylesheet" href="/static/landing.css" media="print" />
   <style>
     body.mode-landing #orca-shell,
     body.mode-landing #frame-loupe {
@@ -24,7 +25,7 @@
   </style>
 </head>
 
-<body class="mode-landing">
+<body class="mode-app">
   <!-- ====================================================================
        PART 1: OUTER SHELL — APPLE.COM LIGHT LANDING PAGE (#landing-shell)
        ==================================================================== -->
@@ -60,7 +61,7 @@
           <h1 class="hero-headline">Máy kiểm quy tắc.<br />Người kiểm ý nghĩa.</h1>
           <p class="hero-subtitle">
             Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối,
-            không chỉnh sửa dữ liệu gốc.
+            không chỉnh sửa dữ&nbsp;liệu&nbsp;gốc.
           </p>
 
           <div class="cta-row">
@@ -76,7 +77,7 @@
             <div class="stage-chrome">
               <div class="stage-meta">
                 <span id="stage-rule-code" class="mono">BBOX_OUT_OF_BOUNDS</span>
-                <span id="stage-metrics-line" class="mono muted-mono">G01_B001.jpg · x_max=1305 &gt; W=1280</span>
+                <span id="stage-metrics-line" class="mono muted-mono">1280 × 720 · car · x_max=1315 &gt; W=1280</span>
               </div>
               <div class="stage-controls">
                 <div id="stage-layer-tabs" class="segmented-tabs" role="tablist" aria-label="Chế độ lớp lỗi">
@@ -92,7 +93,7 @@
             </div>
 
             <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
-              <img id="landing-stage-img" src="/static/hero-frame.jpg?v=2"
+              <img id="landing-stage-img" src="/static/hero-frame.jpg?v=2" loading="lazy" decoding="async"
                 alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi" class="stage-photo" width="1280"
                 height="720" draggable="false" />
               <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
@@ -167,14 +168,14 @@
             <article class="bento-card bento-has-media">
               <div class="bento-copy">
                 <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
-                <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu click.</h3>
+                <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu&nbsp;click.</h3>
                 <p class="bento-desc">
                   Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span
                     class="mono">occluded</span>).
                 </p>
               </div>
               <div class="card-visual-box" aria-hidden="true">
-                <img src="/static/thumb-a.jpg" alt="" class="card-visual-img" draggable="false" />
+                <img src="/static/thumb-a.jpg" alt="" class="card-visual-img" draggable="false" loading="lazy" decoding="async" />
                 <div class="card-visual-chip chip-pass mono">traffic light · 6×10px · PASS</div>
                 <div class="card-visual-chip chip-err mono">click noise · 2×1.5px · ERROR</div>
               </div>
@@ -183,14 +184,14 @@
             <article class="bento-card bento-has-media">
               <div class="bento-copy">
                 <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
-                <h3 class="bento-title">Từ đường cong Bezier đến Mask–BBox.</h3>
+                <h3 class="bento-title">Từ đường cong Bezier đến&nbsp;Mask–BBox.</h3>
                 <p class="bento-desc">
                   Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span
                     class="mono">IoU + Δ_max</span> trên 10K bitmask.
                 </p>
               </div>
               <div class="card-visual-box" aria-hidden="true">
-                <img src="/static/thumb-c.jpg" alt="" class="card-visual-img" draggable="false" />
+                <img src="/static/thumb-c.jpg" alt="" class="card-visual-img" draggable="false" loading="lazy" decoding="async" />
                 <div class="card-visual-chip chip-blue mono">ins_seg RGBA · IoU 0.94</div>
                 <div class="card-visual-chip chip-warn mono">Bezier 'C' · tessellated</div>
               </div>
@@ -230,17 +231,19 @@
           <div class="bento-grid bento-3">
             <article class="bento-card profile-card">
               <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-a.jpg" alt="" class="profile-img" draggable="false" />
+                <img src="/static/thumb-a.jpg" alt="" class="profile-img" draggable="false" loading="lazy" decoding="async" />
                 <span class="profile-tag mono">20 CLASSES</span>
               </div>
-              <span class="bento-kicker">PROFILE A</span>
-              <h3 class="bento-title">CVAT Urban</h3>
-              <p class="bento-desc">BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE A</span>
+                <h3 class="bento-title">CVAT Urban</h3>
+                <p class="bento-desc">BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
+              </div>
             </article>
 
             <article class="bento-card profile-card">
               <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-b.jpg" alt="" class="profile-img" draggable="false" />
+                <img src="/static/thumb-b.jpg" alt="" class="profile-img" draggable="false" loading="lazy" decoding="async" />
                 <div class="swatch-strip">
                   <span style="background:#804080"></span>
                   <span style="background:#F423E8"></span>
@@ -249,21 +252,25 @@
                   <span style="background:#6B8E23"></span>
                 </div>
               </div>
-              <span class="bento-kicker">PROFILE B</span>
-              <h3 class="bento-title">Semantic Seg</h3>
-              <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>
-                và khe hở.</p>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE B</span>
+                <h3 class="bento-title">Semantic Seg</h3>
+                <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>
+                  và khe hở.</p>
+              </div>
             </article>
 
             <article class="bento-card profile-card">
               <div class="profile-media" aria-hidden="true">
-                <img src="/static/thumb-c.jpg" alt="" class="profile-img" draggable="false" />
+                <img src="/static/thumb-c.jpg" alt="" class="profile-img" draggable="false" loading="lazy" decoding="async" />
                 <span class="profile-tag mono">10K INS_SEG</span>
               </div>
-              <span class="bento-kicker">PROFILE C</span>
-              <h3 class="bento-title">BDD100K</h3>
-              <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA
-                bitmask.</p>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE C</span>
+                <h3 class="bento-title">BDD100K</h3>
+                <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA
+                  bitmask.</p>
+              </div>
             </article>
           </div>
         </div>
@@ -294,7 +301,7 @@
             <div class="bento-card gate-card">
               <span class="gate-pill gate-release">RELEASE</span>
               <h3 class="bento-title">Đạt chuẩn</h3>
-              <p class="bento-desc">Toàn bộ lô ảnh vượt qua kiểm định hình học và sẵn sàng gửi Cross-Review.</p>
+              <p class="bento-desc">Toàn bộ lô ảnh vượt qua kiểm định hình học và sẵn sàng gửi&nbsp;Cross-Review.</p>
             </div>
           </div>
 
@@ -304,6 +311,7 @@
         </div>
       </section>
     </main>
+
 
     <footer class="apple-footer" role="contentinfo">
       <div class="container footer-inner">
@@ -321,100 +329,124 @@
        PART 2: INNER WEB TOOL — SURVEY WORKBENCH (#orca-shell)
        ==================================================================== -->
   <div class="orca-shell sidebar-collapsed" id="orca-shell" data-active-view="overview">
-    <!-- Committed Slate-Blue Survey Command Bar -->
+    <a class="skip-link" href="#main-workspace" data-i18n="skip_main">Chuyển tới nội dung chính</a>
+    <!-- Observatory Left Command & Telemetry Rail -->
     <header class="survey-nav" role="banner">
       <div class="survey-nav-left">
-        <button type="button" id="btn-back-landing" class="btn-nav-outline" title="Quay lại trang giới thiệu">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-            aria-hidden="true">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-          <span>Giới thiệu</span>
-        </button>
-        <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Auto-QC Overview">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="3" />
-            <path d="M8 12.5l2.7 2.7L16.5 9" />
-          </svg>
-          <span class="brand-name">Auto-QC</span>
-          <span class="brand-tag mono">T022</span>
-        </a>
+        <div class="rail-brand-row">
+          <button type="button" id="btn-back-landing" class="nav-back-btn" title="Quay lại trang giới thiệu"
+            data-i18n-title="ttl_back_landing" data-i18n-aria="ttl_back_landing" aria-label="Quay lại trang giới thiệu">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <a class="brand-lockup" href="#overview" data-view-jump="overview" aria-label="Auto-QC Overview">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="7" />
+                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <span class="brand-name">Auto-QC</span>
+            <span class="brand-tag mono">T022</span>
+          </a>
+        </div>
+        <span class="nav-sep" aria-hidden="true">/</span>
+        <div class="nav-dataset-wrap">
+          <select id="nav-preset-select" class="nav-dataset-select" aria-label="Chuyển nhanh bộ dữ liệu"
+            title="Chuyển nhanh bộ dữ liệu">
+            <option value="__demo__">Demo Sample</option>
+          </select>
+        </div>
       </div>
 
       <nav class="survey-nav-center" aria-label="Primary pages">
         <button type="button" class="nav-link is-active" data-view="overview" aria-current="page">
-          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="1.9" aria-hidden="true">
-            <rect x="3.5" y="3.5" width="7" height="7" rx="1.2" />
-            <rect x="13.5" y="3.5" width="7" height="7" rx="1.2" />
-            <rect x="3.5" y="13.5" width="7" height="7" rx="1.2" />
-            <rect x="13.5" y="13.5" width="7" height="7" rx="1.2" />
-          </svg>
-          <span data-i18n="nav_dashboard">Tổng quan</span>
+          <span class="nav-link-label" data-i18n="nav_dashboard">Tổng quan</span>
+          <span class="nav-live-dot mono" aria-hidden="true">ATLAS</span>
+        </button>
+        <button type="button" class="nav-link" data-view="workbench">
+          <span class="nav-link-label" data-i18n="nav_inspect">Soi lỗi</span>
+          <span class="nav-pill mono" id="nav-problems-pill" title="Total findings" aria-label="0 findings">0</span>
+        </button>
+        <button type="button" class="nav-link" data-view="triage">
+          <span class="nav-link-label" data-i18n="nav_triage">Duyệt &amp; Ca khó</span>
           <span class="nav-pill mono" id="nav-warnings-pill" title="Open warnings pending sign-off"
             aria-label="0 open warnings">0</span>
         </button>
-        <button type="button" class="nav-link" data-view="workbench">
-          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="1.9" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6" />
-            <line x1="15" y1="15" x2="20" y2="20" />
-          </svg>
-          <span data-i18n="nav_inspect">Soi lỗi</span>
-          <span class="nav-pill mono" id="nav-problems-pill" title="Total findings" aria-label="0 findings">0</span>
-        </button>
       </nav>
 
-      <div class="survey-nav-right">
+      <!-- Monumental Observatory Release Gate Module (Desktop Rail) -->
+      <div class="rail-gate-module" id="rail-gate-module" aria-label="Release gate telemetry">
         <div id="gate-badge" class="gate-badge gate-idle" role="status" aria-live="polite">IDLE</div>
+        <div id="rail-gate-sub" class="rail-gate-sub mono">PRE-FLIGHT · READ-ONLY</div>
+        <div class="rail-tele-list">
+          <div class="rail-tele-row">
+            <span data-i18n="stat_frames">Tổng Frame</span>
+            <strong id="rail-tele-frames" class="mono">0</strong>
+          </div>
+          <div class="rail-tele-row">
+            <span data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
+            <strong id="rail-tele-errors" class="mono val-error">0</strong>
+          </div>
+          <div class="rail-tele-row">
+            <span data-i18n="stat_warnings">Cảnh báo mở</span>
+            <strong id="rail-tele-warnings" class="mono val-warn">0</strong>
+          </div>
+          <div class="rail-tele-row">
+            <span data-i18n="chip_latency">Độ trễ</span>
+            <strong id="rail-tele-latency" class="mono">-- ms</strong>
+          </div>
+        </div>
+      </div>
 
-        <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN"
-          data-i18n-title="ttl_lang" aria-label="Switch language Vietnamese or English">VI</button>
+      <div class="survey-nav-right">
+        <div class="rail-utility-strip">
+          <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN"
+            data-i18n-title="ttl_lang" aria-label="Switch language Vietnamese or English">VI</button>
 
-        <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)"
-          data-i18n-title="ttl_help" aria-label="Open help and keyboard shortcuts">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8" />
-            <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none" />
-          </svg>
-        </button>
+          <button type="button" id="btn-help-open" class="nav-icon-btn" title="Quy tắc Gate &amp; phím tắt (?)"
+            data-i18n-title="ttl_help" data-i18n-aria="ttl_help" aria-label="Quy tắc Gate và phím tắt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9.2a2.6 2.6 0 0 1 5 1c0 1.8-2.5 2.2-2.5 3.8" />
+              <circle cx="12" cy="17.2" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
 
-        <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối"
-          data-i18n-title="ttl_theme" aria-label="Switch Light or Dark theme" aria-pressed="false">
-          <svg id="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="1.9" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-          </svg>
-          <svg id="theme-icon-moon" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-            <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
-          </svg>
-        </button>
+          <button type="button" id="btn-theme-toggle" class="nav-icon-btn" title="Chuyển giao diện Sáng / Tối"
+            data-i18n-title="ttl_theme" data-i18n-aria="ttl_theme" aria-label="Chuyển giao diện Sáng / Tối" aria-pressed="true">
+            <svg id="theme-icon-sun" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <svg id="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z" />
+            </svg>
+          </button>
 
-        <button type="button" id="btn-toggle-sidebar" class="btn-nav-outline" aria-label="Open settings drawer"
-          aria-expanded="false" aria-controls="sidebar">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-            aria-hidden="true">
-            <line x1="4" y1="7" x2="20" y2="7" />
-            <line x1="4" y1="17" x2="20" y2="17" />
-            <circle cx="9" cy="7" r="2.2" fill="currentColor" />
-            <circle cx="15" cy="17" r="2.2" fill="currentColor" />
-          </svg>
-          <span data-i18n="nav_settings">Cấu hình</span>
-        </button>
+          <button type="button" id="btn-toggle-sidebar" class="btn-nav-outline" aria-label="Open settings drawer"
+            aria-expanded="false" aria-controls="sidebar">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+              aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+              <circle cx="9" cy="7" r="2.2" fill="currentColor" />
+              <circle cx="15" cy="17" r="2.2" fill="currentColor" />
+            </svg>
+            <span data-i18n="nav_settings">Cấu hình</span>
+          </button>
+        </div>
 
         <button type="button" id="btn-run-qc" class="btn-nav-primary" title="Chạy Auto-QC (Ctrl+Enter)"
           data-i18n-title="ttl_run_qc">
           <span class="btn-spinner is-hidden" id="run-qc-spinner" aria-hidden="true"></span>
-          <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" aria-hidden="true">
-            <path d="M8 5.5v13l11-6.5-11-6.5z" />
-          </svg>
           <span id="run-qc-label" data-i18n="nav_run_qc">Chạy QC</span>
           <span id="settings-dirty-dot" class="dirty-dot is-hidden" title="Ngưỡng đã đổi — bấm Chạy QC để cập nhật"
             data-i18n-title="ttl_dirty" aria-hidden="true"></span>
@@ -432,329 +464,18 @@
           <circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none" />
         </svg>
         <span id="global-images-warning-text"></span>
-        <button type="button" id="btn-dismiss-global-warn" class="btn-micro">Dismiss</button>
+        <button type="button" id="btn-dismiss-global-warn" class="btn-micro" data-i18n="btn_dismiss">Đóng</button>
       </div>
     </div>
 
-    <!-- Slide-Over QC Configuration Drawer -->
-    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-    <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration"
-      aria-hidden="true" inert>
-      <div class="drawer-header">
-        <div class="drawer-header-copy">
-          <h2 class="drawer-title" data-i18n="drawer_title">QC Configuration</h2>
-          <span class="drawer-subtitle" data-i18n="drawer_subtitle">Read-only · configs/qc_config.yaml</span>
-        </div>
-        <button type="button" id="btn-close-sidebar" class="icon-btn" aria-label="Close settings">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="drawer-scroll">
-        <section class="drawer-group">
-          <div class="drawer-title-row">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.9" aria-hidden="true">
-              <line x1="4" y1="7" x2="20" y2="7" />
-              <line x1="4" y1="17" x2="20" y2="17" />
-              <circle cx="9" cy="7" r="2.1" fill="currentColor" />
-              <circle cx="15" cy="17" r="2.1" fill="currentColor" />
-            </svg>
-            <h3 class="drawer-group-title" data-i18n="grp_profile_format">Profile &amp; Format</h3>
-          </div>
-          <div class="field">
-            <label for="select-profile" data-i18n="lbl_qc_profile">QC Profile</label>
-            <select id="select-profile" class="survey-select">
-              <option value="cvat_bbox_polygon_polyline">cvat_bbox_polygon_polyline</option>
-              <option value="cvat_semantic_seg">cvat_semantic_seg</option>
-              <option value="bdd100k">bdd100k</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="select-format" data-i18n="lbl_dataset_format">Dataset Format</label>
-            <select id="select-format" class="survey-select">
-              <option value="cvat_xml">cvat_xml</option>
-              <option value="bdd100k">bdd100k</option>
-            </select>
-          </div>
-        </section>
-
-        <section class="drawer-group">
-          <h3 class="drawer-group-title" data-i18n="esc_actor_section">Người dùng &amp; Vai trò</h3>
-          <div class="field">
-            <label for="select-actor-role" data-i18n="esc_role_label">Vai trò</label>
-            <select id="select-actor-role" class="survey-select">
-              <option value="Annotator">Annotator</option>
-              <option value="QC">QC</option>
-              <option value="Lead">Lead</option>
-              <option value="Modeling">Modeling</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
-            <input id="input-actor-name" type="text" class="survey-input" value="Minh" placeholder="Minh, Lan, Hung, Dung..." />
-          </div>
-        </section>
-
-        <section class="drawer-group">
-          <div class="drawer-title-row">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.9" aria-hidden="true">
-              <rect x="5" y="4" width="14" height="17" rx="1.5" />
-              <path d="M9 4.5V3h6v1.5" />
-              <path d="M9 12l1.5 1.5L13.5 11" />
-              <path d="M9 16.5l1.5 1.5 3-3" />
-            </svg>
-            <h3 class="drawer-group-title">QC Guideline theo lượt</h3>
-          </div>
-          <a id="btn-download-guideline-template" class="btn-outline btn-sm" href="/api/guideline/template" download>
-            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.9" aria-hidden="true">
-              <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
-              <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
-            </svg>
-            <span>Tải form guideline DOCX tiếng Việt</span>
-          </a>
-          <span class="field-hint">Tải form trống, điền các trường bắt buộc rồi upload lại để xem trước.</span>
-          <div id="guideline-drop-zone" class="guideline-drop-zone" role="button" tabindex="0"
-            aria-controls="input-guideline-file" aria-describedby="guideline-format-hint">
-            <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.8" aria-hidden="true">
-              <path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 8.5 4 4 0 0 0 7 18z" />
-              <path d="M12 12v6m0-6l-2.5 2.5M12 12l2.5 2.5" />
-            </svg>
-            <strong>Thả guideline vào đây</strong>
-            <span>hoặc bấm để chọn PDF, DOCX, Markdown</span>
-          </div>
-          <input id="input-guideline-file" type="file" accept=".pdf,.docx,.md" class="is-hidden" />
-          <span id="guideline-format-hint" class="field-hint">
-            File cần có một khối YAML ```yaml chứa guideline và qc_config. PDF scan/OCR chưa hỗ trợ.
-          </span>
-          <div id="guideline-upload-status" class="field-hint" role="status"></div>
-          <div id="guideline-active" class="source-caption mono is-hidden">
-            <span id="guideline-active-label"></span>
-            <button type="button" id="btn-clear-guideline" class="btn-micro">Bỏ guideline</button>
-          </div>
-          <div id="guideline-preview" class="guideline-preview is-hidden">
-            <strong id="guideline-preview-title"></strong>
-            <span id="guideline-preview-meta" class="field-hint"></span>
-            <ul id="guideline-preview-thresholds" class="guideline-threshold-list"></ul>
-            <button type="button" id="btn-apply-guideline" class="btn-primary btn-sm">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" aria-hidden="true">
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-              <span>Xác nhận dùng guideline</span>
-            </button>
-          </div>
-        </section>
-
-        <section class="drawer-group">
-          <div class="drawer-title-row">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.9" aria-hidden="true">
-              <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2.5h8A1.5 1.5 0 0 1 20.5 10v7a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 17z" />
-            </svg>
-            <h3 class="drawer-group-title">Dataset Source</h3>
-          </div>
-          <div class="field">
-            <label for="select-preset" data-i18n="lbl_preset">Preset</label>
-            <select id="select-preset" class="survey-select">
-              <option value="" data-i18n="preset_placeholder">-- Select Preset --</option>
-            </select>
-          </div>
-          <div class="drawer-row-actions">
-            <button type="button" id="btn-run-preset" class="btn-primary btn-sm">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <path d="M12 3l9 5-9 5-9-5z" />
-                <path d="M3 13.5l9 5 9-5" />
-              </svg>
-              <span data-i18n="btn_load_preset">Load Preset</span>
-            </button>
-            <button type="button" id="btn-use-demo" class="btn-outline btn-sm">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <rect x="3.5" y="4.5" width="17" height="15" rx="1.5" />
-                <circle cx="9" cy="10" r="1.6" />
-                <path d="M4.5 17l4.5-4 3 3 3.5-3.5 4 4" />
-              </svg>
-              <span data-i18n="btn_demo_sample">Demo Sample</span>
-            </button>
-          </div>
-
-          <div class="field">
-            <label for="input-file" data-i18n="lbl_upload_ann">Upload Annotation / ZIP (.xml, .json, .zip)</label>
-            <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
-          </div>
-          <div id="active-source-label" class="source-caption mono" data-i18n="source_demo">Source: Demo Sample</div>
-
-          <div class="field">
-            <label for="input-images-dir" data-i18n="lbl_images_dir">Images Directory (optional override)</label>
-            <input id="input-images-dir" type="text" class="survey-input mono"
-              placeholder="Relative path inside tests/fixtures or private/" data-i18n-ph="ph_images_dir" />
-            <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Managed automatically for
-              presets.</span>
-          </div>
-          <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
-
-          <div class="field is-hidden" id="field-ins-seg-dir">
-            <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Instance Masks Dir (BDD100K 10K ins_seg)</label>
-            <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
-              data-i18n-ph="ph_ins_seg_dir" />
-          </div>
-        </section>
-
-        <section class="drawer-group">
-          <div class="drawer-title-row">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.9" aria-hidden="true">
-              <path d="M9 3v5a3 3 0 0 0 6 0V3" />
-              <path d="M12 11v4a4 4 0 0 1-4 4H7" />
-              <path d="M12 11v4a4 4 0 0 0 4 4h1" />
-              <line x1="9" y1="3" x2="15" y2="3" />
-            </svg>
-            <h3 class="drawer-group-title" data-i18n="cvat_section_title">Kết nối CVAT Local (Chỉ đọc)</h3>
-          </div>
-          <div class="field">
-            <label for="input-cvat-url">CVAT Server URL</label>
-            <input id="input-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
-          </div>
-          <div class="field">
-            <label for="input-cvat-job-id">Job ID</label>
-            <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Ví dụ: 12" />
-          </div>
-          <div class="field">
-            <label for="input-cvat-token">API Token</label>
-            <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="Token (nếu job yêu cầu đăng nhập)" />
-          </div>
-          <label class="cvat-remember-row">
-            <input id="chk-cvat-remember" type="checkbox" checked />
-            <span data-i18n="cvat_remember_token">Ghi nhớ phiên &amp; Token trên trình duyệt này</span>
-          </label>
-          <div class="drawer-row-actions">
-            <button type="button" id="btn-cvat-test" class="btn-outline btn-sm">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <path d="M3.5 12h4l2.5-5 4 10 2.5-5h4" />
-              </svg>
-              <span data-i18n="cvat_btn_test">Kiểm tra kết nối</span>
-            </button>
-            <button type="button" id="btn-cvat-pull" class="btn-primary btn-sm">
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <path d="M12 4v11m0 0l-4-4m4 4l4-4" />
-                <path d="M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2" />
-              </svg>
-              <span data-i18n="cvat_btn_pull">Kéo CVAT &amp; Chạy QC</span>
-            </button>
-          </div>
-          <div class="drawer-row-actions">
-            <button type="button" id="btn-cvat-disconnect" class="btn-outline btn-sm" disabled>
-              <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <path d="M9 3v5a3 3 0 0 0 6 0V3" />
-                <path d="M12 11v4a4 4 0 0 1-4 4H7" />
-                <line x1="17" y1="3" x2="7" y2="21" />
-              </svg>
-              <span data-i18n="cvat_btn_disconnect">Ngắt kết nối (Về Demo)</span>
-            </button>
-          </div>
-          <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite">Chưa kết nối</div>
-          <div id="cvat-history-wrap" class="cvat-history-wrap is-hidden">
-            <div class="cvat-history-head">
-              <span class="drawer-group-title" data-i18n="cvat_history_title">Lịch sử phiên gần đây</span>
-              <button type="button" id="btn-cvat-clear-history" class="btn-micro">
-                <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="2" aria-hidden="true">
-                  <path d="M4.5 7h15M9.5 7V5.5h5V7M6.5 7l1 13h9l1-13" />
-                </svg>
-                <span data-i18n="cvat_btn_clear_history">Xóa</span>
-              </button>
-            </div>
-            <div id="cvat-history-list" class="cvat-history-list"></div>
-          </div>
-        </section>
-
-        <section class="drawer-group">
-          <div class="drawer-group-head">
-            <div class="drawer-title-row">
-              <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="1.9" aria-hidden="true">
-                <path d="M4 15a8 8 0 1 1 16 0" />
-                <path d="M12 15l3.5-4" />
-                <line x1="3" y1="19" x2="21" y2="19" />
-              </svg>
-              <h3 class="drawer-group-title" data-i18n="drawer_thresholds">Ngưỡng kiểm tra (Rule Thresholds)</h3>
-            </div>
-            <button type="button" id="btn-reset-thresholds" class="btn-micro">
-              <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" aria-hidden="true">
-                <path d="M3.5 8h11a5.5 5.5 0 0 1 0 11H9" />
-                <path d="M7 3.5L3.5 8 7 12.5" />
-              </svg>
-              <span data-i18n="btn_reset_defaults">Mặc định</span>
-            </button>
-          </div>
-          <div class="slider-field">
-            <div class="slider-head">
-              <label for="slider-tol" data-i18n="lbl_tol_px">OOB Tolerance (px)</label>
-              <span id="val-tol" class="mono">1.0</span>
-            </div>
-            <input id="slider-tol" type="range" min="0" max="10" step="0.5" value="1.0" />
-          </div>
-          <div class="slider-field">
-            <div class="slider-head">
-              <label for="slider-min-w" data-i18n="lbl_min_w">Min Box Width (px)</label>
-              <span id="val-min-w" class="mono">8</span>
-            </div>
-            <input id="slider-min-w" type="range" min="1" max="50" step="1" value="8" />
-          </div>
-          <div class="slider-field">
-            <div class="slider-head">
-              <label for="slider-dup-iou" data-i18n="lbl_dup_iou">Duplicate IoU</label>
-              <span id="val-dup-iou" class="mono">0.90</span>
-            </div>
-            <input id="slider-dup-iou" type="range" min="0.50" max="0.99" step="0.01" value="0.90" />
-          </div>
-          <div class="slider-field">
-            <div class="slider-head">
-              <label for="slider-warn-hold" data-i18n="lbl_warn_hold">Warn Hold Ratio (%)</label>
-              <span id="val-warn-hold" class="mono">10</span>
-            </div>
-            <input id="slider-warn-hold" type="range" min="0" max="100" step="1" value="10" />
-          </div>
-        </section>
-      </div>
-
-      <div class="drawer-footer">
-        <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden">Thresholds modified — re-run to update
-          results.</span>
-        <div class="drawer-footer-actions">
-          <button type="button" id="btn-drawer-run-qc" class="btn-primary">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="2" aria-hidden="true">
-              <path d="M8 5.5v13l11-6.5-11-6.5z" />
-            </svg>
-            <span data-i18n="btn_apply_run">Apply &amp; Run QC</span>
-          </button>
-          <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden">Cancel</button>
-        </div>
-      </div>
-    </aside>
-
     <!-- Main Workspace -->
     <main id="main-workspace" class="main-workspace">
-      <!-- PAGE 1: UNIFIED DASHBOARD (Overview + Analysis & Decision) -->
+      <!-- PAGE 1: OBSERVATORY COORDINATE ATLAS DASHBOARD -->
       <section id="view-overview" class="workspace-view is-active" aria-label="Dashboard">
-        <div class="survey-container">
+        <div class="survey-container atlas-container">
 
-          <!-- Unified Release Gate & Visual Telemetry Plate -->
-          <section class="gate-plate" id="overview-gate-plate" aria-label="Release gate and decision">
+          <!-- Flush Observatory Batch Header -->
+          <section class="gate-plate atlas-masthead" id="overview-gate-plate" aria-label="Release gate and decision">
             <div class="gate-plate-top" id="decision-hero-card">
               <div class="gate-plate-identity">
                 <div class="gate-title-line">
@@ -774,46 +495,143 @@
               </div>
 
               <div class="gate-plate-actions">
-                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench">
-                  <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="2" aria-hidden="true">
-                    <line x1="4" y1="12" x2="19" y2="12" />
-                    <path d="M13 6l6 6-6 6" />
-                  </svg>
-                  <span data-i18n="btn_inspect">Open Inspect</span>
-                </button>
+                <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench"
+                  data-i18n="btn_inspect">Open Inspect</button>
                 <div class="export-group" role="group" aria-label="Export reports">
-                  <button type="button" id="btn-export-csv" class="btn-outline" disabled>
-                    <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <rect x="3.5" y="4" width="17" height="13" rx="1.5" />
-                      <line x1="3.5" y1="9" x2="20.5" y2="9" />
-                      <line x1="12" y1="17" x2="12" y2="21" />
-                      <path d="M8.5 18.5L12 21l3.5-2.5" />
-                    </svg>
-                    <span data-i18n="btn_export_csv">Export CSV</span>
-                  </button>
-                  <button type="button" id="btn-export-json" class="btn-outline" disabled>
-                    <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <path d="M6 3h9l4 4v14H6z" />
-                      <path d="M14 3v4h5" />
-                      <line x1="12" y1="13" x2="12" y2="17" />
-                      <path d="M9 14.5L7.5 16 9 17.5" />
-                      <path d="M15 14.5L16.5 16 15 17.5" />
-                    </svg>
-                    <span data-i18n="btn_export_json">Export JSON</span>
-                  </button>
+                  <button type="button" id="btn-export-csv" class="btn-outline" disabled
+                    data-i18n="btn_export_csv">Export CSV</button>
+                  <button type="button" id="btn-export-json" class="btn-outline" disabled
+                    data-i18n="btn_export_json">Export JSON</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- HERO FIRST-VIEWPORT STAGE: Luminous 1280x720 Optical Coordinate Projection -->
+          <section class="atlas-hero-stage" aria-label="Spatial defect coordinate atlas">
+            <div class="survey-plate spatial-plate">
+              <div class="plate-head spatial-head">
+                <div class="spatial-title-group">
+                  <h2 class="plate-title atlas-plate-heading" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)</h2>
+                  <span class="spatial-hud mono" id="spatial-hud-readout" aria-live="polite" data-i18n="spatial_hint">Di chuột vào vùng
+                    lỗi hoặc thanh bên dưới · Bấm để soi</span>
+                </div>
+                <div class="chart-legend spatial-legend" aria-label="Spatial projection legend">
+                  <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span>ERROR</span>
+                  <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span>WARNING</span>
+                  <span class="legend-item"><span class="legend-dot dot-mask" aria-hidden="true"></span>Mask</span>
+                  <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB Bleed</span>
+                </div>
+              </div>
+              <div class="spatial-canvas-shell" id="spatial-canvas-shell">
+                <canvas id="spatial-defect-canvas" class="spatial-canvas" tabindex="0" role="img"
+                  aria-label="Bản đồ phân bố lỗi trên khung hình 1280×720"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- HAIRLINE-PARTITIONED OBSERVATORY TELEMETRY & DIAGNOSTICS SPLIT -->
+          <section class="atlas-lower-split" aria-label="Frame index and rule diagnostics">
+            <!-- Left Column: Rule Violations & Class Consistency -->
+            <div class="atlas-split-main section-block" aria-label="Analysis and diagnostics">
+              <div class="section-header section-header-wrap">
+                <h2 class="section-title" data-i18n="sec_analysis">Phân tích &amp; Chẩn đoán</h2>
+                <div class="segmented-control" role="tablist" aria-label="Analysis views">
+                  <button type="button" id="tab-analytics" class="seg-btn is-active" role="tab" aria-selected="true"
+                    aria-controls="view-analytics" data-view="analytics" data-i18n="tab_breakdown">Phân loại lỗi</button>
+                  <button type="button" id="tab-consistency" class="seg-btn" role="tab" aria-selected="false"
+                    aria-controls="view-consistency" data-view="consistency" data-i18n="tab_consistency">Độ đồng nhất</button>
+                </div>
+              </div>
+
+              <!-- Sub-View A: Indexed Breakdown Queues -->
+              <div id="view-analytics" class="sub-panel is-active" role="tabpanel" aria-labelledby="tab-analytics">
+                <div class="analysis-grid">
+                  <div class="survey-plate plate-list">
+                    <div class="plate-head">
+                      <h3 class="plate-title" data-i18n="chart_by_rule">Theo quy tắc</h3>
+                      <div class="chart-legend" id="rule-severity-legend" aria-label="Severity legend">
+                        <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span><span
+                            id="legend-rule-err">ERROR 0</span></span>
+                        <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span><span
+                            id="legend-rule-warn">WARNING 0</span></span>
+                      </div>
+                    </div>
+                    <div id="severity-proportion-bar" class="proportion-bar" role="img"
+                      aria-label="Error vs warning proportion"></div>
+                    <div id="chart-by-type" class="chart-box"></div>
+                  </div>
+
+                  <div class="survey-plate plate-list">
+                    <div class="plate-head">
+                      <h3 class="plate-title" data-i18n="chart_by_class">Theo nhóm nhãn</h3>
+                      <span class="plate-hint" data-i18n="chart_click_hint">Bấm thanh để lọc</span>
+                    </div>
+                    <div id="chart-by-class" class="chart-box"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-View B: Consistency Table with Visual Rate Meters -->
+              <div id="view-consistency" class="sub-panel" role="tabpanel" aria-labelledby="tab-consistency">
+                <div class="survey-plate plate-flush">
+                  <div class="plate-head plate-head-padded">
+                    <h3 class="plate-title" data-i18n="sec_consistency">Thống kê Độ đồng nhất Nhãn</h3>
+                    <span class="plate-hint" data-i18n="consistency_hint">Cam = tỷ lệ &ge; 50% cần lưu ý</span>
+                  </div>
+                  <div class="table-scroll" tabindex="0" role="region" aria-label="Class consistency statistics">
+                    <table class="survey-table">
+                      <thead>
+                        <tr>
+                          <th data-i18n="col_class">Class</th>
+                          <th class="num-col" data-i18n="col_count">Số lượng</th>
+                          <th data-i18n="col_area">Diện tích trung vị (px&sup2;)</th>
+                          <th data-i18n="col_occluded">Bị che (Occluded)</th>
+                          <th data-i18n="col_truncated">Bị cắt (Truncated)</th>
+                        </tr>
+                      </thead>
+                      <tbody id="consistency-tbody"></tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Visual Diagnostics Row: Batch Health Donut + Frame Strip Map + Warning Hold Gauge -->
-            <div class="visual-telemetry-row" id="visual-telemetry-row" aria-label="Batch health diagrams">
-              <!-- Diagram 1: Batch Health Ring (SVG Donut) -->
+            <!-- Right Column: Frame Plate Index + Batch Health Ring + Telemetry Strip -->
+            <div class="atlas-split-side visual-telemetry-row" id="visual-telemetry-row" aria-label="Batch health diagrams">
+              <div class="viz-cell viz-strip-cell">
+                <div class="viz-block">
+                  <div class="viz-head">
+                    <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
+                    <span class="viz-hint" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
+                  </div>
+                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map">
+                  </div>
+                </div>
+
+                <div class="viz-block">
+                  <div class="viz-head">
+                    <span class="viz-label" data-i18n="viz_warn_gauge">Ngưỡng giữ bài (HOLD)</span>
+                    <span class="viz-hint mono" id="warn-gauge-readout">0% / 10%</span>
+                  </div>
+                  <div id="threshold-gauge" class="threshold-gauge" role="meter"
+                    aria-label="Tỷ lệ frame cảnh báo chưa duyệt so với ngưỡng HOLD" aria-valuemin="0"
+                    aria-valuemax="100" aria-valuenow="0">
+                    <div class="threshold-track">
+                      <div id="threshold-fill" class="threshold-fill"></div>
+                      <div id="threshold-marker-rail" class="threshold-marker-rail" style="transform:translateX(10%);">
+                        <div id="threshold-marker" class="threshold-marker">
+                          <span class="marker-tag mono" id="threshold-marker-label">10%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div class="viz-cell viz-donut-cell">
                 <div class="viz-donut-wrap">
-                  <svg class="health-donut" width="96" height="96" viewBox="0 0 100 100" fill="none" role="img"
+                  <svg class="health-donut" width="92" height="92" viewBox="0 0 100 100" fill="none" role="img"
                     aria-labelledby="donut-title">
                     <title id="donut-title">Batch frame health distribution</title>
                     <circle class="donut-track" cx="50" cy="50" r="38" fill="none" />
@@ -850,85 +668,22 @@
                 </div>
               </div>
 
-              <!-- Diagram 2 & 3: Frame QC Strip Map + Warning Hold Threshold Gauge -->
-              <div class="viz-cell viz-strip-cell">
-                <div class="viz-block">
-                  <div class="viz-head">
-                    <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
-                    <span class="viz-hint" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
-                  </div>
-                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map">
-                  </div>
-                </div>
-
-                <div class="viz-block">
-                  <div class="viz-head">
-                    <span class="viz-label" data-i18n="viz_warn_gauge">Ngưỡng giữ bài (HOLD)</span>
-                    <span class="viz-hint mono" id="warn-gauge-readout">0% / 10%</span>
-                  </div>
-                  <div id="threshold-gauge" class="threshold-gauge" role="meter"
-                    aria-label="Tỷ lệ frame cảnh báo chưa duyệt so với ngưỡng HOLD" aria-valuemin="0"
-                    aria-valuemax="100" aria-valuenow="0">
-                    <div class="threshold-track">
-                      <div id="threshold-fill" class="threshold-fill"></div>
-                      <div id="threshold-marker-rail" class="threshold-marker-rail" style="transform:translateX(10%);">
-                        <div id="threshold-marker" class="threshold-marker">
-                          <span class="marker-tag mono" id="threshold-marker-label">10%</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               <!-- Compact 2x2 Telemetry Counters (preserves #telemetry-strip & data-tele hooks) -->
               <div id="telemetry-strip" class="telemetry-mini-grid" aria-label="Run telemetry">
                 <div class="mini-stat">
-                  <span class="mini-label-row">
-                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <rect x="3.5" y="5" width="17" height="14" rx="1.5" />
-                      <line x1="3.5" y1="10" x2="20.5" y2="10" />
-                      <line x1="3.5" y1="14" x2="20.5" y2="14" />
-                      <line x1="9" y1="5" x2="9" y2="19" />
-                      <line x1="15" y1="5" x2="15" y2="19" />
-                    </svg>
-                    <span class="mini-label" data-i18n="stat_frames">Tổng Frame</span>
-                  </span>
+                  <span class="mini-label" data-i18n="stat_frames">Tổng Frame</span>
                   <span class="mini-value mono" data-tele="frames">0</span>
                 </div>
                 <div class="mini-stat">
-                  <span class="mini-label-row">
-                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <path d="M12 3l9 5-9 5-9-5z" />
-                      <path d="M3 13.5l9 5 9-5" />
-                    </svg>
-                    <span class="mini-label" data-i18n="stat_annotations">Tổng Nhãn</span>
-                  </span>
+                  <span class="mini-label" data-i18n="stat_annotations">Tổng Nhãn</span>
                   <span class="mini-value mono" data-tele="annotations">0</span>
                 </div>
                 <div class="mini-stat">
-                  <span class="mini-label-row">
-                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <circle cx="12" cy="12" r="9" />
-                      <path d="M9 9l6 6M15 9l-6 6" />
-                    </svg>
-                    <span class="mini-label" data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
-                  </span>
+                  <span class="mini-label" data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
                   <span class="mini-value val-error mono" data-tele="errors">0</span>
                 </div>
                 <div class="mini-stat">
-                  <span class="mini-label-row">
-                    <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="1.9" aria-hidden="true">
-                      <path d="M12 3.5L2.8 20h18.4z" />
-                      <line x1="12" y1="10" x2="12" y2="14" />
-                      <circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none" />
-                    </svg>
-                    <span class="mini-label" data-i18n="stat_warnings">Cảnh báo mở</span>
-                  </span>
+                  <span class="mini-label" data-i18n="stat_warnings">Cảnh báo mở</span>
                   <span class="mini-value val-warn mono" data-tele="warnings">0</span>
                 </div>
                 <span class="sr-only" data-tele="latency">-- ms</span>
@@ -936,143 +691,44 @@
             </div>
           </section>
 
-          <!-- Analysis & Diagnostics (Breakdown Charts | Consistency Table) -->
-          <section class="section-block" aria-label="Analysis and diagnostics">
-            <div class="section-header section-header-wrap">
-              <div class="title-row">
-                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.9" aria-hidden="true">
-                  <line x1="5" y1="20" x2="5" y2="12" />
-                  <line x1="11" y1="20" x2="11" y2="6" />
-                  <line x1="17" y1="20" x2="17" y2="14" />
+          <!-- Datasets & UAT Presets Star-Catalog Ledger -->
+          <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Datasets and presets">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; Presets</h2>
+              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  aria-hidden="true">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
+                  <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
                 </svg>
-                <h2 class="section-title" data-i18n="sec_analysis">Phân tích &amp; Chẩn đoán</h2>
-              </div>
-              <div class="segmented-control" role="tablist" aria-label="Analysis views">
-                <button type="button" id="tab-analytics" class="seg-btn is-active" role="tab" aria-selected="true"
-                  aria-controls="view-analytics" data-view="analytics" data-i18n="tab_breakdown">Phân loại lỗi</button>
-                <button type="button" id="tab-consistency" class="seg-btn" role="tab" aria-selected="false"
-                  aria-controls="view-consistency" data-view="consistency" data-i18n="tab_consistency">Độ đồng
-                  nhất</button>
-              </div>
+                <span data-i18n="btn_upload_zip">Tải lên XML / ZIP</span>
+              </button>
             </div>
 
-            <!-- Sub-View A: Spatial Defect Projection + Breakdown Charts -->
-            <div id="view-analytics" class="sub-panel is-active" role="tabpanel" aria-labelledby="tab-analytics">
-              <!-- Overdrive 2: Interactive 1280x720 Spatial Defect Projection Canvas -->
-              <div class="survey-plate spatial-plate">
-                <div class="plate-head spatial-head">
-                  <div class="spatial-title-group">
-                    <h3 class="plate-title" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)
-                    </h3>
-                    <span class="spatial-hud mono" id="spatial-hud-readout" data-i18n="spatial_hint">Di chuột vào vùng
-                      lỗi hoặc thanh bên dưới · Bấm để soi</span>
-                  </div>
-                  <div class="chart-legend spatial-legend" aria-label="Spatial projection legend">
-                    <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span>ERROR</span>
-                    <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span>WARNING</span>
-                    <span class="legend-item"><span class="legend-dot dot-mask" aria-hidden="true"></span>Mask</span>
-                    <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB
-                      Bleed</span>
-                  </div>
+            <div id="overview-presets-grid" class="preset-grid">
+              <div class="preset-row">
+                <div class="preset-row-head">
+                  <h3 class="preset-title">Demo Sample</h3>
+                  <span class="preset-badge mono">Profile A</span>
                 </div>
-                <div class="spatial-canvas-shell" id="spatial-canvas-shell">
-                  <canvas id="spatial-defect-canvas" class="spatial-canvas" role="img"
-                    aria-label="1280 by 720 spatial defect heatmap projection"></canvas>
-                </div>
-              </div>
-
-              <div class="analysis-grid">
-                <div class="survey-plate">
-                  <div class="plate-head">
-                    <h3 class="plate-title" data-i18n="chart_by_rule">Theo Quy tắc (By Rule)</h3>
-                    <div class="chart-legend" id="rule-severity-legend" aria-label="Severity legend">
-                      <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span><span
-                          id="legend-rule-err">ERROR 0</span></span>
-                      <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span><span
-                          id="legend-rule-warn">WARNING 0</span></span>
-                    </div>
-                  </div>
-                  <div id="severity-proportion-bar" class="proportion-bar" role="img"
-                    aria-label="Error vs warning proportion"></div>
-                  <div id="chart-by-type" class="chart-box"></div>
-                </div>
-
-                <div class="survey-plate">
-                  <div class="plate-head">
-                    <h3 class="plate-title" data-i18n="chart_by_class">Theo Nhóm nhãn (By Class)</h3>
-                    <span class="plate-hint" data-i18n="chart_click_hint">Bấm thanh để lọc</span>
-                  </div>
-                  <div id="chart-by-class" class="chart-box"></div>
-                </div>
-              </div>
-
-              <div class="survey-plate" style="margin-top:16px;">
-                <div class="plate-head">
-                  <h3 class="plate-title" data-i18n="esc_metrics_title">Chỉ số Quy trình Ca khó (Process Metrics)</h3>
-                </div>
-                <div id="process-metrics" class="process-metrics-strip mono"></div>
-              </div>
-
-              <div class="survey-plate" style="margin-top:16px;">
-                <div class="plate-head">
-                  <h3 class="plate-title" data-i18n="esc_inbox_title">Hộp thư Ca khó &amp; Sổ phán quyết</h3>
-                  <button type="button" id="btn-refresh-cases" class="btn-outline btn-sm" data-i18n="esc_refresh">Làm mới</button>
-                </div>
-                <div id="cases-list" class="cases-list"></div>
-                <div id="case-ruling-form" class="review-card is-hidden" style="margin-top:12px;">
-                  <div class="review-label" data-i18n="esc_ruling_form_title">Ghi phán quyết (chỉ Lead / Modeling)</div>
-                  <div style="display:grid;grid-template-columns:1fr 160px;gap:8px;margin-top:6px;">
-                    <select id="select-ruling-case" class="survey-select" aria-label="Select open case"></select>
-                    <select id="select-ruling-decision" class="survey-select" aria-label="Ruling decision">
-                      <option value="VALID">VALID</option>
-                      <option value="INVALID">INVALID</option>
-                      <option value="NEEDS_CHANGE">NEEDS_CHANGE</option>
-                    </select>
-                  </div>
-                  <input id="input-ruling-answer" type="text" class="survey-input" style="margin-top:8px;" placeholder="Giải thích phán quyết theo tài liệu hướng dẫn..." data-i18n-ph="ph_ruling_answer" />
-                  <div class="review-actions" style="margin-top:8px;">
-                    <button type="button" id="btn-submit-ruling" class="btn-primary btn-sm" data-i18n="esc_submit_ruling">Chốt phán quyết</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Sub-View B: Consistency Table with Visual Rate Meters -->
-            <div id="view-consistency" class="sub-panel" role="tabpanel" aria-labelledby="tab-consistency">
-              <div class="survey-plate plate-flush">
-                <div class="plate-head plate-head-padded">
-                  <h3 class="plate-title" data-i18n="sec_consistency">Thống kê Độ đồng nhất Nhãn</h3>
-                  <span class="plate-hint" data-i18n="consistency_hint">Cam = tỷ lệ &ge; 50% cần lưu ý</span>
-                </div>
-                <div class="table-scroll" tabindex="0" role="region" aria-label="Class consistency statistics">
-                  <table class="survey-table">
-                    <thead>
-                      <tr>
-                        <th data-i18n="col_class">Class</th>
-                        <th class="num-col" data-i18n="col_count">Số lượng</th>
-                        <th data-i18n="col_area">Diện tích trung vị (px&sup2;)</th>
-                        <th data-i18n="col_occluded">Bị che (Occluded)</th>
-                        <th data-i18n="col_truncated">Bị cắt (Truncated)</th>
-                      </tr>
-                    </thead>
-                    <tbody id="consistency-tbody"></tbody>
-                  </table>
+                <div class="preset-row-foot">
+                  <span class="preset-meta mono">cvat_xml</span>
+                  <button type="button" class="link-action" data-view-jump="workbench">Soi lỗi</button>
                 </div>
               </div>
             </div>
           </section>
+        </div>
+      </section>
 
-          <!-- Warning Sign-off Ledger -->
+      <!-- PAGE 3: TRIAGE, SIGN-OFF & ESCALATIONS -->
+      <section id="view-triage" class="workspace-view" aria-label="Duyệt cảnh báo và Ca khó">
+        <div class="survey-container">
+          <!-- Warning Sign-off Ledger (Leads Triage) -->
           <section class="section-block" id="warning-signoff-section" aria-label="Warning sign-off">
             <div class="section-header section-header-wrap">
               <div class="warn-title-group">
-                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.9" aria-hidden="true">
-                  <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z" />
-                  <path d="M9 12l2 2 4-4" />
-                </svg>
-                <h2 class="section-title" data-i18n="sec_warning_signoff">Duyệt cảnh báo (Warning Sign-off)</h2>
+                <h2 class="section-title" data-i18n="sec_warning_signoff">Duyệt cảnh báo</h2>
                 <span class="mono section-meta" id="decision-warn-meta">0 mở</span>
                 <span class="gate-context-note is-hidden" id="warn-rework-note" data-i18n="warn_rework_note">Xử lý ERROR
                   trước khi chốt duyệt</span>
@@ -1108,46 +764,51 @@
             </div>
           </section>
 
-          <!-- Datasets & UAT Presets Ledger -->
-          <section class="section-block" id="datasets-section" aria-label="Datasets and presets">
-            <div class="section-header">
-              <div class="title-row">
-                <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                  stroke-width="1.9" aria-hidden="true">
-                  <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
-                  <path d="M4.5 5.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6" />
-                  <path d="M4.5 11.5v6c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-6" />
-                </svg>
-                <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; UAT Presets</h2>
+          <!-- Escalation Inbox & Ruling Ledger -->
+          <section class="section-block" id="escalation-inbox-section" aria-label="Hộp thư ca khó và sổ phán quyết">
+            <div class="section-header section-header-wrap">
+              <h2 class="section-title" data-i18n="esc_inbox_title">Hộp thư ca khó &amp; Sổ phán quyết</h2>
+              <div class="triage-role-toolbar">
+                <label for="triage-role-select" class="triage-role-label" data-i18n="esc_role_label">Vai trò</label>
+                <select id="triage-role-select" class="survey-select-sm" aria-label="Vai trò người thực hiện">
+                  <option value="Annotator">Annotator</option>
+                  <option value="QC">QC</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Modeling">Modeling</option>
+                </select>
+                <button type="button" id="btn-refresh-cases" class="btn-outline btn-sm" data-i18n="esc_refresh">Làm mới</button>
               </div>
-              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  aria-hidden="true">
-                  <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
-                  <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-                </svg>
-                <span data-i18n="btn_upload_zip">Tải lên XML / ZIP</span>
-              </button>
             </div>
-
-            <div id="overview-presets-grid" class="preset-grid">
-              <div class="preset-row">
-                <div class="preset-row-head">
-                  <h3 class="preset-title">Demo Sample</h3>
-                  <span class="preset-badge mono">Profile A</span>
+            <div class="survey-plate plate-flush">
+              <div id="cases-list" class="cases-list"></div>
+              <div id="case-ruling-form" class="ruling-form-panel is-hidden">
+                <div class="review-label" data-i18n="esc_ruling_form_title">Ghi phán quyết (chỉ Lead / Modeling)</div>
+                <div class="ruling-form-row">
+                  <select id="select-ruling-case" class="survey-select" aria-label="Select open case"></select>
+                  <select id="select-ruling-decision" class="survey-select" aria-label="Ruling decision">
+                    <option value="VALID">VALID</option>
+                    <option value="INVALID">INVALID</option>
+                    <option value="NEEDS_CHANGE">NEEDS_CHANGE</option>
+                  </select>
                 </div>
-                <div class="preset-row-foot">
-                  <span class="preset-meta mono">cvat_xml</span>
-                  <button type="button" class="link-action" data-view-jump="workbench">
-                    <svg class="ui-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      stroke-width="2" aria-hidden="true">
-                      <line x1="4" y1="12" x2="19" y2="12" />
-                      <path d="M13 6l6 6-6 6" />
-                    </svg>
-                    <span>Soi lỗi</span>
-                  </button>
+                <input id="input-ruling-answer" type="text" class="survey-input"
+                  placeholder="Giải thích phán quyết theo guideline..." data-i18n-ph="ph_ruling_answer"
+                  data-i18n-aria="ph_ruling_answer" aria-label="Giải thích phán quyết theo guideline" />
+                <div class="review-actions">
+                  <button type="button" id="btn-submit-ruling" class="btn-primary btn-sm"
+                    data-i18n="esc_submit_ruling">Chốt phán quyết</button>
                 </div>
               </div>
+            </div>
+          </section>
+
+          <!-- Process Metrics KPI Strip (Compact when empty) -->
+          <section class="section-block triage-metrics-section" aria-label="Chỉ số quy trình ca khó">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="esc_metrics_title">Chỉ số quy trình ca khó</h2>
+            </div>
+            <div class="survey-plate plate-flush">
+              <div id="process-metrics" class="process-metrics-grid"></div>
             </div>
           </section>
         </div>
@@ -1176,14 +837,12 @@
                 </label>
                 <span class="bar-divider" aria-hidden="true"></span>
                 <span id="zoom-indicator" class="mono zoom-readout">100%</span>
-                <button type="button" id="btn-zoom-reset" class="btn-micro">
-                  <span data-i18n="btn_fit">Fit</span>
-                </button>
+                <button type="button" id="btn-zoom-reset" class="btn-micro" data-i18n="btn_fit">Fit</button>
               </div>
             </div>
 
             <div id="viewport-canvas-wrap" class="media-stage">
-              <img id="overlay-img" class="overlay-img is-hidden" alt="QC visual overlay" draggable="false" />
+              <img id="overlay-img" class="overlay-img is-hidden" alt="QC visual overlay" draggable="false" decoding="async" />
               <div id="viewport-empty" class="empty-state">
                 <p class="empty-title" data-i18n="empty_frame_title">No frame selected</p>
                 <p class="empty-sub" data-i18n="empty_frame_sub">Run QC to inspect visual overlays.</p>
@@ -1195,15 +854,6 @@
             <div class="triage-list-wrap">
               <div class="triage-header">
                 <div class="triage-title-row">
-                  <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                    stroke-width="1.9" aria-hidden="true">
-                    <path d="M9 6l1.5 1.5L13 5" />
-                    <path d="M9 12l1.5 1.5L13 11" />
-                    <path d="M9 18l1.5 1.5L13 17" />
-                    <line x1="16" y1="6" x2="20" y2="6" />
-                    <line x1="16" y1="12" x2="20" y2="12" />
-                    <line x1="16" y1="18" x2="20" y2="18" />
-                  </svg>
                   <h2 class="triage-title" data-i18n="triage_findings">Findings</h2>
                   <span id="problems-count" class="count-pill mono">0</span>
                   <button type="button" id="btn-clear-filters" class="btn-micro is-hidden"
@@ -1224,7 +874,7 @@
               </div>
 
               <div class="problems-body">
-                <div id="problems-list" class="problems-list" role="rowgroup"></div>
+                <div id="problems-list" class="problems-list" role="listbox" aria-label="Danh sách lỗi"></div>
                 <div id="problems-empty" class="empty-state empty-compact">
                   <p class="empty-sub" data-i18n="no_findings">No findings.</p>
                 </div>
@@ -1238,72 +888,55 @@
 
               <div id="inspector-content" class="inspector-content is-hidden">
                 <!-- #inspector-details is prepended here by app.js -->
+
+                <!-- Primary Annotator Action Bar: 1-Click CVAT Issue Copy & Open Frame -->
+                <div class="cvat-action-card">
+                  <div class="payload-bar">
+                    <select id="issue-copy-mode" class="survey-select-sm" aria-label="Issue payload format">
+                      <option value="markdown">CVAT Text</option>
+                      <option value="json">JSON</option>
+                    </select>
+                    <button type="button" id="btn-copy-issue" class="btn-primary btn-sm" title="Sao chép Issue cho CVAT (C)">
+                      <span data-i18n="btn_copy_cvat">Copy Issue (C)</span>
+                    </button>
+                    <a id="btn-open-cvat-frame" class="btn-outline btn-sm is-hidden" target="_blank" rel="noopener noreferrer" data-i18n="cvat_btn_open_frame">Mở Frame trên CVAT</a>
+                  </div>
+                  <details class="payload-disclosure payload-inline-disclosure">
+                    <summary data-i18n="payload_summary">Xem trước nội dung Issue</summary>
+                    <div class="payload-body">
+                      <pre id="issue-code-box" class="code-box mono"></pre>
+                    </div>
+                  </details>
+                </div>
+
                 <div id="warning-review-box" class="review-card is-hidden">
-                  <label for="input-review-reason" class="review-label" data-i18n="review_box_label">Warning Sign-off
-                    (Read-Only audit log)</label>
+                  <label for="input-review-reason" class="review-label" data-i18n="review_box_label">Duyệt cảnh báo (nhật ký chỉ đọc)</label>
                   <input id="input-review-reason" type="text" class="survey-input"
-                    placeholder="Lý do xác nhận / Reason (optional)" data-i18n-ph="ph_review_reason" />
+                    placeholder="Lý do xác nhận (tùy chọn)" data-i18n-ph="ph_review_reason" />
                   <div class="review-actions">
-                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm">
-                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M8.5 12.5l2.5 2.5 4.5-5" />
-                      </svg>
-                      <span data-i18n="btn_ack">Acknowledge</span>
-                    </button>
-                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm">
-                      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none"
-                        stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-                        <path d="M3.5 8h11a5.5 5.5 0 0 1 0 11H9" />
-                        <path d="M7 3.5L3.5 8 7 12.5" />
-                      </svg>
-                      <span data-i18n="btn_undo">Undo</span>
-                    </button>
+                    <button type="button" id="btn-ack-warning" class="btn-primary btn-sm"
+                      data-i18n="btn_ack">Duyệt</button>
+                    <button type="button" id="btn-unack-warning" class="btn-outline btn-sm"
+                      data-i18n="btn_undo">Hoàn tác</button>
                   </div>
                 </div>
 
-                <div id="case-escalation-box" class="review-card">
-                  <div class="review-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <!-- Secondary Escalation Box: Collapsed by default for SELF_FIX -->
+                <details id="case-escalation-disclosure" class="payload-disclosure escalation-disclosure">
+                  <summary class="escalation-summary">
                     <span class="review-label" data-i18n="esc_box_title">Hỏi ý kiến &amp; Phân luồng</span>
                     <span id="lane-chip" class="lane-chip mono">SELF_FIX</span>
-                  </div>
-                  <div id="precedent-banner" class="precedent-banner is-hidden"></div>
-                  <textarea id="input-case-question" class="survey-input" rows="2" placeholder="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này..." data-i18n-ph="ph_case_question"></textarea>
-                  <div class="review-actions" style="margin-top:6px;">
-                    <button type="button" id="btn-open-case" class="btn-primary btn-sm" data-i18n="esc_open_case">Hỏi ý kiến</button>
-                    <button type="button" id="btn-send-message" class="btn-outline btn-sm" data-i18n="esc_send_msg">Gửi thảo luận</button>
-                  </div>
-                  <div id="case-discussion-thread" class="case-discussion-thread is-hidden"></div>
-                </div>
-
-                <details class="payload-disclosure">
-                  <summary data-i18n="payload_summary">Issue Payload &amp; Copy (for CVAT)</summary>
-                  <div class="payload-body">
-                    <div class="payload-bar">
-                      <select id="issue-copy-mode" class="survey-select-sm" aria-label="Issue payload format">
-                        <option value="json">JSON</option>
-                        <option value="markdown">CVAT Text</option>
-                      </select>
-                      <button type="button" id="btn-copy-issue" class="btn-outline btn-sm">
-                        <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="1.9" aria-hidden="true">
-                          <rect x="9" y="9" width="11" height="11" rx="1.5" />
-                          <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" />
-                        </svg>
-                        <span data-i18n="btn_copy_issue">Sao chép</span>
-                      </button>
-                      <a id="btn-open-cvat-frame" class="btn-secondary-pill btn-sm is-hidden" target="_blank" rel="noopener noreferrer">
-                        <svg class="ui-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                          stroke-width="1.9" aria-hidden="true">
-                          <path d="M14 4.5h5v5" />
-                          <path d="M19 4.5L11 12.5" />
-                          <path d="M18.5 13.5V18a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V7.5A1.5 1.5 0 0 1 6 6h4.5" />
-                        </svg>
-                        <span data-i18n="cvat_btn_open_frame">Open Frame in CVAT</span>
-                      </a>
+                  </summary>
+                  <div id="case-escalation-box" class="escalation-body">
+                    <div id="precedent-banner" class="precedent-banner is-hidden"></div>
+                    <textarea id="input-case-question" class="survey-input survey-textarea" rows="3"
+                      placeholder="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này..." data-i18n-ph="ph_case_question"
+                      data-i18n-aria="ph_case_question" aria-label="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này"></textarea>
+                    <div class="review-actions">
+                      <button type="button" id="btn-open-case" class="btn-outline btn-sm" data-i18n="esc_open_case">Mở ca hỏi ý kiến</button>
+                      <button type="button" id="btn-send-message" class="btn-primary btn-sm is-hidden" data-i18n="esc_send_msg" disabled>Gửi thảo luận</button>
                     </div>
-                    <pre id="issue-code-box" class="code-box mono"></pre>
+                    <div id="case-discussion-thread" class="case-discussion-thread is-hidden"></div>
                   </div>
                 </details>
               </div>
@@ -1313,6 +946,227 @@
       </section>
 
     </main>
+
+    <!-- Slide-Over QC Configuration Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+    <aside id="sidebar" class="survey-drawer is-collapsed" role="dialog" aria-modal="true" aria-label="QC Configuration"
+      aria-hidden="true" inert>
+      <div class="drawer-header">
+        <div class="drawer-header-copy">
+          <h2 class="drawer-title" data-i18n="drawer_title">QC Configuration</h2>
+          <span class="drawer-subtitle" data-i18n="drawer_subtitle">Read-only · configs/qc_config.yaml</span>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="icon-btn" data-i18n-aria="aria_close_settings" aria-label="Đóng cấu hình">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-scroll">
+        <!-- Group 1 (Open by default): Dataset Source & Profile -->
+        <details class="drawer-accordion" open>
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="grp_dataset_source">Nguồn dữ liệu &amp; Hồ sơ</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <div class="field">
+              <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
+              <select id="select-preset" class="survey-select">
+                <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
+              </select>
+            </div>
+            <div class="drawer-row-actions">
+              <button type="button" id="btn-run-preset" class="btn-outline btn-sm" data-i18n="btn_load_preset">Nạp Preset</button>
+              <button type="button" id="btn-use-demo" class="btn-outline btn-sm" data-i18n="btn_demo_sample">Mẫu Demo</button>
+            </div>
+
+            <div class="field">
+              <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
+              <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
+            </div>
+            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
+
+            <div class="field">
+              <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
+              <select id="select-profile" class="survey-select">
+                <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
+                <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
+                <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
+              <select id="select-format" class="survey-select">
+                <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
+                <option value="bdd100k">BDD100K JSON (bdd100k)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
+              <input id="input-images-dir" type="text" class="survey-input mono"
+                placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
+              <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
+            </div>
+            <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
+
+            <div class="field is-hidden" id="field-ins-seg-dir">
+              <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
+              <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
+                data-i18n-ph="ph_ins_seg_dir" />
+            </div>
+          </div>
+        </details>
+
+        <!-- Group 2 (Collapsed): Rule Thresholds -->
+        <details class="drawer-accordion">
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="drawer_thresholds">Ngưỡng kiểm tra</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <div class="drawer-group-head">
+              <span class="field-hint" data-i18n="drawer_thresholds_hint">Tùy chỉnh tạm thời cho lượt chạy hiện tại</span>
+              <button type="button" id="btn-reset-thresholds" class="btn-micro" data-i18n="btn_reset_defaults">Mặc định</button>
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="slider-tol" data-i18n="lbl_tol_px">Dung sai OOB (px)</label>
+                <span id="val-tol" class="mono">1.0</span>
+              </div>
+              <input id="slider-tol" type="range" min="0" max="10" step="0.5" value="1.0" />
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="slider-min-w" data-i18n="lbl_min_w">Bề rộng Box tối thiểu (px)</label>
+                <span id="val-min-w" class="mono">8</span>
+              </div>
+              <input id="slider-min-w" type="range" min="1" max="50" step="1" value="8" />
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="slider-dup-iou" data-i18n="lbl_dup_iou">IoU trùng lặp (Duplicate IoU)</label>
+                <span id="val-dup-iou" class="mono">0.90</span>
+              </div>
+              <input id="slider-dup-iou" type="range" min="0.50" max="0.99" step="0.01" value="0.90" />
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="slider-warn-hold" data-i18n="lbl_warn_hold">Tỷ lệ giữ bài WARN (%)</label>
+                <span id="val-warn-hold" class="mono">10</span>
+              </div>
+              <input id="slider-warn-hold" type="range" min="0" max="100" step="1" value="10" />
+            </div>
+          </div>
+        </details>
+
+        <!-- Group 3 (Collapsed): CVAT Local Connection -->
+        <details class="drawer-accordion">
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="cvat_section_title">Kết nối CVAT Local (Chỉ đọc)</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <div class="field">
+              <label for="input-cvat-url">CVAT Server URL</label>
+              <input id="input-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
+            </div>
+            <div class="field">
+              <label for="input-cvat-job-id">Job ID</label>
+              <input id="input-cvat-job-id" type="number" min="1" step="1" class="survey-input mono" placeholder="Ví dụ: 12" data-i18n-ph="ph_cvat_job_id" />
+            </div>
+            <div class="field">
+              <label for="input-cvat-token">API Token</label>
+              <input id="input-cvat-token" type="password" autocomplete="off" class="survey-input mono" placeholder="Token (nếu job yêu cầu đăng nhập)" data-i18n-ph="ph_cvat_token" />
+            </div>
+            <label class="cvat-remember-row">
+              <input id="chk-cvat-remember" type="checkbox" checked />
+              <span data-i18n="cvat_remember_token">Ghi nhớ phiên &amp; Token trên trình duyệt này</span>
+            </label>
+            <div class="drawer-row-actions">
+              <button type="button" id="btn-cvat-test" class="btn-outline btn-sm" data-i18n="cvat_btn_test">Kiểm tra kết nối</button>
+              <button type="button" id="btn-cvat-pull" class="btn-outline btn-sm" data-i18n="cvat_btn_pull">Kéo CVAT &amp; Chạy QC</button>
+            </div>
+            <div class="drawer-row-actions">
+              <button type="button" id="btn-cvat-disconnect" class="btn-outline btn-sm" data-i18n="cvat_btn_disconnect" disabled>Ngắt kết nối (Về Demo)</button>
+            </div>
+            <div id="cvat-conn-status" class="source-caption mono" role="status" aria-live="polite" data-i18n="cvat_not_connected">Chưa kết nối</div>
+            <div id="cvat-history-wrap" class="cvat-history-wrap is-hidden">
+              <div class="cvat-history-head">
+                <span class="drawer-group-title" data-i18n="cvat_history_title">Lịch sử phiên gần đây</span>
+                <button type="button" id="btn-cvat-clear-history" class="btn-micro" data-i18n="cvat_btn_clear_history">Xóa</button>
+              </div>
+              <div id="cvat-history-list" class="cvat-history-list"></div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Group 4 (Collapsed): Per-Run QC Guideline -->
+        <details class="drawer-accordion">
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="guideline_title">QC Guideline theo lượt</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <a id="btn-download-guideline-template" class="btn-outline btn-sm" href="/api/guideline/template" download data-i18n="guideline_download">Tải form guideline DOCX tiếng Việt</a>
+            <span class="field-hint" data-i18n="guideline_download_hint">Tải form trống, điền các trường bắt buộc rồi upload lại để xem trước.</span>
+            <div id="guideline-drop-zone" class="guideline-drop-zone" role="button" tabindex="0"
+              aria-controls="input-guideline-file" aria-describedby="guideline-format-hint">
+              <strong data-i18n="guideline_drop_title">Thả guideline vào đây</strong>
+              <span data-i18n="guideline_drop_sub">hoặc bấm để chọn PDF, DOCX, Markdown</span>
+            </div>
+            <input id="input-guideline-file" type="file" accept=".pdf,.docx,.md" class="is-hidden"
+              data-i18n-aria="aria_guideline_file" aria-label="Chọn tệp QC Guideline (PDF, DOCX, Markdown)" />
+            <span id="guideline-format-hint" class="field-hint" data-i18n="guideline_format_hint">
+              File cần có một khối YAML chứa guideline và qc_config. PDF scan/OCR chưa hỗ trợ.
+            </span>
+            <div id="guideline-upload-status" class="field-hint" role="status"></div>
+            <div id="guideline-active" class="source-caption mono is-hidden">
+              <span id="guideline-active-label"></span>
+              <button type="button" id="btn-clear-guideline" class="btn-micro" data-i18n="guideline_clear">Bỏ guideline</button>
+            </div>
+            <div id="guideline-preview" class="guideline-preview is-hidden">
+              <strong id="guideline-preview-title"></strong>
+              <span id="guideline-preview-meta" class="field-hint"></span>
+              <ul id="guideline-preview-thresholds" class="guideline-threshold-list"></ul>
+              <button type="button" id="btn-apply-guideline" class="btn-outline btn-sm" data-i18n="guideline_apply">Xác nhận dùng guideline</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Group 5 (Collapsed): User & Role -->
+        <details class="drawer-accordion">
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="esc_actor_section">Người dùng &amp; Vai trò</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <div class="field">
+              <label for="select-actor-role" data-i18n="esc_role_label">Vai trò</label>
+              <select id="select-actor-role" class="survey-select">
+                <option value="Annotator">Annotator</option>
+                <option value="QC">QC</option>
+                <option value="Lead">Lead</option>
+                <option value="Modeling">Modeling</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
+              <input id="input-actor-name" type="text" class="survey-input" value="Minh" placeholder="Minh, Lan, Hung, Dung..." />
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="drawer-footer">
+        <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden" data-i18n="drawer_dirty_note">Ngưỡng đã thay đổi — bấm Chạy QC để cập nhật.</span>
+        <div class="drawer-footer-actions">
+          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Apply &amp; Run
+            QC</button>
+          <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden" data-i18n="btn_cancel">Hủy</button>
+        </div>
+      </div>
+    </aside>
+
 
     <!-- Marginalia Footer Status Bar -->
     <footer class="survey-footer" role="contentinfo">
@@ -1355,18 +1209,19 @@
         </ul>
       </div>
       <div class="dialog-section">
-        <h3 data-i18n="help_ro_h">Read-Only Guarantee (CVAT cohort-5a Rule #6)</h3>
-        <p class="dialog-copy">Auto-QC never modifies your source images or annotation files and never uploads back to
-          CVAT. Warning acknowledgements are stored separately in <code>reports/reviewed_warnings.json</code>.</p>
+        <h3 data-i18n="help_ro_h">Bảo đảm Read-Only (Quy tắc #6 Cohort 5A)</h3>
+        <p class="dialog-copy" data-i18n="help_ro_body">Auto-QC không bao giờ sửa file ảnh hay file nhãn gốc và không tự tải ngược lên CVAT. Nhật ký duyệt cảnh báo được lưu tách biệt tại reports/reviewed_warnings.json.</p>
       </div>
       <div class="dialog-section">
-        <h3 data-i18n="help_short_h">Keyboard Shortcuts</h3>
+        <h3 data-i18n="help_short_h">Phím tắt</h3>
         <div class="shortcut-grid mono">
-          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span data-i18n="help_sc_run">Run Auto-QC</span>
-          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span data-i18n="help_sc_nav">Previous / Next
-            finding</span>
-          <span><kbd>A</kbd></span><span data-i18n="help_sc_all">Toggle Show All annotations</span>
-          <span><kbd>Z</kbd></span><span data-i18n="help_sc_crop">Toggle Zoom Crop</span>
+          <span><kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd></span><span data-i18n="help_sc_views">Chuyển Tổng quan / Soi lỗi / Duyệt &amp; Ca khó</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span data-i18n="help_sc_run">Chạy Auto-QC</span>
+          <span><kbd>ArrowUp</kbd> / <kbd>ArrowDown</kbd></span><span data-i18n="help_sc_nav">Kết quả trước / kế tiếp</span>
+          <span><kbd>C</kbd></span><span data-i18n="help_sc_copy">Sao chép Issue cho CVAT</span>
+          <span><kbd>/</kbd></span><span data-i18n="help_sc_search">Tìm nhanh trong Soi lỗi</span>
+          <span><kbd>A</kbd></span><span data-i18n="help_sc_all">Bật/tắt hiển thị tất cả annotation</span>
+          <span><kbd>Z</kbd></span><span data-i18n="help_sc_crop">Bật/tắt Zoom Crop</span>
           <span><kbd>R</kbd></span><span data-i18n="help_sc_repair">Toggle Repair Preview</span>
           <span><kbd>Esc</kbd></span><span data-i18n="help_sc_close">Close Settings or Help</span>
         </div>
@@ -1378,7 +1233,7 @@
   <div id="frame-loupe" class="frame-loupe is-hidden" role="tooltip" aria-hidden="true">
     <div class="loupe-stage">
       <div id="loupe-skeleton" class="loupe-skeleton"></div>
-      <img id="loupe-img" class="loupe-img is-hidden" alt="" draggable="false" />
+      <img id="loupe-img" class="loupe-img is-hidden" alt="" draggable="false" decoding="async" />
     </div>
     <div class="loupe-meta">
       <div class="loupe-meta-top">

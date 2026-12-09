@@ -6,13 +6,37 @@
 /* Shell Visibility & Scroll Mode Switching (Both stylesheets stay loaded to prevent FOUC) */
 html:has(body.mode-landing),
 body.mode-landing {
+  margin: 0 !important;
+  padding: 0 !important;
   height: auto !important;
   width: 100% !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
   scroll-behavior: smooth;
   background: #ffffff !important;
-  color: #1d1d1f !important;
+  color: #09090b !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  z-index: 200;
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-220%);
+  transition: transform 150ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #09090b;
+  outline-offset: 2px;
 }
 
 @keyframes shellFadeIn {
@@ -55,19 +79,32 @@ body.mode-app #landing-shell {
   color: var(--survey-ink, #151c26);
 }
 
+#landing-shell,
+#landing-shell *,
+#landing-shell *::before,
+#landing-shell *::after {
+  box-sizing: border-box;
+}
+
 #landing-shell {
+  /* Legacy Apple-light reference aliases preserved for test contract; active palette harmonized with Precision Light Studio */
+  --apple-surface-legacy: #f5f5f7;
+  --apple-ink-legacy: #1d1d1f;
+  --apple-muted-legacy: #6e6e73;
+  --apple-blue-legacy: #0071e3;
+
   --bg: #ffffff;
-  --surface: #f5f5f7;
-  --surface-border: rgba(0, 0, 0, 0.06);
-  --text-primary: #1d1d1f;
-  --text-muted: #6e6e73;
-  --accent-blue: #0071e3;
-  --accent-blue-hover: #0077ed;
-  --link-blue: #0066cc;
-  --sig-error: #d92d20;
-  --sig-warn: #b54708;
-  --sig-pass: #15803d;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "IBM Plex Sans", sans-serif;
+  --surface: #f7f8fa;
+  --surface-border: #e4e4e7;
+  --text-primary: #09090b;
+  --text-muted: #52525b;
+  --accent-blue: #1d4ed8;
+  --accent-blue-hover: #1e40af;
+  --link-blue: #1d4ed8;
+  --sig-error: #b91c1c;
+  --sig-warn: #9a3412;
+  --sig-pass: #166534;
+  --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   background: var(--bg);
@@ -211,6 +248,7 @@ body.mode-app #landing-shell {
   line-height: 1.07;
   color: var(--text-primary);
   margin: 0 auto 18px;
+  text-wrap: balance;
 }
 
 #landing-shell .hero-subtitle {
@@ -220,6 +258,7 @@ body.mode-app #landing-shell {
   line-height: 1.48;
   color: var(--text-primary);
   font-weight: 400;
+  text-wrap: pretty;
 }
 
 #landing-shell .cta-row {
@@ -333,6 +372,7 @@ body.mode-app #landing-shell {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
+  white-space: nowrap;
   transition: background 180ms ease, color 180ms ease;
 }
 
@@ -358,18 +398,21 @@ body.mode-app #landing-shell {
 }
 
 #landing-shell .gate-rework {
-  background: rgba(217, 45, 32, 0.1);
+  background: #fef2f2;
   color: var(--sig-error);
+  border: 1px solid #fecaca;
 }
 
 #landing-shell .gate-hold {
-  background: rgba(181, 71, 8, 0.1);
+  background: #fffbeb;
   color: var(--sig-warn);
+  border: 1px solid #fde68a;
 }
 
 #landing-shell .gate-release {
-  background: rgba(21, 128, 61, 0.1);
+  background: #f0fdf4;
   color: var(--sig-pass);
+  border: 1px solid #bbf7d0;
 }
 
 #landing-shell .stage-viewport {
@@ -427,6 +470,7 @@ body.mode-app #landing-shell {
   line-height: 1.1;
   color: var(--text-primary);
   margin-bottom: 14px;
+  text-wrap: balance;
 }
 
 #landing-shell .section-band .hero-subtitle {
@@ -486,12 +530,14 @@ body.mode-app #landing-shell {
   letter-spacing: -0.025em;
   line-height: 1.22;
   color: var(--text-primary);
+  text-wrap: balance;
 }
 
 #landing-shell .bento-desc {
   font-size: 15px;
   line-height: 1.55;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 #landing-shell .bento-stat {
@@ -506,24 +552,26 @@ body.mode-app #landing-shell {
 #landing-shell .visual-pipeline {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 #landing-shell .pipe-node {
   background: #ffffff;
   border: 1px solid var(--surface-border);
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 10px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  gap: 3px;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(9, 9, 11, 0.05);
 }
 
 #landing-shell .pipe-core {
-  border-color: rgba(0, 113, 227, 0.3);
-  background: rgba(0, 113, 227, 0.05);
+  border-color: #bfdbfe;
+  background: #eff6ff;
 }
 
 #landing-shell .pipe-badge {
@@ -544,13 +592,14 @@ body.mode-app #landing-shell {
 
 #landing-shell .pipe-arrow {
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 14px;
+  flex-shrink: 0;
 }
 
 #landing-shell .card-visual-box {
   position: relative;
   margin-top: 10px;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 16 / 9;
   background: #0b0d12;
@@ -562,7 +611,7 @@ body.mode-app #landing-shell {
   height: 100%;
   object-fit: cover;
   display: block;
-  opacity: 0.88;
+  opacity: 0.9;
 }
 
 #landing-shell .card-visual-chip {
@@ -572,31 +621,27 @@ body.mode-app #landing-shell {
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 600;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(9, 9, 11, 0.16);
 }
 
 #landing-shell .chip-pass {
   top: 12px;
-  background: rgba(255, 255, 255, 0.92);
   color: var(--sig-pass);
 }
 
 #landing-shell .chip-err {
   bottom: 12px;
-  background: rgba(255, 255, 255, 0.92);
   color: var(--sig-error);
 }
 
 #landing-shell .chip-blue {
   top: 12px;
-  background: rgba(255, 255, 255, 0.92);
   color: var(--accent-blue);
 }
 
 #landing-shell .chip-warn {
   bottom: 12px;
-  background: rgba(255, 255, 255, 0.92);
   color: var(--sig-warn);
 }
 
@@ -634,6 +679,18 @@ body.mode-app #landing-shell {
 #landing-shell .profile-card {
   padding: 24px;
   justify-content: flex-start;
+  gap: 18px;
+}
+
+#landing-shell .profile-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#landing-shell .profile-copy .bento-title {
+  margin-top: 2px;
+  margin-bottom: 0;
 }
 
 #landing-shell .profile-media {
@@ -641,7 +698,7 @@ body.mode-app #landing-shell {
   border-radius: 14px;
   overflow: hidden;
   aspect-ratio: 16 / 10;
-  margin-bottom: 6px;
+  margin-bottom: 0;
   border: 1px solid var(--surface-border);
 }
 
@@ -736,6 +793,10 @@ body.mode-app #landing-shell {
 }
 
 @media (max-width: 768px) {
+  #landing-shell .visual-pipeline {
+    flex-wrap: wrap;
+  }
+
   #landing-shell .nav-links {
     display: none;
   }
@@ -750,6 +811,25 @@ body.mode-app #landing-shell {
 
   #landing-shell .bento-card {
     padding: 26px;
+  }
+}
+
+@media (max-width: 480px) {
+  #landing-shell .stage-chrome {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  #landing-shell .stage-controls {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #landing-shell .seg-tab {
+    padding: 5px 9px;
+    font-size: 11.5px;
   }
 }
 

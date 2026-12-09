@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231d4ed8'/%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>Auto-QC — Kiểm định Nhãn 2D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,231 +13,302 @@
   />
   <link rel="stylesheet" href="/static/landing.css" />
 </head>
-<body>
-  <a class="skip-link" href="#main-content">Chuyển tới nội dung chính</a>
+<body class="mode-landing">
+  <div id="landing-shell" class="landing-shell">
+    <a class="skip-link" href="#landing-main">Chuyển tới nội dung chính</a>
+    <header class="apple-nav" role="banner">
+      <div class="apple-nav-inner">
+        <a class="brand-lockup" href="#hero" aria-label="Auto-QC Trang chủ">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+            aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" />
+            <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
+          </svg>
+          <span class="brand-name">Auto-QC</span>
+        </a>
 
-  <!-- Glassmorphic Fixed Sticky Header -->
-  <header class="apple-nav" role="banner">
-    <div class="apple-nav-inner">
-      <a class="brand-lockup" href="#hero" aria-label="Auto-QC Trang chủ">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-          <rect x="3" y="3" width="18" height="18" rx="5" />
-          <path d="M8.5 12.5l2.5 2.5 4.8-5.2" />
-        </svg>
-        <span class="brand-name">Auto-QC</span>
-      </a>
+        <nav class="nav-links" aria-label="Điều hướng giới thiệu">
+          <a href="#showcase">Tổng quan</a>
+          <a href="#bento">Tính năng</a>
+          <a href="#profiles">Hồ sơ dữ liệu</a>
+          <a href="#gate">Cổng phát hành</a>
+        </nav>
 
-      <nav class="nav-links" aria-label="Điều hướng chính">
-        <a href="#showcase">Tổng quan</a>
-        <a href="#bento">Tính năng</a>
-        <a href="#profiles">Hồ sơ dữ liệu</a>
-        <a href="#gate">Cổng phát hành</a>
-      </nav>
-
-      <div class="nav-actions">
-        <a href="/" class="btn-pill-sm">Mở Web App</a>
-      </div>
-    </div>
-  </header>
-
-  <main id="main-content">
-    <!-- 1. Editorial Centered Hero -->
-    <section id="hero" class="section-hero">
-      <div class="container">
-        <p class="eyebrow">T022 Pre-Submission Quality Control</p>
-        <h1 class="hero-headline">Máy kiểm quy tắc.<br />Người kiểm ý nghĩa.</h1>
-        <p class="hero-subtitle">
-          Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối, không chỉnh sửa dữ liệu gốc.
-        </p>
-
-        <div class="cta-row">
-          <a href="/" class="btn-pill">Mở Auto-QC Web App</a>
-          <a href="#bento" class="btn-pill-outline">Tìm hiểu thêm</a>
+        <div class="nav-actions">
+          <a href="/" class="btn-pill-sm">Mở Web App</a>
         </div>
       </div>
-    </section>
+    </header>
 
-    <!-- 2. Cinematic Real-Frame Showcase -->
-    <section id="showcase" class="section-showcase" aria-label="Xem trước kiểm định trực quan">
-      <div class="container">
-        <div class="stage-frame">
-          <div class="stage-chrome">
-            <div class="stage-meta">
-              <span id="stage-rule-code" class="mono">BBOX_OUT_OF_BOUNDS</span>
-              <span id="stage-metrics-line" class="mono muted-mono">G01_B001.jpg · 1280 × 720</span>
-            </div>
-            <div class="stage-controls">
-              <div id="stage-layer-tabs" class="segmented-tabs" role="tablist" aria-label="Chế độ lớp lỗi">
-                <button type="button" id="tab-oob" class="seg-tab is-active" role="tab" aria-selected="true" aria-controls="stage-tabpanel" data-layer="oob">Vượt biên</button>
-                <button type="button" id="tab-bowtie" class="seg-tab" role="tab" aria-selected="false" aria-controls="stage-tabpanel" tabindex="-1" data-layer="bowtie">Tự cắt</button>
-                <button type="button" id="tab-trunc" class="seg-tab" role="tab" aria-selected="false" aria-controls="stage-tabpanel" tabindex="-1" data-layer="trunc">Chạm mép</button>
+    <main id="landing-main">
+      <section id="hero" class="section-hero">
+        <div class="container">
+          <p class="eyebrow">T022 Pre-Submission Quality Control</p>
+          <h1 class="hero-headline">Máy kiểm quy tắc.<br />Người kiểm ý nghĩa.</h1>
+          <p class="hero-subtitle">
+            Kiểm định tự động Bounding Box và Segmentation 2D trước khi nộp trên CVAT và BDD100K. Chính xác tuyệt đối,
+            không chỉnh sửa dữ&nbsp;liệu&nbsp;gốc.
+          </p>
+
+          <div class="cta-row">
+            <a href="/" class="btn-pill">Mở Auto-QC Web App</a>
+            <a href="#bento" class="btn-pill-outline">Tìm hiểu thêm</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="showcase" class="section-showcase" aria-label="Xem trước kiểm định trực quan">
+        <div class="container">
+          <div class="stage-frame">
+            <div class="stage-chrome">
+              <div class="stage-meta">
+                <span id="stage-rule-code" class="mono">BBOX_OUT_OF_BOUNDS</span>
+                <span id="stage-metrics-line" class="mono muted-mono">1280 × 720 · car · x_max=1315 &gt; W=1280</span>
               </div>
-              <span id="stage-gate-pill" class="gate-pill gate-rework">REWORK</span>
+              <div class="stage-controls">
+                <div id="stage-layer-tabs" class="segmented-tabs" role="tablist" aria-label="Chế độ lớp lỗi">
+                  <button type="button" id="tab-oob" class="seg-tab is-active" role="tab" aria-selected="true"
+                    aria-controls="stage-tabpanel" data-layer="oob">Vượt biên</button>
+                  <button type="button" id="tab-bowtie" class="seg-tab" role="tab" aria-selected="false"
+                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="bowtie">Tự cắt</button>
+                  <button type="button" id="tab-trunc" class="seg-tab" role="tab" aria-selected="false"
+                    aria-controls="stage-tabpanel" tabindex="-1" data-layer="trunc">Chạm mép</button>
+                </div>
+                <span id="stage-gate-pill" class="gate-pill gate-rework">REWORK</span>
+              </div>
+            </div>
+
+            <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
+              <img id="landing-stage-img" src="/static/hero-frame.jpg?v=2"
+                alt="Ảnh kiểm định trực quan Auto-QC với lớp phủ phát hiện lỗi" class="stage-photo" width="1280"
+                height="720" draggable="false" />
+              <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
+                <g id="layer-oob" class="defect-layer is-active">
+                  <rect x="1080" y="380" width="235" height="150" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A"
+                    stroke-width="3" />
+                  <line x1="1280" y1="355" x2="1280" y2="555" stroke="#FF453A" stroke-width="2"
+                    stroke-dasharray="8 6" />
+                  <rect x="970" y="346" width="248" height="28" rx="6" fill="#FF453A" />
+                  <text x="982" y="365" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="500">BBOX_OUT_OF_BOUNDS +35px</text>
+                </g>
+                <g id="layer-bowtie" class="defect-layer">
+                  <polygon points="280,410 560,610 560,410 280,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A"
+                    stroke-width="3" />
+                  <polygon points="280,410 420,510 280,610" fill="none" stroke="#30D158" stroke-width="2"
+                    stroke-dasharray="7 5" />
+                  <polygon points="560,410 420,510 560,610" fill="none" stroke="#30D158" stroke-width="2"
+                    stroke-dasharray="7 5" />
+                  <circle cx="420" cy="510" r="7" fill="#FF453A" />
+                  <rect x="280" y="376" width="242" height="28" rx="6" fill="#FF453A" />
+                  <text x="292" y="395" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="500">POLYGON_SELF_INTERSECTION</text>
+                </g>
+                <g id="layer-trunc" class="defect-layer">
+                  <rect x="2" y="280" width="240" height="260" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A"
+                    stroke-width="3" />
+                  <rect x="14" y="246" width="276" height="28" rx="6" fill="#FF9F0A" />
+                  <text x="26" y="265" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14"
+                    font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="bento" class="section-band">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-headline">Thiết kế cho độ chính xác.<br />Từ cấu trúc tới từng điểm ảnh.</h2>
+          </div>
+
+          <div class="bento-grid">
+            <article class="bento-card bento-wide">
+              <div class="bento-copy">
+                <span class="bento-kicker">READ-ONLY INVARIANCE</span>
+                <h3 class="bento-title">Tuyệt đối không sửa dữ liệu gốc.</h3>
+                <p class="bento-desc">
+                  Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, xuất báo cáo
+                  riêng biệt.
+                </p>
+              </div>
+              <div class="bento-visual visual-pipeline" aria-hidden="true">
+                <div class="pipe-node">
+                  <span class="pipe-badge mono">LOCKED</span>
+                  <span class="pipe-file mono">annotations.xml</span>
+                </div>
+                <span class="pipe-arrow">→</span>
+                <div class="pipe-node pipe-core">
+                  <span class="pipe-badge mono">READ-ONLY</span>
+                  <span class="pipe-file mono">Auto-QC</span>
+                </div>
+                <span class="pipe-arrow">→</span>
+                <div class="pipe-node">
+                  <span class="pipe-badge mono">REPORT</span>
+                  <span class="pipe-file mono">errors.json</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="bento-card bento-has-media">
+              <div class="bento-copy">
+                <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
+                <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu&nbsp;click.</h3>
+                <p class="bento-desc">
+                  Ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span
+                    class="mono">occluded</span>).
+                </p>
+              </div>
+              <div class="card-visual-box" aria-hidden="true">
+                <img src="/static/thumb-a.jpg" alt="" class="card-visual-img" draggable="false" />
+                <div class="card-visual-chip chip-pass mono">traffic light · 6×10px · PASS</div>
+                <div class="card-visual-chip chip-err mono">click noise · 2×1.5px · ERROR</div>
+              </div>
+            </article>
+
+            <article class="bento-card bento-has-media">
+              <div class="bento-copy">
+                <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
+                <h3 class="bento-title">Từ đường cong Bezier đến&nbsp;Mask–BBox.</h3>
+                <p class="bento-desc">
+                  Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện tự cắt và đối chiếu <span
+                    class="mono">IoU + Δ_max</span> trên 10K bitmask.
+                </p>
+              </div>
+              <div class="card-visual-box" aria-hidden="true">
+                <img src="/static/thumb-c.jpg" alt="" class="card-visual-img" draggable="false" />
+                <div class="card-visual-chip chip-blue mono">ins_seg RGBA · IoU 0.94</div>
+                <div class="card-visual-chip chip-warn mono">Bezier 'C' · tessellated</div>
+              </div>
+            </article>
+
+            <article class="bento-card bento-wide">
+              <div class="bento-copy">
+                <span class="bento-kicker">DETERMINISTIC ENGINE</span>
+                <h3 class="bento-title">Cùng một dữ liệu, một kết quả duy nhất.</h3>
+                <p class="bento-desc">
+                  Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 và xuất báo cáo
+                  CSV / JSON chuẩn hóa.
+                </p>
+                <div>
+                  <a href="/" class="link-chevron">Chạy thử ngay <span aria-hidden="true">›</span></a>
+                </div>
+              </div>
+              <div class="bento-visual visual-code mono" aria-hidden="true">
+                <div class="code-line"><span class="code-k">config_sha256</span> <span
+                    class="code-v">"9f4c82a1e04b..."</span></div>
+                <div class="code-line"><span class="code-k">gate_decision</span> <span class="code-err">"REWORK"</span>
+                </div>
+                <div class="code-line"><span class="code-k">total_frames</span> <span class="code-v">24</span></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="profiles" class="section-band">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-headline">Ba hồ sơ dữ liệu.<br />Một tiêu chuẩn kiểm định.</h2>
+          </div>
+
+          <div class="bento-grid bento-3">
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-a.jpg" alt="" class="profile-img" draggable="false" />
+                <span class="profile-tag mono">20 CLASSES</span>
+              </div>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE A</span>
+                <h3 class="bento-title">CVAT Urban</h3>
+                <p class="bento-desc">BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
+              </div>
+            </article>
+
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-b.jpg" alt="" class="profile-img" draggable="false" />
+                <div class="swatch-strip">
+                  <span style="background:#804080"></span>
+                  <span style="background:#F423E8"></span>
+                  <span style="background:#DC143C"></span>
+                  <span style="background:#00008E"></span>
+                  <span style="background:#6B8E23"></span>
+                </div>
+              </div>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE B</span>
+                <h3 class="bento-title">Semantic Seg</h3>
+                <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>
+                  và khe hở.</p>
+              </div>
+            </article>
+
+            <article class="bento-card profile-card">
+              <div class="profile-media" aria-hidden="true">
+                <img src="/static/thumb-c.jpg" alt="" class="profile-img" draggable="false" />
+                <span class="profile-tag mono">10K INS_SEG</span>
+              </div>
+              <div class="profile-copy">
+                <span class="bento-kicker">PROFILE C</span>
+                <h3 class="bento-title">BDD100K</h3>
+                <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA
+                  bitmask.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="gate" class="section-band section-final">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-headline">Quyết định rõ ràng trước khi nộp.</h2>
+            <p class="hero-subtitle">Cổng 3 trạng thái loại bỏ hoàn toàn các vòng trả job vì lỗi kỹ thuật.</p>
+          </div>
+
+          <div class="bento-grid bento-3">
+            <div class="bento-card gate-card">
+              <span class="gate-pill gate-rework">REWORK</span>
+              <h3 class="bento-title">Chặn nộp</h3>
+              <p class="bento-desc">Tồn tại ít nhất 1 lỗi mức <span class="mono">ERROR</span> hoặc sai cấu trúc bắt
+                buộc.</p>
+            </div>
+
+            <div class="bento-card gate-card">
+              <span class="gate-pill gate-hold">HOLD</span>
+              <h3 class="bento-title">Chờ duyệt</h3>
+              <p class="bento-desc">0 lỗi <span class="mono">ERROR</span>, nhưng tỷ lệ frame có <span
+                  class="mono">WARNING</span> chưa ký duyệt đạt ngưỡng.</p>
+            </div>
+
+            <div class="bento-card gate-card">
+              <span class="gate-pill gate-release">RELEASE</span>
+              <h3 class="bento-title">Đạt chuẩn</h3>
+              <p class="bento-desc">Toàn bộ lô ảnh vượt qua kiểm định hình học và sẵn sàng gửi&nbsp;Cross-Review.</p>
             </div>
           </div>
 
-          <div id="stage-tabpanel" class="stage-viewport" role="tabpanel" aria-labelledby="tab-oob">
-            <img
-              src="/static/hero-frame.jpg"
-              alt="Ảnh đường phố đô thị 1280x720 với lớp phủ kiểm định lỗi Auto-QC"
-              class="stage-photo"
-              width="1280"
-              height="720"
-              draggable="false"
-            />
-            <!-- Precision SVG Overlay aligned to real 1280x720 coordinates -->
-            <svg id="hero-stage-svg" class="stage-overlay" viewBox="0 0 1280 720" aria-hidden="true">
-              <g id="layer-oob" class="defect-layer is-active">
-                <rect x="970" y="340" width="335" height="175" fill="rgba(255, 59, 48, 0.14)" stroke="#FF453A" stroke-width="3" />
-                <line x1="1280" y1="315" x2="1280" y2="540" stroke="#FF453A" stroke-width="2" stroke-dasharray="8 6" />
-                <rect x="970" y="308" width="218" height="28" rx="6" fill="#FF453A" />
-                <text x="982" y="327" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">BBOX_OUT_OF_BOUNDS +25px</text>
-              </g>
-
-              <g id="layer-bowtie" class="defect-layer">
-                <polygon points="360,430 680,610 680,430 360,610" fill="rgba(255, 59, 48, 0.16)" stroke="#FF453A" stroke-width="3" />
-                <polygon points="360,430 520,520 360,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
-                <polygon points="680,430 520,520 680,610" fill="none" stroke="#30D158" stroke-width="2" stroke-dasharray="7 5" />
-                <circle cx="520" cy="520" r="7" fill="#FF453A" />
-                <rect x="360" y="396" width="242" height="28" rx="6" fill="#FF453A" />
-                <text x="372" y="415" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="14" font-weight="500">POLYGON_SELF_INTERSECTION</text>
-              </g>
-
-              <g id="layer-trunc" class="defect-layer">
-                <rect x="2" y="295" width="236" height="245" fill="rgba(255, 159, 10, 0.15)" stroke="#FF9F0A" stroke-width="3" />
-                <rect x="14" y="261" width="276" height="28" rx="6" fill="#FF9F0A" />
-                <text x="26" y="280" fill="#000000" font-family="JetBrains Mono, monospace" font-size="14" font-weight="600">TRUNCATED_BOUNDARY_MISMATCH</text>
-              </g>
-            </svg>
+          <div class="final-cta">
+            <a href="/" class="btn-pill">Bắt đầu kiểm định trên Web App</a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </main>
 
-    <!-- 3. Apple Bento Grid Feature Showcase -->
-    <section id="bento" class="section-band">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-headline">Thiết kế cho độ chính xác.<br />Từ cấu trúc tới từng điểm ảnh.</h2>
-        </div>
 
-        <div class="bento-grid">
-          <article class="bento-card bento-wide">
-            <div class="bento-copy">
-              <span class="bento-kicker">READ-ONLY INVARIANCE</span>
-              <h3 class="bento-title">Tuyệt đối không sửa dữ liệu gốc.</h3>
-              <p class="bento-desc">
-                Tuân thủ quy tắc #6 của Cohort 5A. Mọi phép kiểm tra chỉ đọc ảnh và file nhãn cục bộ, tách biệt phần duyệt cảnh báo và sẵn sàng mở Issue ngay trên CVAT.
-              </p>
-            </div>
-            <div class="bento-stat mono">0% mutation</div>
-          </article>
-
-          <article class="bento-card">
-            <span class="bento-kicker">BBOX &amp; ATTRIBUTES</span>
-            <h3 class="bento-title">Bắt gọn lỗi viền, trùng lặp và nhiễu click.</h3>
-            <p class="bento-desc">
-              Phân biệt ngưỡng riêng cho đèn giao thông nhỏ và hạ cấp cảnh báo khi xe bị che khuất (<span class="mono">occluded</span> / <span class="mono">z_order</span>).
-            </p>
-          </article>
-
-          <article class="bento-card">
-            <span class="bento-kicker">SEGMENTATION &amp; MASK</span>
-            <h3 class="bento-title">Từ đường cong Bezier đến Mask–BBox.</h3>
-            <p class="bento-desc">
-              Rời rạc hóa đường cong Bezier <span class="mono">'C'</span>, phát hiện đa giác tự cắt và đối chiếu <span class="mono">IoU + độ lệch cạnh</span> trên 10K bitmask.
-            </p>
-          </article>
-
-          <article class="bento-card bento-wide bento-split">
-            <div class="bento-copy">
-              <span class="bento-kicker">DETERMINISTIC ENGINE</span>
-              <h3 class="bento-title">Cùng một dữ liệu, một kết quả duy nhất.</h3>
-              <p class="bento-desc">
-                Toàn bộ ngưỡng nằm trong <span class="mono">configs/qc_config.yaml</span>, băm SHA-256 cho mỗi lần chạy và xuất thẳng báo cáo CSV / JSON chuẩn hóa.
-              </p>
-            </div>
-            <a href="/" class="link-chevron">Chạy thử ngay <span aria-hidden="true">›</span></a>
-          </article>
+    <footer class="apple-footer" role="contentinfo">
+      <div class="container footer-inner">
+        <span>T022 Auto-QC · Pre-Submission 2D Quality Control</span>
+        <div class="footer-links">
+          <a href="/">Web App</a>
+          <a href="#profiles">Profiles</a>
+          <a href="#gate">Release Gate</a>
         </div>
       </div>
-    </section>
-
-    <!-- 4. Supported Profiles -->
-    <section id="profiles" class="section-band">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-headline">Ba hồ sơ dữ liệu.<br />Một tiêu chuẩn kiểm định.</h2>
-        </div>
-
-        <div class="bento-grid bento-3">
-          <article class="bento-card">
-            <span class="bento-kicker">PROFILE A</span>
-            <h3 class="bento-title">CVAT Urban</h3>
-            <p class="bento-desc">20 lớp đối tượng BBox, Polygon vùng lái và Polyline vạch kẻ đường trên CVAT XML 1.1.</p>
-          </article>
-
-          <article class="bento-card">
-            <span class="bento-kicker">PROFILE B</span>
-            <h3 class="bento-title">Semantic Seg</h3>
-            <p class="bento-desc">19 lớp phân vùng kèm bảng màu RGB chuẩn, kiểm tra <span class="mono">z_order</span>, chồng lấn và khe hở.</p>
-          </article>
-
-          <article class="bento-card">
-            <span class="bento-kicker">PROFILE C</span>
-            <h3 class="bento-title">BDD100K</h3>
-            <p class="bento-desc">Tương thích <span class="mono">det_20</span>, đường cong Bezier và giải mã RGBA bitmask <span class="mono">10K ins_seg</span>.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Release Gate & Final CTA -->
-    <section id="gate" class="section-band section-final">
-      <div class="container">
-        <div class="section-head">
-          <h2 class="section-headline">Quyết định rõ ràng trước khi nộp.</h2>
-          <p class="hero-subtitle">Cổng 3 trạng thái loại bỏ hoàn toàn các vòng trả job vì lỗi kỹ thuật.</p>
-        </div>
-
-        <div class="bento-grid bento-3">
-          <div class="bento-card gate-card">
-            <span class="gate-pill gate-rework">REWORK</span>
-            <h3 class="bento-title">Chặn nộp</h3>
-            <p class="bento-desc">Tồn tại ít nhất 1 lỗi mức <span class="mono">ERROR</span> hoặc sai cấu trúc bắt buộc.</p>
-          </div>
-
-          <div class="bento-card gate-card">
-            <span class="gate-pill gate-hold">HOLD</span>
-            <h3 class="bento-title">Chờ duyệt</h3>
-            <p class="bento-desc">0 lỗi <span class="mono">ERROR</span>, nhưng tỷ lệ frame có <span class="mono">WARNING</span> chưa ký duyệt đạt ngưỡng.</p>
-          </div>
-
-          <div class="bento-card gate-card">
-            <span class="gate-pill gate-release">RELEASE</span>
-            <h3 class="bento-title">Đạt chuẩn</h3>
-            <p class="bento-desc">Toàn bộ lô ảnh vượt qua kiểm định hình học và sẵn sàng gửi Cross-Review.</p>
-          </div>
-        </div>
-
-        <div class="final-cta">
-          <a href="/" class="btn-pill">Bắt đầu kiểm định trên Web App</a>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="apple-footer" role="contentinfo">
-    <div class="container footer-inner">
-      <span>T022 Auto-QC · Pre-Submission 2D Quality Control</span>
-      <div class="footer-links">
-        <a href="/">Web App</a>
-        <a href="#profiles">Profiles</a>
-        <a href="#gate">Release Gate</a>
-      </div>
-    </div>
-  </footer>
-
+    </footer>
+  </div>
   <script type="module" src="/static/landing.js"></script>
 </body>
 </html>
