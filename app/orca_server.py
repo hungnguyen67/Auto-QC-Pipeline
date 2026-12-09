@@ -30,6 +30,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
 if __package__:
     from .db.cases import CaseRulingConflictError, PostgresRulingStore
     from .db.pool import get_database_url, get_pool
@@ -42,11 +47,6 @@ else:
     from db.reviews import load_warning_reviews
     from db.sessions import load_session, save_session, update_session_gate
     from guideline_import import GuidelineImportError, MAX_GUIDELINE_BYTES, parse_guideline_document
-
-ROOT = Path(__file__).resolve().parents[1]
-SRC_DIR = ROOT / "src"
-if str(SRC_DIR) not in sys.path:
-    sys.path.insert(0, str(SRC_DIR))
 
 from qc_engine.case_discussion import (  # noqa: E402
     add_case_message,
