@@ -1,296 +1,241 @@
 ---
-name: "T022 Auto-QC"
-description: "Cartographic Survey Map Plate design system for deterministic, read-only CVAT and BDD100K pre-submission quality control."
+name: "T022 Auto-QC — Observatory Coordinate Atlas"
+description: "Celestial Star Atlas optical metrology design system for deterministic, read-only CVAT and BDD100K pre-submission quality control."
 colors:
-  survey-accent: "#1E3A5F"
-  survey-accent-hover: "#162C49"
-  survey-link: "#1A4B84"
-  survey-accent-soft: "#E5EDF6"
-  sig-error: "#B42318"
-  sig-error-ink: "#991B1B"
-  sig-error-soft: "#FEE2E2"
-  sig-error-border: "#FCA5A5"
-  sig-warn: "#B45309"
-  sig-warn-ink: "#92400E"
-  sig-warn-soft: "#FEF3C7"
-  sig-warn-border: "#FCD34D"
-  sig-pass: "#15803D"
-  sig-pass-ink: "#166534"
-  sig-pass-soft: "#DCFCE7"
-  sig-pass-border: "#86EFAC"
-  survey-ground: "#F4F3EE"
-  survey-plate: "#FFFFFF"
-  survey-recessed: "#EAE8E1"
-  survey-ink: "#151C26"
-  survey-ink-2: "#3F4A59"
-  survey-ink-dim: "#525B68"
-  survey-border: "#D6D3CA"
-  survey-border-strong: "#9E9A8F"
-  stage-dark: "#10151F"
-  dark-void: "#090D16"
-  dark-plate: "#0F172A"
-  dark-recessed: "#151E2E"
-  dark-border: "#283548"
-  dark-ink: "#F8FAFC"
-  dark-accent: "#3B82F6"
+  atlas-night: "#0A1021"
+  atlas-rail: "#070C1A"
+  atlas-indigo: "#111B31"
+  atlas-indigo-soft: "#0D1629"
+  atlas-chart-blue: "#1B2C47"
+  atlas-chart-blue-hover: "#24395C"
+  atlas-star-amber: "#FF4D2E"
+  atlas-star-btn: "#C83217"
+  atlas-star-btn-hover: "#AD2811"
+  atlas-glow-amber: "#FFB36B"
+  atlas-stardust: "#F2F2E9"
+  atlas-fog: "#AFC0D9"
+  atlas-fog-dim: "#9CB0CE"
+  sig-error: "#FF4D2E"
+  sig-error-ink: "#FFABA0"
+  sig-warn: "#FFB36B"
+  sig-warn-ink: "#FFD6AA"
+  sig-pass: "#34D399"
+  sig-pass-ink: "#A7F3D0"
+  sig-mask: "#38BDF8"
+  vellum-ground: "#F4F1E8"
+  vellum-plate: "#FAF8F2"
+  vellum-recessed: "#EDE9DF"
+  vellum-ink: "#0E1A33"
 typography:
+  display:
+    fontFamily: "EB Garamond, Georgia, Times New Roman, serif"
+    fontSize: "46px"
+    fontWeight: 600
+    lineHeight: 0.96
+    letterSpacing: "-0.01em"
   headline:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "24px"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "-0.02em"
+    fontFamily: "EB Garamond, Georgia, Times New Roman, serif"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: 1.08
+    letterSpacing: "-0.01em"
+  title:
+    fontFamily: "EB Garamond, Georgia, Times New Roman, serif"
+    fontSize: "23px"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "0em"
   metric:
     fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "26px"
+    fontSize: "24px"
     fontWeight: 700
-    lineHeight: 1.15
+    lineHeight: 1.1
     fontFeature: "tnum"
-  title:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "17px"
-    fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: "-0.01em"
-  subtitle:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "15px"
-    fontWeight: 600
-    lineHeight: 1.35
   body:
     fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "14px"
+    fontSize: "13.5px"
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "IBM Plex Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
-    fontSize: "12.5px"
-    fontWeight: 500
-    lineHeight: 1.4
-  mono-stamp:
     fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "13px"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.05em"
-    fontFeature: "tnum"
-  mono-meta:
-    fontFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
-    fontSize: "12px"
-    fontWeight: 500
-    lineHeight: 1.4
+    fontSize: "11px"
+    fontWeight: 600
+    lineHeight: 1.35
+    letterSpacing: "0.08em"
     fontFeature: "tnum"
 rounded:
-  xs: "3px"
+  xs: "2px"
   sm: "4px"
   md: "6px"
-  pill: "999px"
 spacing:
-  xs: "4px"
-  sm: "8px"
-  md: "12px"
-  lg: "16px"
-  xl: "20px"
-  2xl: "24px"
+  xs: "6px"
+  sm: "12px"
+  md: "18px"
+  lg: "28px"
+  xl: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.survey-accent}"
-    textColor: "{colors.survey-plate}"
-    rounded: "{rounded.sm}"
-    height: "36px"
+    backgroundColor: "{colors.atlas-star-btn}"
+    textColor: "#FFFFFF"
+    rounded: "{rounded.xs}"
     padding: "0 16px"
-  button-primary-hover:
-    backgroundColor: "{colors.survey-accent-hover}"
-  button-outline:
-    backgroundColor: "{colors.survey-plate}"
-    textColor: "{colors.survey-ink}"
-    rounded: "{rounded.sm}"
     height: "36px"
-    padding: "0 14px"
-  button-outline-hover:
-    backgroundColor: "{colors.survey-recessed}"
-  button-nav-primary:
-    backgroundColor: "{colors.survey-plate}"
-    textColor: "{colors.survey-ink}"
-    rounded: "{rounded.sm}"
-    height: "30px"
+  button-primary-hover:
+    backgroundColor: "{colors.atlas-star-btn-hover}"
+  button-outline:
+    backgroundColor: "{colors.atlas-chart-blue}"
+    textColor: "{colors.atlas-stardust}"
+    rounded: "{rounded.xs}"
     padding: "0 13px"
-  gate-stamp-rework:
-    backgroundColor: "{colors.sig-error-soft}"
-    textColor: "{colors.sig-error-ink}"
-    typography: "{typography.mono-stamp}"
-    rounded: "{rounded.sm}"
-    padding: "3px 10px"
-  gate-stamp-hold:
-    backgroundColor: "{colors.sig-warn-soft}"
-    textColor: "{colors.sig-warn-ink}"
-    typography: "{typography.mono-stamp}"
-    rounded: "{rounded.sm}"
-    padding: "3px 10px"
-  gate-stamp-release:
-    backgroundColor: "{colors.sig-pass-soft}"
-    textColor: "{colors.sig-pass-ink}"
-    typography: "{typography.mono-stamp}"
-    rounded: "{rounded.sm}"
-    padding: "3px 10px"
+    height: "36px"
+  button-outline-hover:
+    backgroundColor: "{colors.atlas-chart-blue-hover}"
   input-field:
-    backgroundColor: "{colors.survey-plate}"
-    textColor: "{colors.survey-ink}"
-    rounded: "{rounded.sm}"
-    height: "34px"
-    padding: "0 10px"
-  survey-plate:
-    backgroundColor: "{colors.survey-plate}"
-    textColor: "{colors.survey-ink}"
-    rounded: "{rounded.md}"
-    padding: "18px 20px"
+    backgroundColor: "{colors.atlas-indigo-soft}"
+    textColor: "{colors.atlas-stardust}"
+    rounded: "{rounded.xs}"
+    padding: "7px 10px"
+  nav-item-active:
+    backgroundColor: "rgba(255, 179, 107, 0.12)"
+    textColor: "{colors.atlas-stardust}"
+    rounded: "{rounded.xs}"
+    padding: "9px 11px"
+  severity-pill-error:
+    backgroundColor: "rgba(255, 77, 46, 0.14)"
+    textColor: "{colors.sig-error-ink}"
+    rounded: "{rounded.xs}"
+    padding: "2px 6px"
+  severity-pill-warning:
+    backgroundColor: "rgba(255, 179, 107, 0.14)"
+    textColor: "{colors.sig-warn-ink}"
+    rounded: "{rounded.xs}"
+    padding: "2px 6px"
+  severity-pill-pass:
+    backgroundColor: "rgba(52, 211, 153, 0.14)"
+    textColor: "{colors.sig-pass-ink}"
+    rounded: "{rounded.xs}"
+    padding: "2px 6px"
 ---
 
-# Design System: T022 Auto-QC
+# Design System: T022 Auto-QC — Observatory Coordinate Atlas
 
 ## Overview
 
-**Creative North Star: "The Cartographic Survey Plate"**
+**Creative North Star: "The Optical Metrology Observatory"**
 
-T022 Auto-QC is a daytime-first, high-precision operational instrument modeled on topographic survey plates and map marginalia. Annotators run it side-by-side with CVAT on desktop monitors right before *Finish the job*, so every surface prioritizes immediate scan clarity, deterministic hierarchy, and zero visual fluff. Warm mineral-stone paper holds crisp white drafting plates divided by 1px graphite hairlines, anchored by a committed deep slate-blue top command bar that never competes with the 3-state Release Gate (`REWORK`, `HOLD`, `RELEASE`).
+T022 Auto-QC replaces generic light-gray rounded SaaS dashboards with a monumental, dark-first **Observatory Coordinate Atlas** grounded in astronomical star charts (`notation-diagram-systems-star-atlas`). Every pre-submission verification run presents as an engraved midnight-navy optical plate: a permanent obsidian Left Command & Telemetry Rail locks the monumental italic Release Gate verdict (`REWORK` / `HOLD` / `RELEASE`) and live counts beside a full-bleed `1280×720` Spatial Defect Projection above the fold.
 
-Color carries strict semantic authority rather than decoration. Neutral stone and graphite tones handle 90% of the chrome so vermilion, amber, and forest-green signals fire unmistakably when a batch blocks submission or clears for release. A full OLED dark theme (`[data-theme="dark"]`) mirrors every role for low-light review sessions while keeping the `1280×720` inspection viewport permanently dark (`#10151F`) so bounding boxes, polygons, and segmentation overlays always read cleanly.
+The system is built for desktop CVAT `cohort-5a` annotators, reviewers, and Demo Day evaluation, while adapting cleanly to tablets and phones (`≤ 1024px`, `≤ 720px`, `≤ 480px`) and providing an optional **Daylight Observatory Vellum** (`[data-theme="light"]`) mode for bright rooms.
 
 **Key Characteristics:**
-- **Gate-First Authority:** The 3-state Release Gate (`REWORK` / `HOLD` / `RELEASE`) and Read-Only guarantee lead Overview and persist across Analysis & Decision.
-- **Hairline-Ruled Plates:** Flat drafting surfaces separated by 1px graphite rules instead of floating drop-shadow cards.
-- **Coordinate Marginalia:** Monospace tabular telemetry (`profile`, `sha`, `x, y`, `pos / total`) sits in a compact 32px footer bar and plate footers.
-- **Clickable Queue Drilldown:** Rule and class breakdown bars act as direct interactive queues into filtered Inspect views rather than passive charts.
-- **Daytime Default + OLED Dark Parity:** Mineral-stone light theme by default, persisted dark-mode toggle backed by `--orca-*` tokens.
+- Deep Night Sky ground (`#0A1021`) partitioned by razor-sharp 1px Glow-Amber hairlines (`rgba(255, 179, 107, 0.22)`) rather than floating rounded boxes.
+- Classical italic serif display voice (`EB Garamond`) with full Vietnamese diacritic support paired with workhorse UI sans (`IBM Plex Sans`) and tabular coordinate monospace (`JetBrains Mono`).
+- Ranked-magnitude luminous coordinate rings and targeting reticles plotted directly over scaled defect bounding boxes on the `1280×720` optical plane.
+- Strict WCAG AA contrast (`≥ 4.5:1`), native dark/light `color-scheme` support, and Read-Only invariance preserved across every screen.
 
 ## Colors
 
-The palette pairs warm mineral-stone neutrals and deep survey slate-blue chrome with high-contrast semantic signal triples (`ink` / `soft` / `border`) calibrated for WCAG AA legibility in both light and dark themes.
+### Primary & Structural Roles
+- **Night Sky (`atlas-night`)**: Main viewport canvas ground, absorbing glare so `1280×720` street scenes and defect overlays lead visually.
+- **Obsidian Rail (`atlas-rail`)**: Committed full-height left command rail and coordinate marginalia footer; stays dark navy even in Daylight Vellum mode to anchor navigation.
+- **Deep Indigo (`atlas-indigo`) & Recessed Indigo (`atlas-indigo-soft`)**: Flush analytical plates, rule breakdown tables, inspector docks, and dark form inputs.
+- **Chart Blue (`atlas-chart-blue` / `atlas-chart-blue-hover`)**: Secondary buttons, segmented tab active states, and interactive hover surfaces.
+- **Star Amber (`atlas-star-amber` / `atlas-star-btn`)**: Primary blocking action buttons (`Fix N Blocking Errors`, `Copy Issue (C)`, `Apply & Run QC`) using darkened `#C83217` fill with `#FFFFFF` text (`> 5.3:1` contrast) and vivid `#FF4D2E` borders, reticles, and dots.
+- **Glow Amber (`atlas-glow-amber`)**: Structural 1px hairlines, active navigation border accents, coordinate axis ticks, section micro-labels, and focus rings (`:focus-visible`).
 
-### Primary
-- **Deep Survey Slate-Blue** (`survey-accent`): Committed top command bar background, primary action buttons, active viewport tabs, active preset border/badge, and focus outlines.
-- **Deepened Slate-Blue** (`survey-accent-hover`): Hover state for primary buttons and bottom hairline of the top command bar.
-- **Chart Ink Blue** (`survey-link`): Inline text actions (`Load & Inspect`) and drilldown links.
-- **Drafting Wash Blue** (`survey-accent-soft`): Soft wash for the active dataset preset cell, selected finding row, and hovered bar-queue buttons.
+### Neutral Text Roles
+- **Stardust (`atlas-stardust`)**: Warm chalk-white primary display, heading, and value ink (`> 14:1` on Night Sky).
+- **Observatory Fog (`atlas-fog` / `atlas-fog-dim`)**: Readable secondary prose and coordinate metadata (`≥ 6.5:1` and `≥ 5.4:1` on Deep Indigo).
 
-### Semantic Signals
-- **Survey Vermilion Triple** (`sig-error`, `sig-error-ink`, `sig-error-soft`, `sig-error-border`): Reserved strictly for `ERROR` findings, `REWORK` gate stamps, blocking error counts, and error rule bars.
-- **Amber Signal Triple** (`sig-warn`, `sig-warn-ink`, `sig-warn-soft`, `sig-warn-border`): Reserved strictly for `WARNING` findings, `HOLD` gate stamps, open warning counts, dirty-threshold notices, and global warning banners.
-- **Cartographic Forest Triple** (`sig-pass`, `sig-pass-ink`, `sig-pass-soft`, `sig-pass-border`): Reserved strictly for `RELEASE` gate stamps and `ACK` (acknowledged warning) pills.
+### Semantic Release Gate & Defect Signals
+- **Error / Rework (`sig-error` / `sig-error-ink`)**: Blocking geometry, OOB, duplicate IoU, and taxonomy errors.
+- **Warning / Hold (`sig-warn` / `sig-warn-ink`)**: Unreviewed warnings awaiting annotator sign-off.
+- **Pass / Release / Acknowledged (`sig-pass` / `sig-pass-ink`)**: Cleared batches (`RELEASE`) and acknowledged warnings (`.sev-ack` / `.sev-acked`).
+- **Mask (`sig-mask`)**: Instance segmentation and semantic mask footprints on the spatial canvas.
 
-### Neutral
-- **Mineral-Stone Paper** (`survey-ground`): Primary workspace ground, recessed input fills inside rows, and subtle hover surface for table/finding rows.
-- **Drafting Sheet White** (`survey-plate`): Primary surface for the Gate Verdict Plate, preset grid, analysis plates, findings list, inputs, and slide-over drawer.
-- **Recessed Stone** (`survey-recessed`): Structural chrome headers (drawer header/footer, media toolbar, triage header, table headers, segmented-control wells, bar tracks, and the 32px marginalia footer).
-- **Graphite Ink Ramp** (`survey-ink`, `survey-ink-2`, `survey-ink-dim`): Three-step ink hierarchy for headings/primary data, secondary prose/labels, and muted captions/marginalia.
-- **Graphite Hairlines** (`survey-border`, `survey-border-strong`): Soft 1px internal dividers for table rows, ledger cells, and preset dividers; stronger 1px structural rules for outer plate frames, inputs, and major pane boundaries.
-- **Inspection Stage Obsidian** (`stage-dark`): Permanent dark canvas behind the `1280×720` visual overlay viewport regardless of active theme.
-- **OLED Dark Theme** (`dark-void`, `dark-plate`, `dark-recessed`, `dark-border`, `dark-ink`, `dark-accent`): Activated via `[data-theme="dark"]`, mapping all `--survey-*` roles onto the `--orca-*` OLED palette with translucent signal washes (`18%` fill, `45%` border).
+### Optional Daylight Observatory Vellum (`[data-theme="light"]`)
+Flips workspace surfaces to warm archival parchment (`vellum-ground`, `vellum-plate`, `vellum-recessed`) with deep indigo ink (`vellum-ink`) and `color-scheme: light`, while keeping the Obsidian Left Command Rail anchored for unmistakable identity continuity.
 
 ### Named Rules
-**The Signal Restraint Rule.** Vermilion, amber, and forest-green tokens appear only on Release Gate states, finding severity pills, warning banners, and rule-severity bars. Never use semantic signal colors for decorative accents or neutral navigation.
+**The Committed Ground Rule.** Surfaces never default to plain flat gray with one generic blue accent; Night Sky midnight-navy owns the canvas, Glow-Amber hairlines draw the architecture, and Star-Amber is reserved exclusively for primary actions and blocking defect signals.
 
-**The Dark Stage Invariant.** The `1280×720` overlay viewport stage remains obsidian (`#10151F`) in both Light and Dark themes so bright annotation strokes and segmentation masks never wash out against light paper.
+**The Dual-Scheme Control Rule.** Every native form surface (`<input>`, `<select>`, `<textarea>`, `::file-selector-button`, checkboxes, scrollbars) inherits explicit `color-scheme: dark` (or `light` under `[data-theme="light"]`) and token fills so no stark white browser islands ever appear on dark plates.
 
 ## Typography
 
-**Display & UI Font:** `IBM Plex Sans` (fallback: `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`)
-**Data & Marginalia Font:** `JetBrains Mono` (fallback: `ui-monospace, SFMono-Regular, Menlo, monospace`)
-
-**Character:** Technical, disciplined, and unornamented — `IBM Plex Sans` handles Vietnamese and English operational copy cleanly at compact desktop sizes (`12.5px–24px`), while `JetBrains Mono` with `font-variant-numeric: tabular-nums` locks every count, coordinate, rule code, SHA, and gate stamp onto a rigid vertical grid.
-
-### Hierarchy
-- **Headline** (`700`, `24px`, `1.2` line-height, `-0.02em` tracking, `text-wrap: balance`): Page titles (`Dataset Overview`, `Analysis & Decision`) inside the Gate Verdict Plate and view headers.
-- **Metric** (`700`, `26px`, `1.15` line-height, `JetBrains Mono`, `tnum`): Large ledger counts (`Frames`, `Annotations`, `Blocking Errors`, `Open Warnings`) inside the 4-column telemetry strip (scales to `22px` at `≤768px`).
-- **Title** (`700`, `17px`, `-0.01em` tracking): Major section headings (`Datasets & UAT Presets`, `Decision & Release Gate`).
-- **Subtitle** (`600`–`700`, `15px`, `1.35` line-height): Plate headers (`By Rule`, `By Class`), preset titles, drawer title, and dialog headers.
-- **Body** (`400`, `14px`, `1.5` line-height): Default document text and gate rationale copy (constrained to `68ch` max-width with `text-wrap: pretty`).
-- **Label** (`500`–`600`, `12.5px`–`13px`): Form labels, ledger labels, navigation links, buttons, table cells, and finding descriptions.
-- **Mono Stamp** (`700`, `13px`, `0.05em` tracking, `JetBrains Mono`): Release Gate stamps (`REWORK`, `HOLD`, `RELEASE`, `IDLE`) and 22px Decision verdicts.
-- **Mono Meta** (`500`–`600`, `12px`, `JetBrains Mono`, `tnum`): Severity pills, rule codes, count pills, zoom readout, footer marginalia, and keyboard shortcut badges.
+- **Display (`display` — EB Garamond Italic, `600`, `46px`, `line-height: 0.96`)**: Monumental Release Gate verdict (`REWORK` / `HOLD` / `RELEASE`) in the Left Command Rail — the sole italic serif focal point on the surface.
+- **Headline (`headline` — EB Garamond Roman upright, `600`, `32px`, `line-height: 1.08`, `letter-spacing: 0.005em`)**: Active batch / preset title in the Observatory masthead (strictly upright Roman, zero cursive slant).
+- **Title (`title` — EB Garamond Roman upright, `600`, `19px–23px`, `line-height: 1.15`, `letter-spacing: 0.005em`)**: Section headers (`Phân tích & Chẩn đoán`), spatial stage title, drawer title, and dialog headings (strictly upright Roman).
+- **Metric (`metric` — JetBrains Mono, `700`, `24px`, `tabular-nums`)**: Telemetry counters, clean percentage, and process metric figures.
+- **Body (`body` — IBM Plex Sans, `400/500/600`, `13.5px`, `line-height: 1.5`, max measure `72ch`)**: Bilingual Vietnamese/English prose, rationales, findings messages, and form controls.
+- **Label (`label` — JetBrains Mono, `600`, `11px`, `letter-spacing: 0.08em`, uppercase, `tabular-nums`)**: Coordinate axis ticks, rule codes, severity pills, status tags, and table column headers. Functional text never drops below `11px`.
 
 ### Named Rules
-**The Tabular Data Rule.** Every numeric count, percentage, latency, coordinate (`x, y`), frame index, and rule code uses `.mono` (`JetBrains Mono` with `font-variant-numeric: tabular-nums`) so rows and ledger cells never jitter during live triage or warning sign-off.
+**The 11px Floor Rule.** Every interactive or data-bearing label, badge, tick, and footer readout stays at `≥ 11px` with `tabular-nums` so numbers never jitter during scans or language switches.
+
+**The Diacritic Fidelity Rule.** Editorial serif display faces must ship full Vietnamese glyph coverage (`EB Garamond`) so Vietnamese headings (`Mẫu Demo`, `Phân tích & Chẩn đoán`, `Duyệt cảnh báo`) never fall back to mismatched system serifs.
 
 ## Layout
 
-T022 Auto-QC runs inside a full-viewport desktop application shell (`100vw × 100vh`, `overflow: hidden`) composed of three stacked bands: a `52px` top command bar (`--nav-h`), a flex-growing main workspace, and a `32px` marginalia footer (`--footer-h`).
-
-- **Centered Survey Views (Overview & Analysis):** Scrollable vertical workspace constrained to `max-width: 1120px` with `24px` horizontal/top padding (`40px` bottom) and `24px` vertical section gaps (`16px 14px 32px` and `18px` gap at `≤768px`).
-- **4-Column Telemetry Ledger:** Hairline-divided `repeat(4, minmax(0, 1fr))` grid inside the Gate Verdict Plate; collapses to `2×2` at `≤1024px`.
-- **2×2 Preset Survey Ledger:** Gapless `repeat(2, minmax(0, 1fr))` hairline grid inside a single framed plate; collapses to `1` column at `≤768px`.
-- **Inspect Split-Pane Workbench:** Locked to viewport height (`overflow: hidden`) with a two-column grid (`minmax(0, 1.45fr) minmax(340px, 460px)`) pairing the `1280×720` media stage on the left with a vertically split triage column (`54%` findings list / `46%` inspector dock) on the right. At `≤1024px`, stacks vertically (`minmax(280px, 48vh)` stage above triage).
-- **Analysis Grid:** Two equal columns (`repeat(2, minmax(0, 1fr))`, `16px` gap) for `By Rule` and `By Class` plates; collapses to `1` column at `≤1024px`.
-- **Responsive Navigation (`≤768px`):** Wraps into two rows—brand + right actions on row 1, horizontally scrollable page tabs on row 2—and hides non-essential `sha` marginalia in the footer.
+- **Desktop Observatory Grid (`> 1024px`)**: Full-viewport `100vw × 100vh` shell (`overflow: hidden`) partitioned into a permanent Left Command & Telemetry Rail (`272px` on Overview & Triage; `248px` on Inspect to maximize the `1280×720` photo overlay stage), a fluid scrolling Main Observatory Workspace, and a bottom coordinate marginalia footer (`min-height: 30px`).
+- **Above-the-Fold Priority (Overview)**: Flush Observatory Batch Header → Giant Luminous `1280×720` Spatial Coordinate Stage (`368px` height on desktop) → Hairline-partitioned 2-column Telemetry & Diagnostics Split (`1.32fr` Rule/Class Breakdown vs `0.92fr` Frame Plate Index + Health Ring + 2×2 Counters) → Datasets & UAT Presets Star-Catalog Grid below.
+- **Inspect Workbench**: Split optical darkroom stage (`1fr` pan/zoom image canvas with `touch-action: none`) paired with a `390px` right Findings list + Inspector dock where 1-click `Copy Issue (C)` sits above the fold.
+- **Responsive Collapse (`≤ 1024px`, `≤ 720px`, `≤ 480px`)**: At `≤ 1024px`, the Left Rail converts cleanly into a horizontal top command bar (hiding redundant rail telemetry while `#ov-gate-stamp` carries the verdict); at `≤ 720px`, splits stack to single column with `36px` mobile action targets and fluid auto-height wrapping footer (`0px` horizontal overflow).
 
 ## Elevation & Depth
 
-T022 Auto-QC is **flat by default**. Depth between ground, plates, and recessed chrome is communicated strictly through surface value shifts (`#F4F3EE` ground → `#FFFFFF` plate → `#EAE8E1` recessed bar) and 1px graphite hairlines (`#D6D3CA` / `#9E9A8F`). Box shadows are banned from resting cards, plates, and buttons and appear only on transient overlays that float above the workspace plane.
-
-### Shadow Vocabulary
-- **Drawer Shadow** (`box-shadow: -12px 0 32px rgba(21, 28, 38, 0.16)`, dark: `-16px 0 40px rgba(0, 0, 0, 0.55)`): Applied exclusively to the `360px` slide-over QC Configuration drawer (`.survey-drawer`).
-- **Toast & Dialog Shadow** (`box-shadow: 0 8px 24px rgba(21, 28, 38, 0.18)`, dark: `0 10px 28px rgba(0, 0, 0, 0.55)`): Applied exclusively to floating notifications (`.toast`) and the modal Help dialog (`.survey-dialog`).
+Surfaces are **flat and hairline-partitioned by default**. Visual hierarchy comes from tonal depth (`atlas-rail` → `atlas-night` → `atlas-indigo` → `atlas-chart-blue`) and 1px Glow-Amber structural dividers rather than stacked drop shadows. Shadows appear strictly on floating overlay portals that escape the document plane:
+- **Slide-Over Settings Drawer**: `box-shadow: -18px 0 42px rgba(0, 0, 0, 0.45)` over `rgba(3, 6, 14, 0.65)` scrim.
+- **Help Dialog**: `box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55)` over `rgba(3, 6, 14, 0.72)` backdrop.
+- **Floating Optical Film Loupe**: `box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6)` with crisp `1px solid` Glow-Amber frame.
+- **Toasts**: `box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45)`.
 
 ### Named Rules
-**The Flat-Plate Rule.** Resting plates, ledger cells, tables, and preset grids never carry drop shadows. Separation comes from 1px hairline borders and tonal surface contrast; shadows are reserved solely for the slide-over drawer, modal dialog, and toast notifications.
+**The Hairline Partition Rule.** Workspace regions divide edge-to-edge with `1px` Glow-Amber or Slate hairlines instead of floating rounded white cards on gray gaps.
 
 ## Shapes
 
-The form language is crisp and architectural, using restrained mechanical corners rather than soft pill-heavy consumer cards:
-
-- **Controls, Badges & Stamps (`4px`, `--radius-sm`):** All buttons, inputs, selects, gate stamps, severity pills, viewport tabs, bar-queue buttons, meta chips, and toasts.
-- **Structural Plates & Dialogs (`6px`, `--radius-md`):** Gate Verdict Plate, preset grid container, analysis plates, segmented control track, review cards, payload disclosure, and Help dialog.
-- **Micro Indicators (`2px`–`3px`):** Chart legend dots (`2px`), progress bar tracks/fills (`3px`), filter pills (`3px`), and `<kbd>` caps (`3px`).
-- **Count Pills & Status Dots (`999px` / `50%`):** Numeric count badges (`.nav-pill`, `.count-pill`) and 7px dirty-state dot.
-- **Active Selection Ring:** The active preset cell uses an inset `1.5px` slate-blue ring (`box-shadow: inset 0 0 0 1.5px var(--survey-accent)`) rather than an outer halo, keeping hairline grid alignment exact.
+Sharp, engineered metrology geometry: `2px` (`rounded.xs`) corners on buttons, inputs, tabs, pills, frame plates, and drawers; `4px–6px` reserved sparingly. Circular geometry is reserved exclusively for semantic data encodings — the Batch Health SVG donut, severity legend dots, and ranked-magnitude coordinate rings inside the `1280×720` Spatial Stage. Never place a one-sided accent bar on a rounded container.
 
 ## Components
 
-Controls feel crisp, immediate, and utilitarian—short `150ms ease` transitions (`180ms cubic-bezier(0.16, 1, 0.3, 1)` on preset cells), zero bounce, and `prefers-reduced-motion: reduce` support that collapses durations to `0.01ms`.
-
 ### Buttons
-- **Shape:** Crisp rectangular corners (`4px` radius).
-- **Primary:** Deep Survey Slate-Blue fill (`#1E3A5F`), white text (`#FFFFFF`), `36px` height (`0 16px` padding), `13px` semibold. Hover shifts to `#162C49`. Disabled drops to `0.5` opacity.
-- **Outline / Secondary:** White plate fill (`#FFFFFF`), `1px solid` strong graphite border (`#9E9A8F`), primary ink (`#151C26`), `36px` height (`0 14px` padding). Hover shifts fill to recessed stone (`#EAE8E1`).
-- **Nav Primary (`Run QC`):** Inverted high-contrast white fill (`#FFFFFF`) with graphite ink (`#151C26`) on the slate-blue top bar, `30px` height (`0 13px` padding); displays an inline 12px CSS spinner while running and a 7px amber dirty dot when thresholds change.
-- **Compact & Micro:** `.btn-sm` (`30px` height, `0 11px`) for drawer/toolbar actions; `.btn-micro` (`26px` height, `0 9px`, `12px` type) for `Fit`, `Dismiss`, and `Reset filters`.
-- **Focus:** `2px solid var(--survey-accent)` with `2px` offset (`#93C5FD` inside the dark slate-blue command bar).
+- **Shape:** Engineered precision corners (`2px` radius), `36px` standard height (`30px` small, `25px` micro).
+- **Primary (`button-primary`)**: Star-Amber fill (`#C83217`) with `#FFFFFF` text and `#FF4D2E` border; transitions in `150ms` ease-out to `#AD2811` on hover. Used strictly for the single primary action per view (`Fix N Blocking Errors`, `Copy Issue (C)`, `Apply & Run QC`).
+- **Secondary / Outline (`button-outline`)**: Chart-Blue fill (`#1B2C47`) with Stardust text and Glow-Amber hairline border; brightens to `#24395C` with stronger amber border on hover.
+- **Run QC (`btn-nav-primary`)**: Anchored at the bottom of the Left Rail in recessed navy outline; upgrades to Star-Amber solid fill only when `settingsDirty` is active.
+
+### Severity & Gate Badges
+- **Style:** `11px` bold uppercase `JetBrains Mono`, `2px` radius, tinted fill + matching hairline border (`.sev-error`, `.sev-warning`, `.sev-pass` / `.sev-ack` / `.sev-acked`).
+- **State:** `REWORK` (Star-Amber crimson), `HOLD` (Glow-Amber), `RELEASE` / `ACK` (Observatory Emerald).
+
+### Flush Analytical Plates & Catalog Rows
+- **Corner Style:** Flush `0px` architectural partitions separated by `1px` hairlines (`rgba(255, 179, 107, 0.22)`).
+- **Presets Ledger:** `1px` grid-gap hairline matrix; active dataset illuminates with a `10%` Glow-Amber wash and crisp amber border.
+
+### Inputs, Selects & Drawer Accordions
+- **Style:** Recessed Indigo fill (`#0D1629`), `1px` Glow-Amber hairline border, `2px` radius, Stardust ink (`#F2F2E9`), and `color-scheme`-aware native controls + styled `::file-selector-button`.
+- **Focus:** Border shifts cleanly to `#FFB36B` with `2px solid #FFB36B` `:focus-visible` outline (`2px` offset).
+- **Settings Drawer (`#sidebar`)**: 5 collapsible `<details>` accordions with only Dataset Source & Profile open by default and a single pinned primary CTA in the footer.
 
 ### Navigation
-- **Committed Command Bar:** Full-width `52px` slate-blue rail (`#1E3A5F`, dark: `#0B1324`) with brand lockup (`Auto-QC` + `T022` mono tag), 3 centered page tabs (`Overview`, `Inspect` with finding pill, `Analysis & Decision` with warning pill), and right-aligned live Gate badge, Help `?`, Light/Dark theme toggle, `Settings` drawer button, and `Run QC`.
-- **Active Tab State:** `rgba(255, 255, 255, 0.16)` fill, `rgba(255, 255, 255, 0.22)` 1px border, `#FFFFFF` semibold label.
-- **Marginalia Footer:** Fixed `32px` recessed stone bar displaying `profile` and `sha` on the left, and `Read-only · Local` (on Overview/Analysis) or live `x, y` cursor coordinates + `pos / total` (on Inspect) on the right.
+- **Desktop:** Full-height vertical Left Command Rail with brand compass mark, quick Dataset Switcher, 3 vertical pages (`Overview`, `Inspect`, `Sign-off & Cases`) with active Glow-Amber wash + border, monumental italic Gate readout, and bottom utility strip (`VI/EN`, `?`, Theme, Settings, `Run QC`).
+- **Mobile (`≤ 1024px`):** Collapses into a compact horizontal top bar; Inspect maintains a tight 2-row header with `0px` horizontal overflow.
 
-### Cards / Survey Plates
-- **Corner Style:** `6px` radius (`--radius-md`), `overflow: hidden` when containing hairline sub-grids.
-- **Background & Border:** White plate (`#FFFFFF`) framed by `1px solid #9E9A8F`, with internal sections divided by `1px solid #D6D3CA`.
-- **Internal Padding:** `20px 24px` on the Gate Verdict Plate top, `16px 24px` per telemetry cell, `18px 20px` on standard analysis plates, and `0` (`plate-flush`) when hosting full-bleed tables or warning lists.
-
-### Inputs & Controls
-- **Text & Select Fields:** `34px` height (`30px` for compact triage filters), `0 10px` padding, `4px` radius, `1px solid #9E9A8F` border on white plate fill.
-- **File Upload:** Full-width dashed `1px` graphite border on mineral-stone ground (`6px` padding).
-- **Range Sliders & Checkboxes:** Native controls accented with `accent-color: var(--survey-accent)`.
-- **Segmented Control & Filter Pills:** Recessed stone well (`#EAE8E1`) holding transparent inactive buttons and a crisp white plate (`#FFFFFF`) active button.
-
-### Gate Verdict Plate & Telemetry Ledger (Signature Component)
-- Leads Overview with the batch title, 3-state monospace Gate Stamp (`REWORK` / `HOLD` / `RELEASE` / `IDLE`), concise rationale (`≤68ch`), metadata chips (`Profile`, `Read-Only · Không sửa file gốc`, pass rule), and gate-aware primary/secondary CTAs.
-- Immediately below, a 4-column hairline-ruled ledger displays `Frames`, `Annotations`, `Blocking Errors` (vermilion ink), and `Open Warnings` (amber ink), capped by a recessed stone footer strip carrying inline latency and engine provenance.
-
-### Interactive Rule/Class Bar Queues (Signature Component)
-- Two-line stacked clickable buttons inside `By Rule` and `By Class` plates: full untruncated rule/class label + severity pill + tabular count on line 1, and a `7px` rounded (`3px`) recessed progress track with semantic fill (`sig-error`, `sig-warn`, or `survey-accent`) on line 2. Clicking any bar switches straight to `Inspect` with that filter applied.
+### Luminous 1280×720 Spatial Coordinate Atlas (Signature Component)
+- Interactive `<canvas>` plotting the exact `1280×720` street frame with outer OOB bleed zone (`x > 1280 / y > 720`), Glow-Amber registration corner brackets, scaled bounding/mask footprints, **ranked-magnitude luminous coordinate rings + star cores**, and a live double-ring targeting reticle with crosshair ticks on hover or keyboard stepping (`←` / `→` / `Enter`).
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** lead Overview and Decision screens with the 3-state Release Gate stamp (`REWORK`, `HOLD`, `RELEASE`) and visible Read-Only provenance before secondary charts or tables.
-- **Do** use `1px` graphite hairlines (`#D6D3CA` / `#9E9A8F`) and tonal surface steps (`#F4F3EE` / `#FFFFFF` / `#EAE8E1`) to organize dense telemetry instead of drop-shadow cards.
-- **Do** format every count, coordinate, rule code, SHA, and gate stamp in `JetBrains Mono` with `tabular-nums`.
-- **Do** keep the `1280×720` inspection viewport stage dark (`#10151F`) across both Light and Dark themes.
-- **Do** preserve all semantic signal contrast triples (`ink` on `soft` with `border`) and verify both Light and `[data-theme="dark"]` tokens when adding new states.
+- **Do** keep the `1280×720` Spatial Coordinate Atlas and primary gate action (`#btn-ov-primary`) 100% visible above the fold at `1440×900` and `390×844`.
+- **Do** keep all functional text at `≥ 11px` with `tabular-nums` on every metric, coordinate, and count.
+- **Do** declare `color-scheme` and style native inputs (`::file-selector-button`, checkboxes, `.decision-row-reason`) from tokens so dark mode never leaks white form controls.
+- **Do** preserve all 11 legacy `--orca-*` tokens, `REQUIRED_IDS`, zero-emoji hygiene, and strict Read-Only visual cues verified by `tests/test_orca_ui_assets.py`.
+- **Do** keep touch drag surfaces locked with `touch-action: none` and pointer-capture cleanup, and mobile tap targets `≥ 24px` (`36px+` preferred).
 
 ### Don't:
-- **Don't** apply drop shadows to resting plates, preset tiles, table containers, or buttons — shadows belong only on the slide-over drawer, modal dialog, and toast notifications.
-- **Don't** use vermilion, amber, or forest-green outside Release Gate states, severity pills, warning banners, or severity chart bars.
-- **Don't** introduce decorative emojis, frosted glassmorphism blur cards, or non-interactive charts that dead-end instead of filtering into Inspect.
-- **Don't** truncate rule codes mid-word inside narrow columns; use the two-line stacked bar-queue layout so full rule identifiers stay readable.
-- **Don't** alter raw annotation files or imply write-back actions in UI copy — every control must reflect the strict Read-Only workflow.
+- **Don't** wrap dashboard sections in floating rounded white SaaS cards (`border-radius: 12px` boxes on `#F7F8FA` gray) — use flush hairline-partitioned plates.
+- **Don't** place a kicker/eyebrow above headings or a one-sided accent border on a rounded container.
+- **Don't** dim the entire viewport during QC scans; use the crisp top Glow-Amber scan beam instead.
+- **Don't** introduce emoji glyphs anywhere in `app/web/` HTML, CSS, or JS; use consistent stroke-weight inline SVGs.
