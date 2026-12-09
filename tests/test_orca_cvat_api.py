@@ -23,6 +23,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.delenv("ORCA_ALLOW_CVAT", raising=False)
     monkeypatch.delenv("CVAT_LOCAL_TOKEN", raising=False)
     monkeypatch.delenv("CVAT_ALLOWED_HOSTS", raising=False)
+    monkeypatch.delenv("CVAT_ALLOW_PUBLIC_HTTPS", raising=False)
     orca_server._clear_session_cache()
     return TestClient(orca_server.app)
 

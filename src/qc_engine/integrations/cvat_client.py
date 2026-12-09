@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import io
+import ipaddress
 import os
+import re
+import socket
 import time
 from typing import Any, Optional
 from urllib.parse import urlsplit
@@ -54,6 +57,41 @@ def _resolve_allowed_hosts(allowed_hosts: Optional[set[str]]) -> set[str]:
     return parsed if parsed else set(DEFAULT_ALLOWED_HOSTS)
 
 
+_CVAT_UI_PATH_RE = re.compile(r"/(?:tasks|projects|jobs)(?:/.*)?$")
+
+
+def _is_public_ip(ip_str: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError:
+        return False
+    return (
+        ip.is_global
+        and not ip.is_private
+        and not ip.is_loopback
+        and not ip.is_link_local
+        and not ip.is_multicast
+        and not ip.is_reserved
+        and not ip.is_unspecified
+    )
+
+
+def _is_safe_public_https_host(hostname: str) -> bool:
+    """Allow public HTTPS domains while blocking loopback, private, link-local, and internal hosts."""
+    if not hostname or hostname in {"localhost"} or hostname.endswith((".local", ".internal", ".localhost")):
+        return False
+    try:
+        ipaddress.ip_address(hostname)
+        return _is_public_ip(hostname)
+    except ValueError:
+        pass
+    try:
+        infos = socket.getaddrinfo(hostname, None)
+    except OSError:
+        return "." in hostname
+    return bool(infos) and all(_is_public_ip(info[4][0]) for info in infos)
+
+
 def _host_matches_allowlist(hostname: str, allowed: set[str]) -> bool:
     """Return True if hostname matches an exact entry or safe '*.domain' pattern."""
     if not hostname:
@@ -92,12 +130,17 @@ def validate_cvat_base_url(
 
     hostname = (parsed.hostname or "").lower()
     allowed = _resolve_allowed_hosts(allowed_hosts)
+    allow_public_https = (
+        allowed_hosts is None
+        and os.environ.get("CVAT_ALLOW_PUBLIC_HTTPS", "").strip() == "1"
+    )
     if not _host_matches_allowlist(hostname, allowed):
-        raise CVATForbiddenHostError(
-            f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
-        )
+        if not (allow_public_https and scheme == "https" and _is_safe_public_https_host(hostname)):
+            raise CVATForbiddenHostError(
+                f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
+            )
 
-    normalized_path = parsed.path.rstrip("/")
+    normalized_path = _CVAT_UI_PATH_RE.sub("", parsed.path).rstrip("/")
     return f"{scheme}://{parsed.netloc}{normalized_path}"
 
 

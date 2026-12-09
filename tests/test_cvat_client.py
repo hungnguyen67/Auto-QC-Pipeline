@@ -38,6 +38,31 @@ def test_validate_cvat_base_url_blocks_non_local_hosts(monkeypatch: pytest.Monke
     with pytest.raises(CVATForbiddenHostError):
         validate_cvat_base_url("http://169.254.169.254")
 
+
+def test_validate_cvat_base_url_public_https_mode_and_path_trim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CVAT_ALLOWED_HOSTS", raising=False)
+    monkeypatch.setenv("CVAT_ALLOW_PUBLIC_HTTPS", "1")
+
+    assert validate_cvat_base_url("https://cvat.edufun.ai/tasks") == "https://cvat.edufun.ai"
+    assert (
+        validate_cvat_base_url("https://app.cvat.ai/tasks/12/jobs/34")
+        == "https://app.cvat.ai"
+    )
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("http://cvat.edufun.ai")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://169.254.169.254")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://10.0.0.5")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://192.168.1.10")
+
     with pytest.raises(CVATForbiddenHostError):
         validate_cvat_base_url("ftp://localhost:8080")
 
@@ -61,6 +86,31 @@ def test_validate_cvat_base_url_supports_allowlist_and_safe_wildcards(
 
     with pytest.raises(CVATForbiddenHostError):
         validate_cvat_base_url("http://169.254.169.254")
+
+
+def test_validate_cvat_base_url_public_https_mode_and_path_trim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("CVAT_ALLOWED_HOSTS", raising=False)
+    monkeypatch.setenv("CVAT_ALLOW_PUBLIC_HTTPS", "1")
+
+    assert validate_cvat_base_url("https://cvat.edufun.ai/tasks") == "https://cvat.edufun.ai"
+    assert (
+        validate_cvat_base_url("https://app.cvat.ai/tasks/12/jobs/34")
+        == "https://app.cvat.ai"
+    )
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("http://cvat.edufun.ai")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://169.254.169.254")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://10.0.0.5")
+
+    with pytest.raises(CVATForbiddenHostError):
+        validate_cvat_base_url("https://192.168.1.10")
 
 
 def test_client_disallows_redirects_and_sends_token_header() -> None:
