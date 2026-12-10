@@ -190,7 +190,30 @@ class CaseMessageRequest(BaseModel):
     role: str
     text: str
 
+def _ensure_postgres_schema() -> None:
+    if not get_database_url():
+        return
+    if os.environ.get("T022_AUTO_MIGRATE", "1") == "0":
+        return
+    pool = get_pool()
+    with pool.connection() as conn:
+        row = conn.execute("SELECT to_regclass('public.cases')").fetchone()
+        if row is not None and row[0] is not None:
+            return
+    from alembic import command
+    from alembic.config import Config
+
+    alembic_cfg = Config(str(ROOT / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(ROOT / "migrations"))
+    command.upgrade(alembic_cfg, "head")
+
+
 app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
+
+
+@app.on_event("startup")
+def _on_startup() -> None:
+    _ensure_postgres_schema()
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
