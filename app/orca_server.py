@@ -292,6 +292,42 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "images_dir": mentor_root / "03_profile_c_bdd100k" / "images",
             "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
         },
+        {
+            "id": "extra_smoke_a",
+            "label": "Profile A · Extra Smoke",
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "ann_path": mentor_root / "04_extra_smoke" / "annotations.xml",
+            "images_dir": mentor_root / "04_extra_smoke" / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "drive_smoke",
+            "label": "Profile A · Drive Smoke (25 cases)",
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "ann_path": mentor_root / "05_drive_smoke" / "annotations.xml",
+            "images_dir": mentor_root / "05_drive_smoke" / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "drive_smoke_b",
+            "label": "Profile B · Drive Smoke SemSeg",
+            "profile": "cvat_semantic_seg",
+            "dataset_format": "cvat_xml",
+            "ann_path": mentor_root / "06_profile_b_semseg" / "annotations.xml",
+            "images_dir": mentor_root / "06_profile_b_semseg" / "images",
+            "ins_seg_dir": None,
+        },
+        {
+            "id": "drive_smoke_c",
+            "label": "Profile C · Drive Smoke BDD100K",
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "ann_path": mentor_root / "07_profile_c_bdd100k" / "annotations.json",
+            "images_dir": mentor_root / "07_profile_c_bdd100k" / "images",
+            "ins_seg_dir": mentor_root / "07_profile_c_bdd100k" / "ins_seg",
+        },
     ]
     return {c["id"]: c for c in candidates if c["ann_path"].is_file()}
 

@@ -1,0 +1,14 @@
+﻿anh,doi_tuong,loai_ca,ma_loi_ky_vong,muc_do,mo_ta_tieng_viet
+B01.jpg,"road 0,0;1280,0;1280,720;0,720",Ca âm khó,KHONG_BAO_LOI,PASS,"Road phủ toàn ảnh z=0, car nằm lớp z=1, không chồng lấn, đủ bao phủ"
+B01.jpg,"car 400,360;600,360;600,480;400,480",Ca âm khó,KHONG_BAO_LOI,PASS,"Car polygon z=1 đè lên road, khác z_order nên không bị báo chồng lấn"
+B02.jpg,"road 0,320;700,320;700,720;0,720",Ca dương,SEMSEG_CLASS_OVERLAP,ERROR,Road và sidewalk cùng z=0 chồng lấn > 25 px²
+B02.jpg,"sidewalk 600,320;1280,320;1280,720;600,720",Ca dương,SEMSEG_CLASS_OVERLAP,ERROR,Sidewalk chồng lên road cùng z=0
+B02.jpg,"sky 0,0;1280,0;1280,319;0,319",Ca âm khó,KHONG_BAO_LOI,PASS,"Sky phủ vùng trên, không chồng lấn road/sidewalk"
+B03.jpg,"sky 0,0;1280,0;1280,720;0,720",Ca âm khó,KHONG_BAO_LOI,PASS,"Sky nền toàn ảnh, màu chuẩn"
+B03.jpg,"building 0,0;400,0;400,260;0,260",Ca dương,COLOR_MAP_MISMATCH,WARNING,Building dùng sai màu #999999 (chuẩn #464646)
+B04.jpg,"road 0,360;1280,360;1280,720;0,720",Ca dương,SEMSEG_UNLABELED_GAPS,WARNING,"Chỉ gán nửa dưới, hơn 5% pixel chưa gán nhãn"
+B05.jpg,"road 0,0;1280,0;1280,720;0,720",Ca âm khó,KHONG_BAO_LOI,PASS,Road nền toàn ảnh
+B05.jpg,"car 400,360;600,360;600,480;400,480",Ca dương,INSTANCE_OVERLAP_OR_DUPLICATE,WARNING,Hai instance cùng class car chồng lấn tại z=1
+B05.jpg,"car 410,365;595,365;595,478;410,478",Ca dương,INSTANCE_OVERLAP_OR_DUPLICATE,WARNING,Car nhân bản chồng lên car gốc
+B06.jpg,"road 0,0;1280,0;1280,720;0,720",Ca âm khó,KHONG_BAO_LOI,PASS,"Road phủ toàn ảnh, màu chuẩn"
+B06.jpg,"building 0,0;400,0;400,260;0,260",Ca âm khó,KHONG_BAO_LOI,PASS,"Building z=1 màu chuẩn, không chồng lấn cùng lớp"
