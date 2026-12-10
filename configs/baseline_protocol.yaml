@@ -1,0 +1,5 @@
+manual_sec_per_frame: 45.0
+human_verify_sec_per_finding: 5.0
+warmup_runs: 1
+timed_runs: 5
+source_note: "Quy trình check 02 lần thủ công trên ảnh đường phố 1280x720 (ước lượng tham chiếu khi chưa có --manual-log)"
