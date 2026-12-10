@@ -143,9 +143,9 @@ def _write_pilot_real_fixture(base: Path) -> tuple[Path, Path, Path]:
     )
     manual_log = pilot_dir / "manual_log.csv"
     manual_log.write_text(
-        "reviewer_name,mode,suite_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes\n"
-        "Tester,manual_only,TS_PILOT_REAL,2,100,1,1,1,Soi tay\n"
-        "Tester,autoqc_assisted,TS_PILOT_REAL,2,25,1,1,0,AutoQC\n",
+        "reviewer_name,mode,suite_id,job_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes\n"
+        "Tester,manual_only,TS_PILOT_REAL,JOB-001,2,100,1,1,1,Soi tay\n"
+        "Tester,autoqc_assisted,TS_PILOT_REAL,JOB-001,2,25,1,1,0,AutoQC\n",
         encoding="utf-8",
     )
     guideline_path = pilot_dir / "GUIDELINE_TEST1.md"
@@ -231,6 +231,9 @@ def test_compare_baselines_pilot_real_with_guideline_and_manual_log(tmp_path: Pa
     assert by_sys["T022_AutoQC"]["hard_neg_fp"] == 0
     assert set(by_sys) == {"B0_Manual_Checklist", "T022_AutoQC"}
     assert payload["pilot_workflow_comparison"]["delta"]["speedup"] == 4.0
+    assert payload["pilot_workflow_comparison"]["manual_only"]["returned_rounds_per_job"] == 1.0
+    assert payload["pilot_workflow_comparison"]["autoqc_assisted"]["returned_rounds_per_job"] == 0.0
+    assert payload["pilot_workflow_comparison"]["by_suite"][0]["job_id"] == "JOB-001"
     md_text = md_path.read_text(encoding="utf-8")
     assert "GUIDELINE_TEST1.md" in md_text
     assert "Auto-QC + Reviewer" in md_text

@@ -73,6 +73,7 @@ class ManualLogEntry:
     total_real_errors: int
     returned_rounds: int
     notes: str
+    job_id: str = ""
 
 
 @dataclass
@@ -245,38 +246,42 @@ def load_manual_log(csv_path: Path) -> list[ManualLogEntry]:
             if not reviewer or not suite_id:
                 raise ValueError(f"{path}:{line_no}: reviewer_name and suite_id must be non-empty")
 
-            entries.append(
-                ManualLogEntry(
-                    reviewer_name=reviewer,
-                    mode=mode,  # type: ignore[arg-type]
-                    suite_id=suite_id,
-                    frame_count=_parse_non_neg_int(
-                        str(row.get("frame_count") or ""), col="frame_count", path=path, line_no=line_no
-                    ),
-                    total_seconds=_parse_non_neg_float(
-                        str(row.get("total_seconds") or ""), col="total_seconds", path=path, line_no=line_no
-                    ),
-                    errors_caught_before_cross_review=_parse_non_neg_int(
-                        str(row.get("errors_caught_before_cross_review") or ""),
-                        col="errors_caught_before_cross_review",
-                        path=path,
-                        line_no=line_no,
-                    ),
-                    total_real_errors=_parse_non_neg_int(
-                        str(row.get("total_real_errors") or ""),
-                        col="total_real_errors",
-                        path=path,
-                        line_no=line_no,
-                    ),
-                    returned_rounds=_parse_non_neg_int(
-                        str(row.get("returned_rounds") or ""),
-                        col="returned_rounds",
-                        path=path,
-                        line_no=line_no,
-                    ),
-                    notes=str(row.get("notes") or "").strip(),
-                )
+            entry = ManualLogEntry(
+                reviewer_name=reviewer,
+                mode=mode,  # type: ignore[arg-type]
+                suite_id=suite_id,
+                frame_count=_parse_non_neg_int(
+                    str(row.get("frame_count") or ""), col="frame_count", path=path, line_no=line_no
+                ),
+                total_seconds=_parse_non_neg_float(
+                    str(row.get("total_seconds") or ""), col="total_seconds", path=path, line_no=line_no
+                ),
+                errors_caught_before_cross_review=_parse_non_neg_int(
+                    str(row.get("errors_caught_before_cross_review") or ""),
+                    col="errors_caught_before_cross_review",
+                    path=path,
+                    line_no=line_no,
+                ),
+                total_real_errors=_parse_non_neg_int(
+                    str(row.get("total_real_errors") or ""),
+                    col="total_real_errors",
+                    path=path,
+                    line_no=line_no,
+                ),
+                returned_rounds=_parse_non_neg_int(
+                    str(row.get("returned_rounds") or ""),
+                    col="returned_rounds",
+                    path=path,
+                    line_no=line_no,
+                ),
+                notes=str(row.get("notes") or "").strip(),
+                job_id=str(row.get("job_id") or suite_id).strip() or suite_id,
             )
+            if entry.errors_caught_before_cross_review > entry.total_real_errors:
+                raise ValueError(
+                    f"{path}:{line_no}: errors_caught_before_cross_review cannot exceed total_real_errors"
+                )
+            entries.append(entry)
     return entries
 
 

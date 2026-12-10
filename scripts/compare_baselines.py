@@ -95,6 +95,7 @@ def _discover_suites(
     pilot_dir: Path,
     config: QCConfig,
     pilot_seg_dir: Path = Path("work/pilot_segment"),
+    pilot_bdd_dir: Path = Path("work/bdd100k_pilot_300"),
     pilot_cfg: Optional[QCConfig] = None,
     pilot_seg_cfg: Optional[QCConfig] = None,
     pilot_guideline_name: Optional[str] = None,
@@ -161,6 +162,16 @@ def _discover_suites(
             "ann": "annotations.xml",
             "manifest": "MANIFEST_GROUNDTRUTH.csv",
             "has_ins_seg": False,
+        },
+        "pilot_bdd": {
+            "suite_id": "TS_PILOT_BDD_VAL_300",
+            "label": "Pilot BDD100K val · 300 ảnh phân tầng + instance masks",
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "dir": pilot_bdd_dir,
+            "ann": "annotations.json",
+            "manifest": "MANIFEST_GROUNDTRUTH.csv",
+            "has_ins_seg": True,
         },
     }
 
@@ -556,7 +567,9 @@ def _build_pilot_workflow_summary(manual_logs: Optional[list[ManualLogEntry]]) -
         caught = sum(e.errors_caught_before_cross_review for e in entries)
         total_real = sum(e.total_real_errors for e in entries)
         rounds = sum(e.returned_rounds for e in entries)
+        jobs = len({e.job_id or e.suite_id for e in entries})
         return {
+            "job_count": jobs,
             "frame_count": frames,
             "total_seconds": round(secs, 2),
             "sec_per_frame": round(secs / frames, 2) if frames > 0 else 0.0,
@@ -564,17 +577,50 @@ def _build_pilot_workflow_summary(manual_logs: Optional[list[ManualLogEntry]]) -
             "total_real_errors": total_real,
             "catch_rate": round(caught / total_real, 4) if total_real > 0 else 0.0,
             "returned_rounds": rounds,
+            "returned_rounds_per_job": round(rounds / jobs, 2) if jobs > 0 else 0.0,
         }
 
     def _pair_summary(m_entries: list[ManualLogEntry], a_entries: list[ManualLogEntry]) -> dict[str, Any]:
         m_agg = _agg(m_entries)
         a_agg = _agg(a_entries)
+        m_jobs = {e.job_id or e.suite_id for e in m_entries}
+        a_jobs = {e.job_id or e.suite_id for e in a_entries}
+        if m_jobs != a_jobs:
+            raise ValueError(
+                "Manual Only and Auto-QC + Reviewer must have matching job_id values: "
+                f"manual={sorted(m_jobs)}, assisted={sorted(a_jobs)}"
+            )
+        for job_id in sorted(m_jobs):
+            m_job = [e for e in m_entries if (e.job_id or e.suite_id) == job_id]
+            a_job = [e for e in a_entries if (e.job_id or e.suite_id) == job_id]
+            if len(m_job) != 1 or len(a_job) != 1:
+                raise ValueError(f"Expected one timing row per mode for job_id={job_id!r}")
+            if (m_job[0].frame_count, m_job[0].total_real_errors) != (
+                a_job[0].frame_count, a_job[0].total_real_errors
+            ):
+                raise ValueError(
+                    "Both workflows for a job must use the same frame_count and adjudicated error total; "
+                    f"job_id={job_id!r}"
+                )
+        if m_agg["frame_count"] != a_agg["frame_count"]:
+            raise ValueError(
+                "Manual Only and Auto-QC + Reviewer must cover the same number of frames "
+                f"for paired pilot job(s): {m_agg['frame_count']} != {a_agg['frame_count']}"
+            )
+        if m_agg["total_real_errors"] != a_agg["total_real_errors"]:
+            raise ValueError(
+                "Manual Only and Auto-QC + Reviewer must use the same adjudicated error count "
+                f"for paired pilot job(s): {m_agg['total_real_errors']} != {a_agg['total_real_errors']}"
+            )
         m_sec = float(m_agg["total_seconds"])
         a_sec = float(a_agg["total_seconds"])
         speedup = round(m_sec / a_sec, 4) if a_sec > 0 else 0.0
         time_saved_pct = round((m_sec - a_sec) / m_sec, 4) if m_sec > 0 else 0.0
         catch_gain_pct = round(float(a_agg["catch_rate"]) - float(m_agg["catch_rate"]), 4)
         rounds_delta = int(a_agg["returned_rounds"]) - int(m_agg["returned_rounds"])
+        rounds_per_job_delta = round(
+            float(a_agg["returned_rounds_per_job"]) - float(m_agg["returned_rounds_per_job"]), 2
+        )
         return {
             "manual_only": m_agg,
             "autoqc_assisted": a_agg,
@@ -583,22 +629,24 @@ def _build_pilot_workflow_summary(manual_logs: Optional[list[ManualLogEntry]]) -
                 "time_saved_pct": time_saved_pct,
                 "catch_rate_gain_pct": catch_gain_pct,
                 "returned_rounds_delta": rounds_delta,
+                "returned_rounds_per_job_delta": rounds_per_job_delta,
             },
         }
 
     overall_summary = _pair_summary(manual_rows, assisted_rows)
-    seen_suites: list[str] = []
+    seen_jobs: list[str] = []
     for entry in manual_logs:
-        if entry.suite_id not in seen_suites:
-            seen_suites.append(entry.suite_id)
-
+        job_id = entry.job_id or entry.suite_id
+        if job_id not in seen_jobs:
+            seen_jobs.append(job_id)
     by_suite: list[dict[str, Any]] = []
-    for sid in seen_suites:
-        m_sid = [e for e in manual_rows if e.suite_id == sid]
-        a_sid = [e for e in assisted_rows if e.suite_id == sid]
+    for job_id in seen_jobs:
+        m_sid = [e for e in manual_rows if (e.job_id or e.suite_id) == job_id]
+        a_sid = [e for e in assisted_rows if (e.job_id or e.suite_id) == job_id]
         if m_sid and a_sid:
             item = _pair_summary(m_sid, a_sid)
-            item["suite_id"] = sid
+            item["job_id"] = job_id
+            item["suite_id"] = m_sid[0].suite_id
             by_suite.append(item)
 
     overall_summary["by_suite"] = by_suite
@@ -700,6 +748,7 @@ def _render_vietnamese_report(
                 f"| **Hệ số tăng tốc (`Speedup`)** | `1.00x` | **`{delta['speedup']:.2f}x`** | **`{delta['speedup']:.2f}x`** |",
                 f"| **Bắt lỗi trước Cross-Review** | `{m_only['errors_caught']}/{m_only['total_real_errors']}` ({_fmt_pct(m_only['catch_rate'])}) | **`{a_only['errors_caught']}/{a_only['total_real_errors']}` ({_fmt_pct(a_only['catch_rate'])})** | **+{_fmt_pct(delta['catch_rate_gain_pct'])}** |",
                 f"| **Số vòng bị trả lại (`returned_rounds`)** | `{m_only['returned_rounds']}` | **`{a_only['returned_rounds']}`** | **{rounds_delta_str}** |",
+                f"| **Vòng trả lại trung bình / job** | `{m_only['returned_rounds_per_job']}` ({m_only['job_count']} job) | **`{a_only['returned_rounds_per_job']}` ({a_only['job_count']} job)** | **`{delta['returned_rounds_per_job_delta']:+.2f}` vòng/job |",
             ]
         )
         by_suite = pilot_workflow.get("by_suite", [])
@@ -709,7 +758,7 @@ def _render_vietnamese_report(
                     "",
                     "### Chi tiết Quy trình Theo Từng Pilot",
                     "",
-                    "| Suite | Frames | Manual Only (s) | Auto-QC + Reviewer (s) | Speedup | Bắt lỗi (Manual → Auto-QC+Người) | Vòng trả lại |",
+                    "| Job | Frames | Manual Only (s) | Auto-QC + Reviewer (s) | Speedup | Bắt lỗi (Manual → Auto-QC+Người) | Vòng trả lại (Manual → Auto) |",
                     "| :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
                 ]
             )
@@ -718,11 +767,11 @@ def _render_vietnamese_report(
                 sa = item["autoqc_assisted"]
                 sd = item["delta"]
                 lines.append(
-                    f"| `{item['suite_id']}` | `{sm['frame_count']}` | `{sm['total_seconds']:.0f}s` | "
+                    f"| `{item['job_id']}` | `{sm['frame_count']}` | `{sm['total_seconds']:.0f}s` | "
                     f"`{sa['total_seconds']:.0f}s` | **`{sd['speedup']:.2f}x`** | "
                     f"`{sm['errors_caught']}/{sm['total_real_errors']}` ({_fmt_pct(sm['catch_rate'])}) → "
                     f"**`{sa['errors_caught']}/{sa['total_real_errors']}` ({_fmt_pct(sa['catch_rate'])})** | "
-                    f"`{sm['returned_rounds']} → {sa['returned_rounds']}` |"
+                    f"`{sm['returned_rounds']} → {sa['returned_rounds']}` ({sm['returned_rounds_per_job']} → {sa['returned_rounds_per_job']} /job) |"
                 )
         section_idx += 1
 
@@ -761,13 +810,13 @@ def _render_vietnamese_report(
             [
                 f"## {section_idx}. Nhật ký Đo Thời gian Người thật (`--manual-log`)",
                 "",
-                "| Reviewer | Mode | Suite | Frames | Thời gian (s) | Bắt trước Cross-Review | Returned Rounds | Ghi chú |",
-                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |",
+                "| Reviewer | Mode | Suite | Job | Frames | Thời gian (s) | Bắt trước Cross-Review | Returned Rounds | Ghi chú |",
+                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |",
             ]
         )
         for entry in manual_logs:
             lines.append(
-                f"| `{entry.reviewer_name}` | `{entry.mode}` | `{entry.suite_id}` | "
+                f"| `{entry.reviewer_name}` | `{entry.mode}` | `{entry.suite_id}` | `{entry.job_id or entry.suite_id}` | "
                 f"`{entry.frame_count}` | `{entry.total_seconds:.0f}` | "
                 f"`{entry.errors_caught_before_cross_review}/{entry.total_real_errors}` | "
                 f"`{entry.returned_rounds}` | {entry.notes} |"
@@ -813,6 +862,7 @@ def run_benchmark_comparison(
     bench_dir: Path = Path("work/bdd100k_benchmark/set_a_injected"),
     pilot_dir: Path = Path("work/pilot_cvat_real"),
     pilot_seg_dir: Path = Path("work/pilot_segment"),
+    pilot_bdd_dir: Path = Path("work/bdd100k_pilot_300"),
     config_path: Path = Path("configs/qc_config.yaml"),
     guideline_path: Optional[Path] = None,
     pilot_seg_guideline_path: Optional[Path] = None,
@@ -844,6 +894,7 @@ def run_benchmark_comparison(
         bench_dir=bench_dir,
         pilot_dir=pilot_dir,
         pilot_seg_dir=pilot_seg_dir,
+        pilot_bdd_dir=pilot_bdd_dir,
         config=base_cfg,
         pilot_cfg=pilot_cfg,
         pilot_seg_cfg=pilot_seg_cfg,
@@ -988,6 +1039,8 @@ def run_benchmark_comparison(
 
 
 def main(argv: Optional[list[str]] = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(
         description="Compare T022 Auto-QC against Manual QC (B0) across test suites."
     )
@@ -995,7 +1048,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--suites",
         type=str,
         default="all",
-        help="Comma-separated suite keys: all, ts01, ts02, ts03, bench_a, pilot_real, pilot_segment.",
+        help="Comma-separated suite keys: all, ts01, ts02, ts03, bench_a, pilot_real, pilot_segment, pilot_bdd.",
     )
     parser.add_argument("--data-root", type=Path, default=Path("private/mentor_test"))
     parser.add_argument(
@@ -1012,6 +1065,12 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--pilot-seg-dir",
         type=Path,
         default=Path("work/pilot_segment"),
+    )
+    parser.add_argument(
+        "--pilot-bdd-dir",
+        type=Path,
+        default=Path("work/bdd100k_pilot_300"),
+        help="Selected BDD100K val pilot directory containing images/, ins_seg/, annotations.json and MANIFEST_GROUNDTRUTH.csv.",
     )
     parser.add_argument("--config", type=Path, default=Path("configs/qc_config.yaml"))
     parser.add_argument("--guideline", type=Path, default=None)
@@ -1037,6 +1096,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         bench_dir=args.bench_dir,
         pilot_dir=args.pilot_dir,
         pilot_seg_dir=args.pilot_seg_dir,
+        pilot_bdd_dir=args.pilot_bdd_dir,
         config_path=args.config,
         guideline_path=args.guideline,
         pilot_seg_guideline_path=args.pilot_seg_guideline,

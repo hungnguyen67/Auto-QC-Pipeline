@@ -1,1 +1,1 @@
-reviewer_name,mode,suite_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes
+reviewer_name,mode,suite_id,job_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes

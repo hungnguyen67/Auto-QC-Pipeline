@@ -19,13 +19,15 @@
       display: none !important;
     }
 
-    body.mode-app #landing-shell {
+    body:not(.mode-app) #orca-shell,
+    body:not(.mode-roles) #role-picker,
+    body:not(.mode-landing) #landing-shell {
       display: none !important;
     }
   </style>
 </head>
 
-<body class="mode-app">
+<body>
   <!-- ====================================================================
        PART 1: OUTER SHELL — OBSERVATORY SPLIT STAGE LANDING (#landing-shell)
        ==================================================================== -->
@@ -86,7 +88,7 @@
           </svg>
           <span class="l-snd-lbl">SFX</span>
         </button>
-        <button type="button" class="l-btn" data-enter-app>Mở bàn soi <span class="arr" aria-hidden="true">→</span></button>
+        <button type="button" class="l-btn" data-enter-app>Chọn vai trò <span class="arr" aria-hidden="true">→</span></button>
       </div>
     </nav>
 
@@ -125,7 +127,7 @@
           <span class="l3">Người kiểm <em>ý&nbsp;nghĩa.</em></span>
         </h1>
         <div class="l-hero-cta">
-          <button type="button" class="l-btn" data-enter-app>Mở bàn soi <span class="arr" aria-hidden="true">→</span></button>
+          <button type="button" class="l-btn" data-enter-app>Chọn vai trò <span class="arr" aria-hidden="true">→</span></button>
           <a class="l-btn ghost" href="#specimens">Xem lỗi nó bắt</a>
         </div>
       </div>
@@ -299,7 +301,7 @@
       <section class="l-cta">
         <div class="l-cta-box" data-rv="up">
           <h3>Thả lô ảnh vào. <i>Nhận phán quyết.</i></h3>
-          <button type="button" class="l-btn" data-enter-app>Mở bàn soi với mẫu demo <span class="arr" aria-hidden="true">→</span></button>
+          <button type="button" class="l-btn" data-enter-app>Chọn vai trò <span class="arr" aria-hidden="true">→</span></button>
         </div>
       </section>
     </main>
@@ -315,6 +317,15 @@
   <!-- ====================================================================
        PART 2: INNER WEB TOOL — SURVEY WORKBENCH (#orca-shell)
        ==================================================================== -->
+  <main id="role-picker" aria-labelledby="role-heading">
+    <a href="/landing">← Trang giới thiệu</a>
+    <h1 id="role-heading">Chọn vai trò</h1>
+    <div class="role-options">
+      <a href="/?role=QC"><strong>QC</strong><span>Kiểm tra lô nhãn, soi lỗi, duyệt cảnh báo và xuất báo cáo.</span></a>
+      <a href="/?role=Annotation"><strong>Annotation</strong><span>Kết nối CVAT, xem phản hồi của QC và trao đổi về nhãn cần sửa.</span></a>
+      <a href="/?role=Lead"><strong>Lead</strong><span>Xem ca QC chuyển lên, trao đổi với nhóm và ghi phán quyết.</span></a>
+    </div>
+  </main>
   <div class="orca-shell sidebar-collapsed" id="orca-shell" data-active-view="overview">
     <a class="skip-link" href="#main-workspace" data-i18n="skip_main">Chuyển tới nội dung chính</a>
     <!-- Observatory Left Command & Telemetry Rail -->
@@ -341,12 +352,7 @@
           </a>
         </div>
         <span class="nav-sep" aria-hidden="true">/</span>
-        <div class="nav-dataset-wrap">
-          <select id="nav-preset-select" class="nav-dataset-select" aria-label="Chuyển nhanh bộ dữ liệu"
-            title="Chuyển nhanh bộ dữ liệu">
-            <option value="__demo__">Demo Sample</option>
-          </select>
-        </div>
+        <a class="btn-outline btn-sm" href="/?role"><span id="workspace-role"></span> · <span data-i18n="switch_role">Đổi vai trò</span></a>
       </div>
 
       <nav class="survey-nav-center" aria-label="Primary pages">
@@ -682,27 +688,14 @@
           <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Datasets and presets">
             <div class="section-header">
               <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; Presets</h2>
-              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  aria-hidden="true">
-                  <path d="M12 16V4m0 0l-4 4m4-4l4 4" />
-                  <path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />
-                </svg>
-                <span data-i18n="btn_upload_zip">Tải lên XML / ZIP</span>
+              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload" data-i18n="btn_choose_dataset">
+                Chọn bộ dữ liệu
               </button>
             </div>
 
-            <div id="overview-presets-grid" class="preset-grid">
-              <div class="preset-row">
-                <div class="preset-row-head">
-                  <h3 class="preset-title">Demo Sample</h3>
-                  <span class="preset-badge mono">Profile A</span>
-                </div>
-                <div class="preset-row-foot">
-                  <span class="preset-meta mono">cvat_xml</span>
-                  <button type="button" class="link-action" data-view-jump="workbench">Soi lỗi</button>
-                </div>
-              </div>
+            <div class="dataset-current">
+              <span data-i18n="dataset_current_label">Nguồn đang chọn</span>
+              <strong id="overview-source-name">Demo Sample</strong>
             </div>
           </section>
         </div>
@@ -756,20 +749,13 @@
             <div class="section-header section-header-wrap">
               <h2 class="section-title" data-i18n="esc_inbox_title">Hộp thư ca khó &amp; Sổ phán quyết</h2>
               <div class="triage-role-toolbar">
-                <label for="triage-role-select" class="triage-role-label" data-i18n="esc_role_label">Vai trò</label>
-                <select id="triage-role-select" class="survey-select-sm" aria-label="Vai trò người thực hiện">
-                  <option value="Annotator">Annotator</option>
-                  <option value="QC">QC</option>
-                  <option value="Lead">Lead</option>
-                  <option value="Modeling">Modeling</option>
-                </select>
                 <button type="button" id="btn-refresh-cases" class="btn-outline btn-sm" data-i18n="esc_refresh">Làm mới</button>
               </div>
             </div>
             <div class="survey-plate plate-flush">
               <div id="cases-list" class="cases-list"></div>
               <div id="case-ruling-form" class="ruling-form-panel is-hidden">
-                <div class="review-label" data-i18n="esc_ruling_form_title">Ghi phán quyết (chỉ Lead / Modeling)</div>
+                <div class="review-label" data-i18n="esc_ruling_form_title">Ghi phán quyết</div>
                 <div class="ruling-form-row">
                   <select id="select-ruling-case" class="survey-select" aria-label="Select open case"></select>
                   <select id="select-ruling-decision" class="survey-select" aria-label="Ruling decision">
@@ -916,6 +902,10 @@
                   </summary>
                   <div id="case-escalation-box" class="escalation-body">
                     <div id="precedent-banner" class="precedent-banner is-hidden"></div>
+                    <div class="field">
+                      <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
+                      <input id="input-actor-name" type="text" class="survey-input" placeholder="Tên hiển thị" />
+                    </div>
                     <textarea id="input-case-question" class="survey-input survey-textarea" rows="3"
                       placeholder="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này..." data-i18n-ph="ph_case_question"
                       data-i18n-aria="ph_case_question" aria-label="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này"></textarea>
@@ -954,29 +944,34 @@
 
       <div class="drawer-scroll">
         <!-- Group 1 (Open by default): Dataset Source & Profile -->
-        <details class="drawer-accordion" open>
+        <details class="drawer-accordion" id="dataset-source-accordion" open>
           <summary class="drawer-accordion-summary">
             <span class="drawer-group-title" data-i18n="grp_dataset_source">Nguồn dữ liệu &amp; Hồ sơ</span>
           </summary>
           <div class="drawer-group drawer-accordion-body">
-            <div class="field">
+            <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
+              <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
+              <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
+            </div>
+            <div id="sample-source-panel">
+            <div class="field" id="field-sample-preset">
               <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
               <select id="select-preset" class="survey-select">
                 <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
               </select>
             </div>
+            <p class="field-hint" data-i18n="preset_controls_hint">Preset tự chọn loại dữ liệu và hồ sơ QC phù hợp.</p>
             <div class="drawer-row-actions">
               <button type="button" id="btn-run-preset" class="btn-outline btn-sm" data-i18n="btn_load_preset">Nạp Preset</button>
-              <button type="button" id="btn-use-demo" class="btn-outline btn-sm" data-i18n="btn_demo_sample">Mẫu Demo</button>
             </div>
-
+            </div>
+            <div id="upload-source-panel" class="is-hidden">
             <div class="field">
               <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
               <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
             </div>
-            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
-
-            <div class="field">
+            <p class="field-hint" data-i18n="dataset_upload_hint">Chọn file XML, JSON hoặc ZIP có annotation và ảnh đi kèm.</p>
+            <div class="field" id="field-qc-profile">
               <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
               <select id="select-profile" class="survey-select">
                 <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
@@ -984,27 +979,43 @@
                 <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
               </select>
             </div>
-            <div class="field">
+            <div class="field" id="field-data-format">
               <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
               <select id="select-format" class="survey-select">
                 <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
                 <option value="bdd100k">BDD100K JSON (bdd100k)</option>
               </select>
             </div>
-
-            <div class="field">
-              <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
-              <input id="input-images-dir" type="text" class="survey-input mono"
-                placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
-              <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
+            <div class="field" id="field-task-type">
+              <label for="select-task-type" data-i18n="dataset_task_type">Loại dữ liệu cần QC</label>
+              <select id="select-task-type" class="survey-select">
+                <option value="bbox" data-i18n="dataset_task_bbox">BBox</option>
+                <option value="segmentation" data-i18n="dataset_task_segmentation">Segmentation</option>
+                <option value="combined" selected data-i18n="dataset_task_combined">BBox + Segmentation</option>
+              </select>
             </div>
+            <details class="drawer-accordion dataset-advanced">
+              <summary class="drawer-accordion-summary">
+                <span class="drawer-group-title" data-i18n="dataset_advanced">Tùy chọn nâng cao</span>
+              </summary>
+              <div class="drawer-group drawer-accordion-body">
+                <div class="field">
+                  <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
+                  <input id="input-images-dir" type="text" class="survey-input mono"
+                    placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
+                  <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
+                </div>
+                <div class="field is-hidden" id="field-ins-seg-dir">
+                  <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
+                  <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
+                    data-i18n-ph="ph_ins_seg_dir" />
+                </div>
+              </div>
+            </details>
+            </div>
+            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
+
             <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
-
-            <div class="field is-hidden" id="field-ins-seg-dir">
-              <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
-              <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
-                data-i18n-ph="ph_ins_seg_dir" />
-            </div>
           </div>
         </details>
 
@@ -1050,7 +1061,7 @@
         </details>
 
         <!-- Group 3 (Collapsed): CVAT Local Connection -->
-        <details class="drawer-accordion">
+        <details class="drawer-accordion" id="cvat-connection-panel">
           <summary class="drawer-accordion-summary">
             <span class="drawer-group-title" data-i18n="cvat_section_title">Kết nối CVAT Local (Chỉ đọc)</span>
           </summary>
@@ -1092,7 +1103,7 @@
         <!-- Group 4 (Collapsed): Per-Run QC Guideline -->
         <details class="drawer-accordion">
           <summary class="drawer-accordion-summary">
-            <span class="drawer-group-title" data-i18n="guideline_title">QC Guideline theo lượt</span>
+            <span class="drawer-group-title" data-i18n="guideline_title">QC Guideline theo lượt (Tùy chọn)</span>
           </summary>
           <div class="drawer-group drawer-accordion-body">
             <a id="btn-download-guideline-template" class="btn-outline btn-sm" href="/api/guideline/template" download data-i18n="guideline_download">Tải form guideline DOCX tiếng Việt</a>
@@ -1121,34 +1132,12 @@
           </div>
         </details>
 
-        <!-- Group 5 (Collapsed): User & Role -->
-        <details class="drawer-accordion">
-          <summary class="drawer-accordion-summary">
-            <span class="drawer-group-title" data-i18n="esc_actor_section">Người dùng &amp; Vai trò</span>
-          </summary>
-          <div class="drawer-group drawer-accordion-body">
-            <div class="field">
-              <label for="select-actor-role" data-i18n="esc_role_label">Vai trò</label>
-              <select id="select-actor-role" class="survey-select">
-                <option value="Annotator">Annotator</option>
-                <option value="QC">QC</option>
-                <option value="Lead">Lead</option>
-                <option value="Modeling">Modeling</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
-              <input id="input-actor-name" type="text" class="survey-input" value="Minh" placeholder="Minh, Lan, Hung, Dung..." />
-            </div>
-          </div>
-        </details>
       </div>
 
       <div class="drawer-footer">
         <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden" data-i18n="drawer_dirty_note">Ngưỡng đã thay đổi — bấm Chạy QC để cập nhật.</span>
         <div class="drawer-footer-actions">
-          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Apply &amp; Run
-            QC</button>
+          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Áp dụng</button>
           <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden" data-i18n="btn_cancel">Hủy</button>
         </div>
       </div>
@@ -1238,7 +1227,7 @@
 
   <script type="module" src="/static/landing.js?v=od2"></script>
   <script type="module" src="/static/landing-overdrive.js?v=od2"></script>
-  <script type="module" src="/static/app.js?v=20261208f"></script>
+  <script type="module" src="/static/app.js?v=20261211-apply-config"></script>
 </body>
 
 </html>

@@ -1336,13 +1336,13 @@
       portal.innerHTML = `<div class="l-portal-ring"></div><div class="l-portal-hud">LOCKING OBSERVATORY BENCH · T022</div>`;
       document.body.appendChild(portal);
 
-      document.querySelectorAll('a[data-enter-app][href="/"]').forEach((link) => {
+      document.querySelectorAll('a[data-enter-app]').forEach((link) => {
         link.addEventListener("click", (e) => {
           e.preventDefault();
           AudioEngine.portalWhoosh();
           portal.classList.add("go");
           window.setTimeout(() => {
-            window.location.href = "/";
+            window.location.href = link.href;
           }, 380);
         });
       });

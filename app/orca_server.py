@@ -98,6 +98,7 @@ class CachedSession:
     reviewed_warnings: dict[str, dict[str, str]]
     assets_dir: Optional[Path] = None
     source_name: str = ""
+    task_type: str = "combined"
     guideline_id: Optional[str] = None
     guideline_version: Optional[str] = None
     cvat_context: Optional[dict[str, Any]] = None
@@ -253,7 +254,7 @@ def _validate_allowed_dir(path_str: str) -> Optional[Path]:
 
 
 def _discover_presets() -> dict[str, dict[str, Any]]:
-    """Return available built-in and mentor demo presets whose annotation files exist on disk."""
+    """Return the three supported mentor presets whose annotation files exist on disk."""
     mentor_root = ROOT / "private" / "mentor_test"
     candidates = [
         {
@@ -288,6 +289,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "label": "Profile C · Mentor Test (BDD100K + ins_seg)",
             "profile": "bdd100k",
             "dataset_format": "bdd100k",
+            "task_type": "combined",
             "ann_path": mentor_root / "03_profile_c_bdd100k" / "annotations.json",
             "images_dir": mentor_root / "03_profile_c_bdd100k" / "images",
             "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
@@ -324,6 +326,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "label": "Profile C · Drive Smoke BDD100K",
             "profile": "bdd100k",
             "dataset_format": "bdd100k",
+            "task_type": "combined",
             "ann_path": mentor_root / "07_profile_c_bdd100k" / "annotations.json",
             "images_dir": mentor_root / "07_profile_c_bdd100k" / "images",
             "ins_seg_dir": mentor_root / "07_profile_c_bdd100k" / "ins_seg",
@@ -851,6 +854,7 @@ def get_presets() -> dict[str, Any]:
             "label": p["label"],
             "profile": p["profile"],
             "dataset_format": p["dataset_format"],
+            "task_type": p.get("task_type", "combined"),
             "has_ins_seg": bool(p["ins_seg_dir"] is not None and p["ins_seg_dir"].is_dir()),
         }
         for pid, p in _discover_presets().items()
@@ -888,6 +892,7 @@ def download_guideline_template() -> FileResponse:
 async def post_run(
     profile: str = Form("cvat_bbox_polygon_polyline"),
     dataset_format: str = Form("cvat_xml"),
+    task_type: str = Form("combined"),
     use_demo: bool = Form(True),
     preset_id: str = Form(""),
     images_dir: str = Form(""),
@@ -943,6 +948,7 @@ async def post_run(
             raise HTTPException(status_code=404, detail=f"Unknown preset: {cleaned_preset_id}")
         profile = preset["profile"]
         dataset_format = preset["dataset_format"]
+        task_type = preset.get("task_type", "combined")
         if guideline_config_json and (
             profile != base_cfg.dataset["profile"] or dataset_format != base_cfg.dataset["format"]
         ):
@@ -1022,6 +1028,8 @@ async def post_run(
         raise HTTPException(status_code=400, detail=f"Unknown profile: {profile}")
     if dataset_format not in {"cvat_xml", "bdd100k"}:
         raise HTTPException(status_code=400, detail=f"Unsupported dataset_format: {dataset_format}")
+    if task_type not in {"bbox", "segmentation", "combined"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported task_type: {task_type}")
 
     warn_hold_ratio = float(warn_ratio_hold_pct) / 100.0
     guideline_min_height = (
@@ -1052,6 +1060,10 @@ async def post_run(
         if uploaded_asset_dir is not None:
             shutil.rmtree(uploaded_asset_dir)
         raise HTTPException(status_code=400, detail=f"Invalid annotation file: {exc}") from exc
+    if dataset_format == "bdd100k" and task_type != "combined":
+        allowed_shapes = {"bbox"} if task_type == "bbox" else {"polygon", "polyline", "mask"}
+        for frame in frames:
+            frame.annotations = [ann for ann in frame.annotations if ann.shape_type in allowed_shapes]
     frames = normalize_frames(frames, active_cfg)
     result = run_qc(
         frames=frames,
@@ -1077,6 +1089,7 @@ async def post_run(
             reviewed_warnings=dict(reviewed),
             assets_dir=uploaded_asset_dir,
             source_name=source_name,
+            task_type=task_type,
             guideline_id=guideline_id or None,
             guideline_version=guideline_version or None,
         )
@@ -1097,6 +1110,7 @@ async def post_run(
         "source_name": source_name,
         "profile": profile,
         "dataset_format": dataset_format,
+        "task_type": task_type,
         "config_sha256": active_cfg.config_sha256,
         "guideline": (
             {"id": guideline_id, "version": guideline_version}
@@ -1132,6 +1146,7 @@ def get_session_result(session_id: str) -> dict[str, Any]:
         "source_name": session.source_name,
         "profile": session.profile,
         "dataset_format": session.dataset_format,
+        "task_type": session.task_type,
         "config_sha256": session.config.config_sha256,
         "guideline": (
             {"id": session.guideline_id, "version": session.guideline_version}

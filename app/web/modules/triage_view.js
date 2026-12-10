@@ -106,6 +106,10 @@ function renderDecisionView(errCount, unreviewedWarnCount, totalFrames) {
           `</div>` +
           `<div class="case-card-question">${escapeHtml(c.question)}</div>` +
           (c.answer ? `<div class="case-card-ruling"><strong>${state.lang === "vi" ? "Phán quyết:" : "Ruling:"}</strong> ${escapeHtml(c.answer)}</div>` : "") +
+          (c.messages || []).map((m) => `<p class="case-msg-item"><strong>${escapeHtml(m.actor)} (${escapeHtml(m.role)})</strong> ${escapeHtml(m.text)}</p>`).join("") +
+          (c.status === "OPEN" ? `<form class="case-reply" data-case-id="${escapeHtml(c.case_id)}">
+            <input class="survey-input" name="reply" required aria-label="${state.lang === "vi" ? "Phản hồi ca" : "Case reply"}" placeholder="${state.lang === "vi" ? "Viết phản hồi…" : "Write a reply…"}">
+            <button class="btn-outline btn-sm">${state.lang === "vi" ? "Gửi" : "Send"}</button></form>` : "") +
           `</div>`
       )
       .join("");
