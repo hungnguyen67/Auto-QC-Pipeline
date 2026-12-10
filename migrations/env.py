@@ -18,12 +18,13 @@ target_metadata = None
 
 def _get_sqlalchemy_url() -> str:
     """Resolve database URL from environment and normalize driver to psycopg."""
-    url = (
+    raw = (
         os.environ.get("DATABASE_URL")
         or os.environ.get("TEST_DATABASE_URL")
         or config.get_main_option("sqlalchemy.url")
         or ""
-    ).strip()
+    )
+    url = "".join(raw.split())
     if not url:
         raise RuntimeError(
             "DATABASE_URL or TEST_DATABASE_URL must be set to run migrations."

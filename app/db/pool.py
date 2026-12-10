@@ -18,7 +18,8 @@ _pool_url: str | None = None
 
 def get_database_url() -> str | None:
     """Return the configured PostgreSQL connection URL, or None if unset."""
-    url = (os.environ.get("DATABASE_URL") or os.environ.get("TEST_DATABASE_URL") or "").strip()
+    raw = os.environ.get("DATABASE_URL") or os.environ.get("TEST_DATABASE_URL") or ""
+    url = "".join(raw.split())
     return url or None
 
 
