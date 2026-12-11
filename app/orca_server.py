@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import uvicorn
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -832,12 +832,9 @@ def serve_index() -> Response:
 
 
 @app.get("/landing")
-def serve_landing() -> Response:
-    """Serve the T022 Auto-QC landing page HTML if present, or 404 JSON otherwise."""
-    landing_path = WEB_DIR / "landing.html"
-    if landing_path.is_file():
-        return FileResponse(landing_path)
-    return JSONResponse({"detail": "Landing page not found"}, status_code=404)
+def serve_landing() -> RedirectResponse:
+    """Keep older landing-page bookmarks on the current application entry page."""
+    return RedirectResponse(url="/", status_code=302)
 
 
 @app.get("/api/config")
