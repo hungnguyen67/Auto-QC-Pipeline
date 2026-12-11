@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 from typing import Any, Optional
 
@@ -232,6 +234,26 @@ class BDD100KParser(BaseParser):
         """Parse a BDD100K JSON file (list of frames or single frame dict) into FrameRecords."""
         raw_payload = json.loads(Path(annotation_path).read_text(encoding="utf-8"))
         frame_objs = raw_payload if isinstance(raw_payload, list) else [raw_payload]
+        mask_records_by_frame: Optional[list[list[AnnotationRecord]]] = None
+        if self.ins_seg_dir is not None and self._ins_seg_path_by_stem is not None:
+            frame_ids = [
+                str(frame_obj.get("name") or f"frame_{frame_idx}")
+                if isinstance(frame_obj, dict)
+                else f"frame_{frame_idx}"
+                for frame_idx, frame_obj in enumerate(frame_objs)
+            ]
+            # PNG decoding and NumPy mask grouping release the GIL; a small
+            # worker pool overlaps that work without saturating the service.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                mask_records_by_frame = list(
+                    pool.map(
+                        _decode_ins_seg_masks,
+                        repeat(self.ins_seg_dir),
+                        frame_ids,
+                        repeat(self.ins_seg_category_map),
+                        repeat(self._ins_seg_path_by_stem),
+                    )
+                )
 
         frames: list[FrameRecord] = []
         for frame_idx, frame_obj in enumerate(frame_objs):
@@ -314,15 +336,8 @@ class BDD100KParser(BaseParser):
                         )
                     )
 
-            if self.ins_seg_dir is not None:
-                annotations.extend(
-                    _decode_ins_seg_masks(
-                        self.ins_seg_dir,
-                        frame_id,
-                        category_map=self.ins_seg_category_map,
-                        path_by_stem=self._ins_seg_path_by_stem,
-                    )
-                )
+            if mask_records_by_frame is not None:
+                annotations.extend(mask_records_by_frame[frame_idx])
 
             frame = FrameRecord(
                 frame_id=frame_id,
