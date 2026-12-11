@@ -4,7 +4,7 @@
  */
 
 import { PROFILE_LABELS, FORMAT_LABELS, I18N } from "/static/modules/i18n.js";
-import { createSpatialAtlas } from "/static/modules/spatial_atlas.js";
+import { createSpatialAtlas } from "/static/modules/spatial_atlas.js?v=20261211-static-map";
 const LAST_SESSION_STORAGE_KEY = "t022_last_qc_session";
 const UPLOAD_DB_NAME = "t022_qc_uploads";
 const UPLOAD_DB_STORE = "files";
@@ -580,11 +580,7 @@ function updateGateAndTelemetry() {
     setTele("annotations", totalAnnotations);
     setTele("errors", errCount);
     setTele("warnings", unreviewedWarnCount);
-    setTele("latency", latencyText);
   }
-
-  const latInline = $("ov-latency-inline");
-  if (latInline) latInline.textContent = latencyText;
 
   // Sync Left Command Rail live telemetry ledger
   const railSub = $("rail-gate-sub");
@@ -626,8 +622,12 @@ function updateGateAndTelemetry() {
           ? `Đạt chuẩn nộp CVAT (Finish the job): 0 lỗi chặn và cảnh báo nằm trong ngưỡng cho phép trên ${totalFrames} frame.`
           : `Cleared for CVAT Finish the job: 0 blocking errors and warnings within release threshold across ${totalFrames} frames.`;
     } else {
-      ovRationale.textContent =
-        state.lang === "vi"
+      const noDataset = !state.sessionId && !state.activePresetId && !state.uploadedFile;
+      ovRationale.textContent = noDataset
+        ? state.lang === "vi"
+          ? "Chưa chọn dữ liệu. Hãy chọn bộ dữ liệu trước khi chạy QC."
+          : "No dataset selected. Choose a dataset before running QC."
+        : state.lang === "vi"
           ? "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT."
           : "Run QC to evaluate pre-submission readiness for CVAT.";
     }
@@ -1817,6 +1817,10 @@ async function restoreLastRun() {
 }
 
 async function runQC({ silent = false } = {}) {
+  if (!state.activePresetId && !state.useDemo && !state.uploadedFile && !state.cvatContext) {
+    showToast(state.lang === "vi" ? "Hãy chọn hoặc tải dữ liệu trước khi chạy QC." : "Choose or upload a dataset before running QC.", "info");
+    return;
+  }
   if (!silent && state.cvatContext && state.cvatContext.job_id) {
     if ($("input-cvat-job-id") && !$("input-cvat-job-id").value) {
       $("input-cvat-job-id").value = String(state.cvatContext.job_id);
@@ -3277,23 +3281,13 @@ async function boot() {
     await restoreSavedGuideline();
     if (!restored && hasSavedUpload) {
       await runQC({ silent: true });
-    } else if (!restored && state.presets.length > 0) {
-      const firstPreset = state.presets[0];
-      if ($("select-preset")) $("select-preset").value = firstPreset.id;
-      const profileSel = $("select-profile");
-      if (profileSel && firstPreset.profile) profileSel.value = firstPreset.profile;
-      const formatSel = $("select-format");
-      if (formatSel && firstPreset.dataset_format) formatSel.value = firstPreset.dataset_format;
-      const taskTypeSel = $("select-task-type");
-      if (taskTypeSel) taskTypeSel.value = firstPreset.task_type || "combined";
-      state.activePresetId = firstPreset.id;
-      state.profile = firstPreset.profile || "";
-      state.datasetFormat = firstPreset.dataset_format || "";
+    } else if (!restored) {
+      state.activePresetId = "";
+      state.profile = "";
+      state.datasetFormat = "";
       state.useDemo = false;
-      setDatasetSourceMode("sample");
-      setActiveSourceDisplay(firstPreset.label);
-      syncInsSegVisibility();
-      syncQcModeVisibility();
+      if ($("select-preset")) $("select-preset").value = "";
+      setActiveSourceDisplay(state.lang === "vi" ? "Chưa chọn dữ liệu" : "No dataset selected");
       updateGateAndTelemetry();
     }
   } catch (err) {
