@@ -13,6 +13,7 @@
     rel="stylesheet" />
   <link id="css-app" rel="stylesheet" href="/static/styles.css" />
   <link id="css-landing" rel="stylesheet" href="/static/landing.css" media="print" />
+  <link rel="stylesheet" href="/static/onboarding.css?v=1" />
   <style>
     body.mode-landing #orca-shell,
     body.mode-landing #frame-loupe {
@@ -81,6 +82,7 @@
         <li><a href="#gate" data-spy="gate">Cổng</a></li>
       </ul>
       <div class="l-nav-actions">
+        <button type="button" class="l-btn l-btn-quiet" data-open-qc-guide>Hướng dẫn quy trình</button>
         <button type="button" class="l-snd-btn" id="lSoundBtn" aria-pressed="false" title="Bật/tắt âm thanh cơ học (Web Audio)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
@@ -1225,8 +1227,39 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
+  <section id="qc-guide" class="qc-guide" role="dialog" aria-modal="true" aria-labelledby="qc-guide-title" aria-describedby="qc-guide-copy" hidden>
+    <div class="qc-guide-card">
+      <header class="qc-guide-top">
+        <a class="qc-guide-brand" href="/" aria-label="Auto-QC trang chủ"><span class="qc-guide-mark">◎</span> AUTO-QC <small>T022 · HƯỚNG DẪN</small></a>
+        <button type="button" class="qc-guide-skip" data-guide-skip>Bỏ qua hướng dẫn <span aria-hidden="true">×</span></button>
+      </header>
+      <div class="qc-guide-progress" aria-label="Tiến trình hướng dẫn"><span id="qc-guide-progress"></span></div>
+      <div class="qc-guide-body">
+        <aside class="qc-guide-rail">
+          <p class="qc-guide-eyebrow">FLOW LÀM RA MỘT BẢN QC</p>
+          <div class="qc-guide-steps" id="qc-guide-steps" aria-label="Các bước"></div>
+          <p class="qc-guide-rail-note">QC tự động sàng lỗi trước; con người xác nhận và quyết định cuối.</p>
+        </aside>
+        <main class="qc-guide-content">
+          <div class="qc-guide-kicker" id="qc-guide-kicker"></div>
+          <h1 id="qc-guide-title"></h1>
+          <p class="qc-guide-copy" id="qc-guide-copy"></p>
+          <div class="qc-guide-detail" id="qc-guide-detail"></div>
+          <div class="qc-guide-footer">
+            <button type="button" class="qc-guide-back" id="qc-guide-back">← Quay lại</button>
+            <div class="qc-guide-actions">
+              <span class="qc-guide-count" id="qc-guide-count"></span>
+              <button type="button" class="qc-guide-next" id="qc-guide-next">Tiếp theo <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </section>
+
   <script type="module" src="/static/landing.js?v=od2"></script>
   <script type="module" src="/static/landing-overdrive.js?v=od2"></script>
+  <script type="module" src="/static/onboarding.js?v=1"></script>
   <script type="module" src="/static/app.js?v=20261211-apply-config"></script>
 </body>
 
