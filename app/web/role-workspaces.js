@@ -352,6 +352,8 @@
 
   async function selectCase(caseId) {
     state.selectedCaseId = caseId;
+    $("role-hermes-draft-note")?.classList.add("is-hidden");
+    $("role-hermes-coach-box")?.classList.add("is-hidden");
     renderQueue();
     const cur = state.cases.find((c) => c.case_id === caseId);
     if (!cur) return;
@@ -731,6 +733,8 @@
     $("btn-role-copy-cvat")?.addEventListener("click", copySelectedCasePayload);
     $("btn-role-ann-copy")?.addEventListener("click", copySelectedCasePayload);
     $("btn-role-ann-open-cvat")?.addEventListener("click", () => switchRoleTab("cvat"));
+    $("btn-role-hermes-draft")?.addEventListener("click", runHermesDraftRuling);
+    $("btn-role-hermes-coach")?.addEventListener("click", runHermesCoachFix);
 
     $("role-case-search")?.addEventListener("input", (e) => {
       state.queueQuery = e.target.value || "";
@@ -914,9 +918,112 @@
     });
   }
 
+  /* ---------- Hermes In-App Copilot (Option A) ---------- */
+  async function loadHermesStatus() {
+    const pill = $("role-hermes-mode-pill");
+    if (!pill) return;
+    try {
+      const resp = await fetch("/api/hermes/status");
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.configured) {
+        pill.textContent = `HERMES · ${data.model}`;
+        pill.className = "sev-pill pill-pass mono";
+      } else {
+        pill.textContent = "HERMES · LOCAL";
+        pill.className = "sev-pill pill-warn mono";
+      }
+    } catch (_) {
+      // non-fatal
+    }
+  }
+
+  async function runHermesDraftRuling() {
+    const cid = state.selectedCaseId;
+    const btn = $("btn-role-hermes-draft");
+    const note = $("role-hermes-draft-note");
+    if (!cid || !btn) return;
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = isVi() ? "Hermes đang soạn..." : "Hermes drafting...";
+    try {
+      const resp = await fetch("/api/hermes/draft-ruling", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ case_id: cid, lang: isVi() ? "vi" : "en" }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      if (data.decision) {
+        state.selectedDecision = data.decision;
+        syncDecisionButtons();
+      }
+      const ansEl = $("role-ruling-answer");
+      if (ansEl && data.answer) {
+        ansEl.value = data.answer;
+        ansEl.focus();
+      }
+      if (note) {
+        const modeLabel = data.source === "hermes_llm" ? `Hermes LLM (${data.model})` : "Hermes Guideline & Precedent Synthesizer";
+        note.textContent = isVi()
+          ? `Gợi ý từ ${modeLabel} (đối chiếu ${data.precedent_count || 0} tiền lệ) — Lead kiểm tra và chỉnh sửa trước khi chốt.`
+          : `Drafted by ${modeLabel} (${data.precedent_count || 0} precedents checked) — review before submitting.`;
+        note.classList.remove("is-hidden");
+      }
+    } catch (err) {
+      showRoleToast(`Hermes draft failed: ${err?.message || err}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+    }
+  }
+
+  async function runHermesCoachFix() {
+    const cid = state.selectedCaseId;
+    const btn = $("btn-role-hermes-coach");
+    const box = $("role-hermes-coach-box");
+    if (!cid || !btn || !box) return;
+    const prevText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = isVi() ? "Hermes đang phân tích..." : "Hermes analyzing...";
+    try {
+      const resp = await fetch("/api/hermes/coach-fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ case_id: cid, lang: isVi() ? "vi" : "en" }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const data = await resp.json();
+      const steps = Array.isArray(data.steps) ? data.steps : [];
+      const srcTag = data.source === "hermes_llm" ? `HERMES · ${data.model}` : "HERMES · LOCAL";
+      box.innerHTML =
+        `<div class="role-msg-head"><strong>${isVi() ? "Hướng dẫn sửa nhãn CVAT (Read-Only)" : "CVAT Fix Steps (Read-Only)"}</strong><span class="sev-pill ${data.source === "hermes_llm" ? "pill-pass" : "pill-warn"} mono">${esc(srcTag)}</span></div>` +
+        `<ol class="role-hermes-steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` +
+        `<button type="button" class="btn-outline btn-sm" id="btn-hermes-copy-note">${isVi() ? "Sao chép ghi chú CVAT do Hermes soạn" : "Copy Hermes CVAT Note"}</button>`;
+      box.classList.remove("is-hidden");
+      $("btn-hermes-copy-note")?.addEventListener("click", () => {
+        const text = data.cvat_issue_note || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showRoleToast(isVi() ? "Đã sao chép ghi chú CVAT từ Hermes." : "Copied Hermes CVAT note.", "info"),
+            () => showRoleToast(text, "info")
+          );
+        } else {
+          showRoleToast(text, "info");
+        }
+      });
+    } catch (err) {
+      showRoleToast(`Hermes coach failed: ${err?.message || err}`, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevText;
+    }
+  }
+
   // Boot
   $("view-role-desk")?.classList.add("is-active");
   if ($("workspace-role")) $("workspace-role").textContent = role;
   bindEvents();
+  loadHermesStatus();
   refreshAllData();
 })();

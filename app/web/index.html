@@ -1054,6 +1054,11 @@
                     <div id="role-lead-ruling-panel" class="role-ruling-panel">
                       <div id="role-ruled-banner" class="role-ruled-banner is-hidden"></div>
                       <form id="role-ruling-form" class="role-ruling-form">
+                        <div class="role-hermes-bar">
+                          <button type="button" id="btn-role-hermes-draft" class="btn-outline btn-sm">Gợi ý phán quyết (Hermes)</button>
+                          <span id="role-hermes-mode-pill" class="sev-pill pill-warn mono">HERMES</span>
+                        </div>
+                        <div id="role-hermes-draft-note" class="role-hermes-note is-hidden" role="status" aria-live="polite"></div>
                         <div class="role-decision-row" role="radiogroup" aria-label="Ruling decision">
                           <button type="button" class="role-dec-btn" data-role-dec="VALID" aria-pressed="false">VALID</button>
                           <button type="button" class="role-dec-btn" data-role-dec="INVALID" aria-pressed="false">INVALID</button>
@@ -1070,7 +1075,9 @@
                     <div id="role-ann-action-panel" class="role-ruling-panel is-hidden">
                       <div id="role-ann-coords-card" class="role-coord-card mono"></div>
                       <button type="button" id="btn-role-ann-copy" class="btn-primary">Sao chép CVAT Issue Payload</button>
+                      <button type="button" id="btn-role-hermes-coach" class="btn-outline">Hướng dẫn sửa CVAT (Hermes)</button>
                       <button type="button" id="btn-role-ann-open-cvat" class="btn-outline">Kiểm tra kết nối CVAT</button>
+                      <div id="role-hermes-coach-box" class="role-hermes-coach-box is-hidden" aria-live="polite"></div>
                     </div>
                   </div>
                 </div>

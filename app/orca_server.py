@@ -63,6 +63,11 @@ from qc_engine.integrations.cvat_client import (  # noqa: E402
     CVATLocalClient,
     build_cvat_frame_url,
 )
+from qc_engine.hermes_copilot import (  # noqa: E402
+    coach_annotation_fix,
+    draft_lead_ruling,
+    get_hermes_status,
+)
 from qc_engine.models import AnnotationRecord, ErrorRecord, FrameRecord  # noqa: E402
 from qc_engine.parsers.bdd100k_parser import BDD100KParser  # noqa: E402
 from qc_engine.parsers.cvat_xml_parser import CVATXMLParser  # noqa: E402
@@ -193,6 +198,13 @@ class CaseMessageRequest(BaseModel):
     actor: str
     role: str
     text: str
+
+
+class HermesCaseRequest(BaseModel):
+    """Payload for read-only Hermes Copilot actions on an escalation case."""
+
+    case_id: str
+    lang: str = "vi"
 
 def _ensure_postgres_schema() -> None:
     if not get_database_url():
@@ -1750,6 +1762,54 @@ def get_process_metrics() -> dict[str, Any]:
     if hasattr(store, "compute_metrics"):
         return store.compute_metrics()
     return compute_process_metrics(store.list_cases())
+
+
+@app.get("/api/hermes/status")
+def hermes_status() -> dict[str, Any]:
+    """Return read-only Hermes Copilot LLM availability and mode."""
+    return get_hermes_status()
+
+
+@app.post("/api/hermes/draft-ruling")
+def hermes_draft_ruling(body: HermesCaseRequest) -> dict[str, Any]:
+    """Draft a suggested Lead ruling (decision + rationale) without mutating any case."""
+    store = _get_ruling_store()
+    try:
+        case = store.get_case(body.case_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown case: {body.case_id}") from exc
+    case_dict = case.to_dict()
+    messages = list_case_messages(store, body.case_id)
+    precedents = [
+        p.to_dict()
+        for p in store.find_precedents(
+            error_type=case_dict.get("error_type", ""),
+            class_name=case_dict.get("class_name", ""),
+            limit=3,
+        )
+    ]
+    return draft_lead_ruling(case_dict, messages, precedents, lang=body.lang)
+
+
+@app.post("/api/hermes/coach-fix")
+def hermes_coach_fix(body: HermesCaseRequest) -> dict[str, Any]:
+    """Generate Read-Only CVAT fix steps and a polished CVAT issue note for Annotators."""
+    store = _get_ruling_store()
+    try:
+        case = store.get_case(body.case_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"Unknown case: {body.case_id}") from exc
+    case_dict = case.to_dict()
+    messages = list_case_messages(store, body.case_id)
+    precedents = [
+        p.to_dict()
+        for p in store.find_precedents(
+            error_type=case_dict.get("error_type", ""),
+            class_name=case_dict.get("class_name", ""),
+            limit=3,
+        )
+    ]
+    return coach_annotation_fix(case_dict, messages, precedents, lang=body.lang)
 
 
 if __name__ == "__main__":

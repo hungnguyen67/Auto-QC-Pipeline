@@ -5294,6 +5294,46 @@ kbd {
   line-height: 1.45;
 }
 
+/* Hermes In-App Copilot */
+.role-hermes-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.role-hermes-note {
+  padding: 8px 10px;
+  border: 1px solid var(--sig-warn-border);
+  border-radius: var(--radius-xs);
+  background: var(--sig-warn-soft);
+  color: var(--survey-ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.role-hermes-coach-box {
+  padding: 12px 14px;
+  border: 1px solid var(--survey-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--survey-plate);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--survey-ink);
+}
+
+.role-hermes-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
 /* Tab 2: Precedents Rulebook */
 .role-subview-bar {
   padding: 14px 24px;
