@@ -2,11 +2,13 @@
 
 ## 1. Chuẩn bị dữ liệu
 
-BDD100K yêu cầu đăng ký và chấp nhận giấy phép dữ liệu. Tải hai gói từ [cổng BDD100K](https://bdd-data.berkeley.edu/download.html) hoặc [kho tải được tài liệu BDD100K công bố](https://dl.cv.ethz.ch/bdd100k/data/):
+BDD100K yêu cầu chấp nhận điều khoản dữ liệu. Trong workspace này, dữ liệu val được tải từ các mirror Kaggle sau; mirror không phải nguồn phát hành chính thức:
 
-- `10K Images` (khoảng 1,1 GB), chứa `images/10k/{train,val,test}`.
-- `Instance Segmentation` (khoảng 111 MB), chứa nhãn JSON, polygon và `bitmasks/{train,val}`.
-- `Detection 2020 Labels` (khoảng 53 MB), chứa `labels/det_20/det_val.json` để dùng box detection độc lập với mask.
+- [`hngbimnh/bdd100k-images-10k`](https://www.kaggle.com/datasets/hngbimnh/bdd100k-images-10k): 1.000 ảnh `images/10k/val` đã tải.
+- [`mohotta/bdd100k-ins-seg-labels-trainvalx`](https://www.kaggle.com/datasets/mohotta/bdd100k-ins-seg-labels-trainvalx): polygon và 1.000 mask `ins_seg val`.
+- [`ronanjanet/bdd100k-labels`](https://www.kaggle.com/datasets/ronanjanet/bdd100k-labels) và [`solesensei/solesensei_bdd100k`](https://www.kaggle.com/datasets/solesensei/solesensei_bdd100k): đã tải để tìm nhãn box khớp frame.
+
+Hai bộ nhãn box đã đối chiếu đều có **0 ID trùng** với 1.000 ảnh/mask `ins_seg val`. Vì vậy pilot hiện tại là pilot segmentation; bbox trong JSON được tạo bằng hộp bao polygon để app có thể hiển thị/chạy rule, không phải nhãn bbox độc lập. Không dùng kết quả này để kết luận recall bbox hoặc độ lệch box–mask.
 
 Giải nén vào `data/raw/bdd100k/`. Chỉ dùng `val`. Không đưa file ZIP hoặc dữ liệu gốc vào Git; `data/raw/` và `work/` đã được ignore.
 
@@ -14,13 +16,12 @@ Giải nén vào `data/raw/bdd100k/`. Chỉ dùng `val`. Không đưa file ZIP h
 data/raw/bdd100k/
 ├── images/10k/val/*.jpg
 └── labels/
-    ├── det_20/det_val.json
     └── ins_seg/
         ├── bitmasks/val/*.png
         └── polygons/ins_seg_val.json
 ```
 
-`Instance Segmentation` gán nhãn 8 lớp đối tượng và mask, phù hợp để đo các luật bbox–mask. Nhóm thứ sáu được đổi thành đa dạng lớp thay cho lane/Bezier: lane và drivable-area thuộc các nhãn riêng trên bộ 100K, không có trong gói instance-segmentation 10K.
+`ins_seg val` là nguồn annotation dùng cho bộ này. Sáu quota lấy mẫu là: frame đông đối tượng, vật thể nhỏ, đối tượng chạm biên, ảnh độ sáng thấp (proxy), polygon nhiều đỉnh và đa dạng lớp. Nhóm độ sáng là phép đo pixel đơn giản, chưa được xác nhận bằng metadata thời tiết/thời điểm. Các nhóm chỉ bảo đảm độ phủ lấy mẫu, không phải nhãn lỗi QC.
 
 ## 2. Tạo bộ 300 ảnh
 
@@ -29,12 +30,12 @@ Trong PowerShell, từ thư mục dự án:
 ```powershell
 python scripts/select_bdd100k_subset.py `
   --bdd-root data/raw/bdd100k `
-  --out-dir work/bdd100k_pilot_300 `
+  --out-dir private/mentor_test/08_bdd100k_pilot_300 `
   --target-per-bucket 50 `
   --seed 42
 ```
 
-Script lấy phần giao theo tên ảnh giữa `10K Images val`, `ins_seg val` và nhãn `det_20 val`, dùng box từ `det_20` và giữ polygon/metadata từ instance segmentation. Nó kiểm tra ảnh 1280×720, mask RGBA có foreground, bbox hợp lệ và trùng hash với fixtures/mentor samples; sau đó chọn ảnh val duy nhất vào sáu nhóm: đông xe/che khuất, vật thể nhỏ, chạm biên/truncated, thời tiết/ban đêm, mask nhiều mảnh, đa dạng lớp. Kết quả nằm trong `work/bdd100k_pilot_300/`: `images/`, `ins_seg/`, `annotations.json`, `SELECTION_MANIFEST.csv`, `SELECTION_AUDIT.json`, `SELECTION_SUMMARY.md`.
+Script kiểm tra tên ảnh/mask/polygon, ảnh 1280×720, mask RGBA có foreground và trùng hash với fixtures/mentor samples. Bbox được suy ra từ polygon do không có nhãn độc lập khớp ID. Chọn ảnh val duy nhất vào sáu nhóm trên. Kết quả đang được lưu ở `private/mentor_test/08_bdd100k_pilot_300/` để app dùng trực tiếp: `images/`, `ins_seg/`, `annotations.json`, `SELECTION_MANIFEST.csv`, `SELECTION_AUDIT.json`, `SELECTION_SUMMARY.md`. Preset xuất hiện trong app với tên `BDD100K · Pilot val 300 (seg; bbox proxy)`.
 
 Nếu quota không đủ, script ghi rõ thiếu hụt và không nhân bản ảnh. Khi đó báo cáo số thực có và chọn bổ sung từ cùng split `val` sau khi xem lại tiêu chí; không chuyển sang `train` để đủ 300.
 
@@ -55,7 +56,7 @@ Chạy so sánh và sinh CSV/JSON/báo cáo:
 ```powershell
 python scripts/compare_baselines.py `
   --suites pilot_bdd `
-  --pilot-bdd-dir work/bdd100k_pilot_300 `
+  --pilot-bdd-dir private/mentor_test/08_bdd100k_pilot_300 `
   --manual-log work/bdd100k_pilot_300/manual_log.csv `
   --out-dir reports/bdd100k_pilot_300 `
   --report-md reports/bdd100k_pilot_300/REPORT.md
@@ -72,4 +73,4 @@ python -m venv .venv
 .\.venv\Scripts\python.exe scripts/compare_baselines.py --help
 ```
 
-Không thể tính kết quả pilot thực nếu thiếu hai gói dữ liệu, log QC của người thật và Ground Truth sau cross-review. Báo cáo CI/smoke test chỉ xác nhận pipeline hoạt động, không thay thế pilot 300 ảnh.
+Không thể tính kết quả pilot thực nếu thiếu log QC của người thật và Ground Truth sau cross-review. Bộ hiện tại chỉ hỗ trợ đánh giá luồng segmentation và một số proxy box; cần bộ ảnh/nhãn bbox cùng frame trước khi báo cáo chỉ số bbox hoặc box–mask. Báo cáo CI/smoke test chỉ xác nhận pipeline hoạt động, không thay thế pilot người thật trên 300 ảnh.

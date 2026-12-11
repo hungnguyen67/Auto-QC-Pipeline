@@ -26,3 +26,4 @@ Thumbs.db
 .vscode/
 .superpowers/
 private/**/expected_out/
+private/mentor_test/08_bdd100k_pilot_300/

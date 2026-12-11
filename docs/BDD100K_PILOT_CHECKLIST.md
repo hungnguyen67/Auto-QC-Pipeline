@@ -15,17 +15,19 @@ Dùng checklist này cho từng đợt chạy. Chỉ đánh dấu hoàn tất kh
 ## A. Dữ liệu và mẫu pilot
 
 - [ ] Đã tải và chấp nhận license BDD100K.
-- [ ] Có gói `10K Images`, `Instance Segmentation` và `Detection 2020 Labels`.
+- [ ] Có 1.000 ảnh `10K val` và 1.000 polygon/mask `ins_seg val` từ Kaggle.
+- [ ] Đã ghi nhận hai nguồn bbox đối chiếu không có frame ID giao với `ins_seg val`; bbox trong pilot là proxy suy từ polygon.
+- [ ] Không dùng pilot hiện tại để kết luận độ bắt lỗi bbox độc lập hoặc lỗi lệch box–mask.
 - [ ] Đã giải nén vào đúng cấu trúc `data/raw/bdd100k/` theo [runbook](./BDD100K_PILOT_RUNBOOK.md).
 - [ ] Chỉ dùng split `val`.
 - [ ] Đã chạy `scripts/select_bdd100k_subset.py` với `seed=42`, mục tiêu 50 ảnh/nhóm.
-- [ ] `SELECTION_AUDIT.json` xác nhận giao ảnh–bbox–mask và không có lỗi integrity.
-- [ ] Đã xem `SELECTION_SUMMARY.md`; đủ 300 ảnh, 50 mỗi nhóm. Nếu thiếu quota, Lead đã chốt và ghi lại phương án trước khi tiếp tục.
+- [ ] `SELECTION_AUDIT.json` xác nhận ảnh–polygon–mask cùng frame và không có lỗi integrity.
+- [ ] Đã xem `SELECTION_SUMMARY.md`; đủ 300 ảnh, 50 mỗi proxy nhóm: đông đối tượng, vật thể nhỏ, chạm biên, độ sáng thấp, polygon nhiều đỉnh, đa dạng lớp.
 - [ ] Đã kiểm tra `SELECTION_MANIFEST.csv`, hash ảnh và danh sách frame ID.
 - [ ] Cùng một danh sách frame ID được dùng trong cả hai luồng.
 
 **Số ảnh thực chạy:** ______ / 300  
-**Quyết định nếu thiếu quota:** ______________________________________________
+**Giới hạn nguồn nhãn / quyết định nếu thiếu quota:** ______________________________________________
 
 ## B. Chạy hai luồng trên cùng job
 
@@ -103,6 +105,7 @@ python scripts/compare_baselines.py `
 
 - [ ] Có đủ dữ liệu BDD100K val trong workspace.
 - [ ] Đã tạo và kiểm tra bộ 300 ảnh.
+- [ ] Pilot segmentation-only; bbox độc lập chưa sẵn sàng.
 - [ ] Đã hoàn tất hai luồng QC và cross-review.
 - [ ] Đã có log người thật và Ground Truth Lead chốt.
 - [ ] Đã sinh báo cáo pilot cuối.

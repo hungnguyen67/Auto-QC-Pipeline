@@ -295,6 +295,16 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
         },
         {
+            "id": "bdd100k_pilot_300",
+            "label": "BDD100K · Pilot val 300 (seg; bbox proxy)",
+            "profile": "bdd100k",
+            "dataset_format": "bdd100k",
+            "task_type": "combined",
+            "ann_path": mentor_root / "08_bdd100k_pilot_300" / "annotations.json",
+            "images_dir": mentor_root / "08_bdd100k_pilot_300" / "images",
+            "ins_seg_dir": mentor_root / "08_bdd100k_pilot_300" / "ins_seg",
+        },
+        {
             "id": "extra_smoke_a",
             "label": "Profile A · Extra Smoke",
             "profile": "cvat_bbox_polygon_polyline",

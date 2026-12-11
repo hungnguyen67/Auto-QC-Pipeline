@@ -150,11 +150,17 @@ def _decode_ins_seg_masks(
     for r_id, b_id, a_id in unique_instances:
         r_int, b_int, a_int = int(r_id), int(b_id), int(a_id)
         ins_id = (b_int << 8) | a_int
-        bin_mask = (
+        instance_mask = (
             (rgba[:, :, 0] == r_int)
             & (rgba[:, :, 2] == b_int)
             & (rgba[:, :, 3] == a_int)
-        ).astype(np.uint8)
+        )
+        ys, xs = np.nonzero(instance_mask)
+        if xs.size == 0:
+            continue
+        x_min, x_max = int(xs.min()), int(xs.max()) + 1
+        y_min, y_max = int(ys.min()), int(ys.max()) + 1
+        bin_mask = instance_mask[y_min:y_max, x_min:x_max].astype(np.uint8)
         class_name = (category_map or {}).get(r_int, f"cat_{r_int}")
         records.append(
             AnnotationRecord(
@@ -164,7 +170,7 @@ def _decode_ins_seg_masks(
                 shape_type="mask",
                 mask=MaskGeometry(
                     mask=bin_mask,
-                    origin_xy=(0, 0),
+                    origin_xy=(x_min, y_min),
                     full_size_wh=(width, height),
                 ),
                 group_id=f"ins_{ins_id}",

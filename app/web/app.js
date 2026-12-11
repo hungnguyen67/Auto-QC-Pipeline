@@ -2802,7 +2802,7 @@ async function loadPresets() {
     if (!resp.ok) return;
     const data = await resp.json();
     const presets = (Array.isArray(data.presets) ? data.presets : [])
-      .filter((preset) => preset.id === "mentor_profile_c");
+      .filter((preset) => ["mentor_profile_c", "bdd100k_pilot_300"].includes(preset.id));
     state.presets = presets;
 
     const presetSel = $("select-preset");

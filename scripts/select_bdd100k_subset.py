@@ -10,9 +10,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageStat
 
 
 IMAGE_REL = Path("images/10k/val")
@@ -20,11 +19,11 @@ MASK_REL = Path("labels/ins_seg/bitmasks/val")
 LABEL_REL = Path("labels/ins_seg/polygons/ins_seg_val.json")
 DET_REL = Path("labels/det_20/det_val.json")
 BUCKETS = (
-    "crowded_occluded",
+    "crowded_frames",
     "small_objects",
-    "boundary_truncated",
-    "adverse_conditions",
-    "seg_multi_fragment",
+    "boundary_objects",
+    "low_light",
+    "complex_polygons",
     "class_diversity",
 )
 
@@ -61,8 +60,30 @@ def _name(record: dict[str, Any]) -> str:
     return name if Path(name).suffix else f"{name}.jpg"
 
 
-def _merge_modalities(det_record: dict[str, Any], seg_record: dict[str, Any]) -> dict[str, Any]:
-    """Use independent det_20 boxes, retaining polygons/attributes from ins_seg labels."""
+def _merge_modalities(det_record: dict[str, Any] | None, seg_record: dict[str, Any]) -> dict[str, Any]:
+    """Merge matched det_20 boxes when available; otherwise derive proxy boxes from polygons."""
+    if det_record is None:
+        merged = dict(seg_record)
+        labels = [dict(x) for x in seg_record.get("labels", []) if isinstance(x, dict)]
+        for label in labels:
+            if _box(label):
+                continue
+            vertices = [
+                vertex
+                for poly in label.get("poly2d", []) if isinstance(poly, dict)
+                for vertex in poly.get("vertices", []) if isinstance(vertex, (list, tuple)) and len(vertex) >= 2
+            ]
+            try:
+                xs = [float(vertex[0]) for vertex in vertices]
+                ys = [float(vertex[1]) for vertex in vertices]
+            except (TypeError, ValueError):
+                continue
+            if xs and ys and np.isfinite(xs + ys).all() and max(xs) > min(xs) and max(ys) > min(ys):
+                label["box2d"] = {"x1": min(xs), "y1": min(ys), "x2": max(xs), "y2": max(ys)}
+                label["bbox_source"] = "derived_from_ins_seg_polygon"
+        merged["labels"] = labels
+        return merged
+
     merged = dict(det_record)
     merged["name"] = _name(det_record) or _name(seg_record)
     merged["attributes"] = dict(det_record.get("attributes") or seg_record.get("attributes") or {})
@@ -90,12 +111,6 @@ def _merge_modalities(det_record: dict[str, Any], seg_record: dict[str, Any]) ->
     return merged
 
 
-def _bool(value: Any) -> bool:
-    if isinstance(value, str):
-        return value.strip().lower() in {"true", "1", "yes"}
-    return bool(value)
-
-
 def _box(label: dict[str, Any]) -> tuple[float, float, float, float] | None:
     value = label.get("box2d")
     if not isinstance(value, dict):
@@ -121,54 +136,44 @@ def _inspect_mask(path: Path) -> dict[str, Any]:
     if not visible.any():
         raise ValueError("mask contains no foreground pixels")
 
-    instance_keys = np.stack((categories, rgba[:, :, 2], rgba[:, :, 3]), axis=-1)
-    keys, counts = np.unique(instance_keys[visible], axis=0, return_counts=True)
-    fragmented = False
+    instance_ids = (
+        (categories.astype(np.uint32) << 16)
+        | (rgba[:, :, 2].astype(np.uint32) << 8)
+        | rgba[:, :, 3].astype(np.uint32)
+    )
+    _, counts = np.unique(instance_ids[visible], return_counts=True)
     instance_count = 0
-    for key, pixel_count in zip(keys, counts):
-        if pixel_count < 4:
-            continue
-        instance_count += 1
-        instance_mask = np.all(instance_keys == key, axis=-1).astype(np.uint8)
-        component_count, _, stats, _ = cv2.connectedComponentsWithStats(instance_mask, 8)
-        if int(np.count_nonzero(stats[1:, cv2.CC_STAT_AREA] >= 4)) >= 2:
-            fragmented = True
-            break
-    return {"instance_count": instance_count, "fragmented": fragmented}
+    for pixel_count in counts:
+        if pixel_count >= 4:
+            instance_count += 1
+    return {"instance_count": instance_count, "fragmented": False}
 
 
-def _bucket_candidates(record: dict[str, Any], mask_info: dict[str, Any]) -> set[str]:
+def _bucket_candidates(record: dict[str, Any], mask_info: dict[str, Any], luminance: float) -> set[str]:
     labels = [x for x in record.get("labels", []) if isinstance(x, dict)]
     objects = [(label, _box(label)) for label in labels]
     boxes = [(label, box) for label, box in objects if box]
-    attrs = record.get("attributes") or {}
-    attrs = {str(k).lower(): str(v).strip().lower() for k, v in attrs.items()}
     candidates: set[str] = set()
 
-    if len(boxes) >= 5 and sum(_bool(label.get("attributes", {}).get("occluded")) for label, _ in boxes) >= 2:
-        candidates.add("crowded_occluded")
+    if len(boxes) >= 5:
+        candidates.add("crowded_frames")
     if any(
         str(label.get("category", "")).lower() in {"person", "rider", "bike", "motor", "traffic light", "traffic sign"}
         and ((box[2] - box[0]) <= 24 or (box[3] - box[1]) <= 24)
         for label, box in boxes
     ):
         candidates.add("small_objects")
+    if any(box[0] <= 2 or box[1] <= 2 or box[2] >= 1278 or box[3] >= 718 for _, box in boxes):
+        candidates.add("boundary_objects")
+    if luminance < 100:
+        candidates.add("low_light")
     if any(
-        _bool(label.get("attributes", {}).get("truncated"))
-        and (box[0] <= 2 or box[1] <= 2 or box[2] >= 1278 or box[3] >= 718)
-        for label, box in boxes
+        sum(len(poly.get("vertices", [])) for poly in label.get("poly2d", []) if isinstance(poly, dict)) >= 50
+        for label, _ in boxes
     ):
-        candidates.add("boundary_truncated")
-    if (
-        attrs.get("timeofday") in {"night", "dawn/dusk"}
-        or attrs.get("weather") in {"rainy", "snowy", "foggy"}
-        or attrs.get("scene") == "highway"
-    ):
-        candidates.add("adverse_conditions")
-    if mask_info["fragmented"]:
-        candidates.add("seg_multi_fragment")
+        candidates.add("complex_polygons")
     classes = {str(label.get("category", "")).strip().lower() for label, _ in boxes}
-    if len(classes) >= 4 or classes.intersection({"train", "bus", "rider", "motor", "bike"}):
+    if len(classes) >= 4:
         candidates.add("class_diversity")
     return candidates
 
@@ -206,15 +211,15 @@ def select_subset(
     """Copy unique val images and their masks into six disjoint sampling buckets."""
     root = Path(bdd_root)
     image_dir, mask_dir, label_file, det_file = root / IMAGE_REL, root / MASK_REL, root / LABEL_REL, root / DET_REL
-    missing = [p for p in (image_dir, mask_dir, label_file, det_file) if not p.exists()]
+    missing = [p for p in (image_dir, mask_dir, label_file) if not p.exists()]
     if missing:
         raise FileNotFoundError(
             "BDD100K val files missing: " + ", ".join(str(p) for p in missing)
-            + ". Expected extracted 10K Images, Instance Segmentation, and Detection 2020 Labels packages."
+            + ". Expected extracted 10K Images and Instance Segmentation val packages."
         )
     payload = json.loads(label_file.read_text(encoding="utf-8"))
     rows = _frame_records(payload)
-    det_payload = json.loads(det_file.read_text(encoding="utf-8"))
+    det_payload = json.loads(det_file.read_text(encoding="utf-8")) if det_file.exists() else []
     det_rows = {_name(row): row for row in _frame_records(det_payload) if _name(row)}
     hash_exclusions = _known_image_hashes(project_root) if project_root else set()
     rng = random.Random(seed)
@@ -231,9 +236,6 @@ def select_subset(
         image_path = image_dir / name
         mask_path = mask_dir / f"{Path(name).stem}.png"
         det_record = det_rows.get(name)
-        if det_record is None:
-            rejected["not_in_det_20_val"] += 1
-            continue
         if not image_path.is_file():
             rejected["missing_val_image"] += 1
             continue
@@ -246,6 +248,7 @@ def select_subset(
             with Image.open(image_path) as image:
                 if image.size != (1280, 720):
                     raise ValueError(f"expected 1280x720 image, got {image.size}")
+                luminance = float(ImageStat.Stat(image.convert("L").resize((64, 36))).mean[0])
             mask_info = _inspect_mask(mask_path)
         except (OSError, ValueError) as exc:
             rejected[f"integrity:{str(exc)}"] += 1
@@ -263,9 +266,10 @@ def select_subset(
             "image": image_path,
             "mask": mask_path,
             "record": merged_record,
+            "bbox_source": "det_20" if det_record is not None else "derived_from_ins_seg_polygon",
             "sha256": image_hash,
             "mask_info": mask_info,
-            "buckets": _bucket_candidates(record, mask_info),
+            "buckets": _bucket_candidates(merged_record, mask_info, luminance),
         }
 
     remaining = set(candidate_rows)
@@ -317,6 +321,7 @@ def select_subset(
             "frame_id": item["name"],
             "split": "val",
             "bucket": item["selected_bucket"],
+            "bbox_source": item["bbox_source"],
             "sha256": item["sha256"],
             "image_source": str(item["image"].relative_to(root)),
             "mask_source": str(item["mask"].relative_to(root)),
@@ -338,6 +343,8 @@ def select_subset(
         "selected_total": len(selected),
         "source_label_file": str(label_file),
         "source_detection_label_file": str(det_file),
+        "bbox_source_counts": dict(Counter(item["bbox_source"] for item in selected)),
+        "independent_bbox_labels_available": any(item["bbox_source"] == "det_20" for item in selected),
         "scanned_label_frames": scanned,
         "integrity_pass_candidates": len(candidate_rows),
         "excluded_by_reason": dict(sorted(rejected.items())),
@@ -354,6 +361,7 @@ def select_subset(
         f"- Mục tiêu: {audit['target_total']} ảnh; đã chọn: {len(selected)} ảnh",
         f"- Ảnh đủ điều kiện sau kiểm tra: {len(candidate_rows)} / {scanned}",
         "- Ảnh/mask duy nhất, không lấy mẫu train; kiểm tra hash với fixtures và mentor_test.",
+        "- Không có nhãn bbox độc lập khớp frame trong các mirror đã tải; hộp bao được suy ra từ polygon ins_seg, không dùng để đo lỗi bbox độc lập.",
         "",
         "| Nhóm ảnh | Đã chọn | Mục tiêu |",
         "|---|---:|---:|",
@@ -363,7 +371,7 @@ def select_subset(
         summary.extend(["", "Thiếu quota ở một số nhóm; không nhân bản ảnh để lấp số lượng. Xem `SELECTION_AUDIT.json`."])
     summary.extend([
         "",
-        "Phân tầng: đông xe/che khuất, vật thể nhỏ, chạm biên và bị truncation, điều kiện đêm/thời tiết, mask nhiều mảnh, đa dạng lớp.",
+        "Phân tầng metadata/ảnh: frame đông đối tượng, vật thể nhỏ, đối tượng chạm biên, ảnh độ sáng thấp (proxy), polygon nhiều đỉnh, đa dạng lớp. Các nhóm là proxy lấy mẫu, không phải nhãn điều kiện thời tiết đã xác nhận.",
         "Đây là metadata chọn mẫu, chưa phải Ground Truth lỗi QC. Ground Truth pilot cần được chốt độc lập sau cross-review.",
     ])
     (out / "SELECTION_SUMMARY.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
