@@ -1877,8 +1877,6 @@ async function runQC({ silent = false } = {}) {
       body: fd,
       signal: controller.signal,
     });
-    const t1 = performance.now();
-
     if (!resp.ok) {
       let detail = `HTTP ${resp.status}`;
       try {
@@ -1891,7 +1889,27 @@ async function runQC({ silent = false } = {}) {
       return;
     }
 
-    renderQCResult(await resp.json(), t1 - t0, { silent });
+    let resultPayload = await resp.json();
+    if (resultPayload?.job_id) {
+      const jobUrl = `/api/run-jobs/${encodeURIComponent(resultPayload.job_id)}`;
+      while (resultPayload.status === "running") {
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        const jobResp = await fetch(jobUrl, { signal: controller.signal });
+        if (!jobResp.ok) {
+          throw new Error(`QC job status failed: HTTP ${jobResp.status}`);
+        }
+        resultPayload = await jobResp.json();
+        if (resultPayload.status === "failed") {
+          throw new Error(resultPayload.detail || "QC background run failed.");
+        }
+      }
+      if (resultPayload.status !== "complete" || !resultPayload.result) {
+        throw new Error("QC background run returned an invalid result.");
+      }
+      resultPayload = resultPayload.result;
+    }
+    const tDone = performance.now();
+    renderQCResult(resultPayload, tDone - t0, { silent });
   } catch (err) {
     if (err?.name === "AbortError") {
       showToast("QC run cancelled.", "info");

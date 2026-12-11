@@ -136,6 +136,9 @@ class CVATPullRunRequest(BaseModel):
 
 _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
 _SESSION_LOCK = threading.Lock()
+_RUN_JOB_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_RUN_JOB_LOCK = threading.Lock()
+_RUN_JOB_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qc-run")
 _REVIEWED_LOCK = threading.Lock()
 _RULING_STORES: dict[Path, RulingStore] = {}
 _RULING_STORES_LOCK = threading.Lock()
@@ -922,8 +925,60 @@ async def post_run(
     guideline_id: str = Form(""),
     guideline_version: str = Form(""),
     file: Optional[UploadFile] = File(default=None),
+    _background_job_id: str = "",
 ) -> dict[str, Any]:
     """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
+    if preset_id.strip() == "bdd100k_pilot_300" and not _background_job_id:
+        import asyncio
+
+        job_id = uuid.uuid4().hex
+        with _RUN_JOB_LOCK:
+            _RUN_JOB_CACHE[job_id] = {"status": "running"}
+            while len(_RUN_JOB_CACHE) > 16:
+                completed_id = next(
+                    (
+                        cached_id
+                        for cached_id, cached_job in _RUN_JOB_CACHE.items()
+                        if cached_job.get("status") != "running"
+                    ),
+                    None,
+                )
+                if completed_id is None:
+                    break
+                _RUN_JOB_CACHE.pop(completed_id)
+
+        def run_pilot_job() -> None:
+            try:
+                result_payload = asyncio.run(
+                    post_run(
+                        profile=profile,
+                        dataset_format=dataset_format,
+                        task_type=task_type,
+                        use_demo=use_demo,
+                        preset_id=preset_id,
+                        images_dir=images_dir,
+                        ins_seg_dir=ins_seg_dir,
+                        tolerance_px=tolerance_px,
+                        min_width_px=min_width_px,
+                        iou_error_threshold=iou_error_threshold,
+                        warn_ratio_hold_pct=warn_ratio_hold_pct,
+                        guideline_config=guideline_config,
+                        guideline_id=guideline_id,
+                        guideline_version=guideline_version,
+                        file=file,
+                        _background_job_id=job_id,
+                    )
+                )
+                job_state = {"status": "complete", "result": result_payload}
+            except Exception as exc:
+                job_state = {"status": "failed", "detail": str(exc)}
+            with _RUN_JOB_LOCK:
+                _RUN_JOB_CACHE[job_id] = job_state
+                _RUN_JOB_CACHE.move_to_end(job_id)
+
+        _RUN_JOB_EXECUTOR.submit(run_pilot_job)
+        return {"job_id": job_id, "status": "running"}
+
     base_cfg = load_config(CONFIG_PATH)
     guideline_config_json = guideline_config.strip()
     guideline_id = guideline_id.strip()
@@ -1146,6 +1201,16 @@ async def post_run(
         "reviewed_warnings": reviewed,
         "images_dir_warning": images_dir_warning,
     }
+
+
+@app.get("/api/run-jobs/{job_id}")
+def get_run_job(job_id: str) -> dict[str, Any]:
+    """Return the state or result of a background QC run."""
+    with _RUN_JOB_LOCK:
+        job = _RUN_JOB_CACHE.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="QC run job not found or expired.")
+    return job
 
 
 @app.get("/api/session/{session_id}")
