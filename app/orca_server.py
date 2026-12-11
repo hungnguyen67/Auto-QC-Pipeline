@@ -308,6 +308,11 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "ann_path": mentor_root / "08_bdd100k_pilot_300" / "annotations.json",
             "images_dir": mentor_root / "08_bdd100k_pilot_300" / "images",
             "ins_seg_dir": mentor_root / "08_bdd100k_pilot_300" / "ins_seg",
+            # The pilot's annotations.json already contains poly2d for every
+            # labeled object; those polygons drive segmentation QC and bbox
+            # alignment checks. Skip decoding duplicate PNG masks to keep the
+            # 300-frame run within the hosted request timeout.
+            "decode_ins_seg_masks": False,
         },
         {
             "id": "extra_smoke_a",
@@ -971,7 +976,11 @@ async def post_run(
         cleaned_images_dir = str(preset["images_dir"])
         cleaned_ins_seg_dir = (
             str(preset["ins_seg_dir"])
-            if preset["ins_seg_dir"] is not None and preset["ins_seg_dir"].is_dir()
+            if (
+                preset.get("decode_ins_seg_masks", True)
+                and preset["ins_seg_dir"] is not None
+                and preset["ins_seg_dir"].is_dir()
+            )
             else ""
         )
         ann_bytes = preset["ann_path"].read_bytes()
