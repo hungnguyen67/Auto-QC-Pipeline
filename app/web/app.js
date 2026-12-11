@@ -2513,11 +2513,6 @@ function bindNavigationAndActions() {
     $("global-images-warning")?.classList.add("is-hidden");
   });
 
-  $("btn-overview-upload")?.addEventListener("click", () => {
-    setSidebarOpen(true);
-    $("dataset-source-accordion").open = true;
-    $("btn-close-sidebar")?.focus();
-  });
   document.querySelectorAll("[data-source-mode]").forEach((button) => {
     button.addEventListener("click", () => setDatasetSourceMode(button.dataset.sourceMode));
   });

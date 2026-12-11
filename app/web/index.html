@@ -522,6 +522,88 @@
           </section>
 
           <!-- HAIRLINE-PARTITIONED OBSERVATORY TELEMETRY & DIAGNOSTICS SPLIT -->
+          <!-- Dataset source selection, directly before diagnostics -->
+          <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Dataset source">
+            <div class="section-header">
+              <h2 class="section-title" data-i18n="grp_dataset_source">Ngu&#x1ED3;n d&#x1EEF; li&#x1EC7;u</h2>
+            </div>
+        <details class="drawer-accordion" id="dataset-source-accordion" open>
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="sec_datasets">Nguồn dữ liệu &amp; Hồ sơ</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body">
+            <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
+              <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
+              <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
+            </div>
+            <div id="sample-source-panel">
+            <div class="field" id="field-sample-preset">
+              <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
+              <select id="select-preset" class="survey-select">
+                <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
+              </select>
+            </div>
+            <p class="field-hint" data-i18n="preset_controls_hint">Preset tự chọn loại dữ liệu và hồ sơ QC phù hợp.</p>
+            <div class="drawer-row-actions">
+              <button type="button" id="btn-run-preset" class="btn-outline btn-sm" data-i18n="btn_load_preset">Nạp Preset</button>
+            </div>
+            </div>
+            <div id="upload-source-panel" class="is-hidden">
+            <div class="field">
+              <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
+              <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
+            </div>
+            <p class="field-hint" data-i18n="dataset_upload_hint">Chọn file XML, JSON hoặc ZIP có annotation và ảnh đi kèm.</p>
+            <div class="field" id="field-qc-profile">
+              <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
+              <select id="select-profile" class="survey-select">
+                <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
+                <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
+                <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
+              </select>
+            </div>
+            <div class="field" id="field-data-format">
+              <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
+              <select id="select-format" class="survey-select">
+                <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
+                <option value="bdd100k">BDD100K JSON (bdd100k)</option>
+              </select>
+            </div>
+            <div class="field" id="field-task-type">
+              <label for="select-task-type" data-i18n="dataset_task_type">Loại dữ liệu cần QC</label>
+              <select id="select-task-type" class="survey-select">
+                <option value="bbox" data-i18n="dataset_task_bbox">BBox</option>
+                <option value="segmentation" data-i18n="dataset_task_segmentation">Segmentation</option>
+                <option value="combined" selected data-i18n="dataset_task_combined">BBox + Segmentation</option>
+              </select>
+            </div>
+            <details class="drawer-accordion dataset-advanced">
+              <summary class="drawer-accordion-summary">
+                <span class="drawer-group-title" data-i18n="dataset_advanced">Tùy chọn nâng cao</span>
+              </summary>
+              <div class="drawer-group drawer-accordion-body">
+                <div class="field">
+                  <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
+                  <input id="input-images-dir" type="text" class="survey-input mono"
+                    placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
+                  <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
+                </div>
+                <div class="field is-hidden" id="field-ins-seg-dir">
+                  <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
+                  <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
+                    data-i18n-ph="ph_ins_seg_dir" />
+                </div>
+              </div>
+            </details>
+            </div>
+            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
+
+            <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
+          </div>
+        </details>
+
+          </section>
+
           <section class="atlas-lower-split" aria-label="Frame index and rule diagnostics">
             <!-- Left Column: Rule Violations & Class Consistency -->
             <div class="atlas-split-main section-block" aria-label="Analysis and diagnostics">
@@ -681,20 +763,6 @@
             </div>
           </section>
 
-          <!-- Datasets & UAT Presets Star-Catalog Ledger -->
-          <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Datasets and presets">
-            <div class="section-header">
-              <h2 class="section-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; Presets</h2>
-              <button type="button" class="btn-outline btn-sm" id="btn-overview-upload" data-i18n="btn_choose_dataset">
-                Chọn bộ dữ liệu
-              </button>
-            </div>
-
-            <div class="dataset-current">
-              <span data-i18n="dataset_current_label">Nguồn đang chọn</span>
-              <strong id="overview-source-name">Demo Sample</strong>
-            </div>
-          </section>
         </div>
       </section>
 
@@ -940,82 +1008,6 @@
       </div>
 
       <div class="drawer-scroll">
-        <!-- Group 1 (Open by default): Dataset Source & Profile -->
-        <details class="drawer-accordion" id="dataset-source-accordion" open>
-          <summary class="drawer-accordion-summary">
-            <span class="drawer-group-title" data-i18n="grp_dataset_source">Nguồn dữ liệu &amp; Hồ sơ</span>
-          </summary>
-          <div class="drawer-group drawer-accordion-body">
-            <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
-              <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
-              <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
-            </div>
-            <div id="sample-source-panel">
-            <div class="field" id="field-sample-preset">
-              <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
-              <select id="select-preset" class="survey-select">
-                <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
-              </select>
-            </div>
-            <p class="field-hint" data-i18n="preset_controls_hint">Preset tự chọn loại dữ liệu và hồ sơ QC phù hợp.</p>
-            <div class="drawer-row-actions">
-              <button type="button" id="btn-run-preset" class="btn-outline btn-sm" data-i18n="btn_load_preset">Nạp Preset</button>
-            </div>
-            </div>
-            <div id="upload-source-panel" class="is-hidden">
-            <div class="field">
-              <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
-              <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
-            </div>
-            <p class="field-hint" data-i18n="dataset_upload_hint">Chọn file XML, JSON hoặc ZIP có annotation và ảnh đi kèm.</p>
-            <div class="field" id="field-qc-profile">
-              <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
-              <select id="select-profile" class="survey-select">
-                <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
-                <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
-                <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
-              </select>
-            </div>
-            <div class="field" id="field-data-format">
-              <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
-              <select id="select-format" class="survey-select">
-                <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
-                <option value="bdd100k">BDD100K JSON (bdd100k)</option>
-              </select>
-            </div>
-            <div class="field" id="field-task-type">
-              <label for="select-task-type" data-i18n="dataset_task_type">Loại dữ liệu cần QC</label>
-              <select id="select-task-type" class="survey-select">
-                <option value="bbox" data-i18n="dataset_task_bbox">BBox</option>
-                <option value="segmentation" data-i18n="dataset_task_segmentation">Segmentation</option>
-                <option value="combined" selected data-i18n="dataset_task_combined">BBox + Segmentation</option>
-              </select>
-            </div>
-            <details class="drawer-accordion dataset-advanced">
-              <summary class="drawer-accordion-summary">
-                <span class="drawer-group-title" data-i18n="dataset_advanced">Tùy chọn nâng cao</span>
-              </summary>
-              <div class="drawer-group drawer-accordion-body">
-                <div class="field">
-                  <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
-                  <input id="input-images-dir" type="text" class="survey-input mono"
-                    placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
-                  <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
-                </div>
-                <div class="field is-hidden" id="field-ins-seg-dir">
-                  <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
-                  <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
-                    data-i18n-ph="ph_ins_seg_dir" />
-                </div>
-              </div>
-            </details>
-            </div>
-            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
-
-            <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
-          </div>
-        </details>
-
         <!-- Group 2 (Collapsed): Rule Thresholds -->
         <details class="drawer-accordion">
           <summary class="drawer-accordion-summary">
