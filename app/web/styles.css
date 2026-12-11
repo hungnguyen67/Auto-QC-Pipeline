@@ -65,6 +65,44 @@
   color: var(--orca-text-dim);
 }
 .dataset-current strong { color: var(--orca-text); text-align: right; }
+.drawer-group.drawer-accordion-body.dataset-source-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.dataset-source-layout > .dataset-mode-switch { grid-column: 1 / -1; margin: 0; }
+.dataset-source-layout > .source-caption,
+.dataset-source-layout > .warn-banner { grid-column: 1 / -1; }
+.dataset-source-layout #sample-source-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "select action" "hint action";
+  align-items: center;
+  gap: 6px 16px;
+}
+.dataset-source-layout #field-sample-preset { grid-area: select; }
+.dataset-source-layout #sample-source-panel > .field-hint { grid-area: hint; }
+.dataset-source-layout #sample-source-panel > .drawer-row-actions { grid-area: action; min-width: 170px; }
+.dataset-source-layout #upload-source-panel:not(.is-hidden) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.dataset-source-layout #upload-source-panel > .field:first-child { grid-column: span 2; }
+.dataset-source-layout #upload-source-panel > .field-hint { grid-column: span 2; align-self: center; }
+.dataset-source-layout #upload-source-panel > .dataset-advanced { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .dataset-source-layout #upload-source-panel:not(.is-hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dataset-source-layout #upload-source-panel > .field-hint { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .dataset-source-layout #sample-source-panel { grid-template-columns: 1fr; grid-template-areas: "select" "hint" "action"; }
+  .dataset-source-layout #sample-source-panel > .drawer-row-actions { min-width: 0; }
+  .dataset-source-layout #upload-source-panel:not(.is-hidden) { grid-template-columns: 1fr; }
+  .dataset-source-layout #upload-source-panel > .field:first-child,
+  .dataset-source-layout #upload-source-panel > .field-hint { grid-column: 1; }
+}
 body:is([data-role="Annotation"], [data-role="Lead"]) :is(.survey-nav-center, .nav-dataset-wrap,
   .rail-gate-module, #btn-run-qc, #btn-help-open, #btn-toggle-sidebar, #warning-signoff-section,
   #sidebar, .survey-footer) { display: none !important; }

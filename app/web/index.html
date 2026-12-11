@@ -498,29 +498,6 @@
             </div>
           </section>
 
-          <!-- HERO FIRST-VIEWPORT STAGE: Luminous 1280x720 Optical Coordinate Projection -->
-          <section class="atlas-hero-stage" aria-label="Spatial defect coordinate atlas">
-            <div class="survey-plate spatial-plate">
-              <div class="plate-head spatial-head">
-                <div class="spatial-title-group">
-                  <h2 class="plate-title atlas-plate-heading" data-i18n="spatial_title">Bản đồ Không gian Lỗi (1280&times;720 Projection)</h2>
-                  <span class="spatial-hud mono" id="spatial-hud-readout" aria-live="polite" data-i18n="spatial_hint">Di chuột vào vùng
-                    lỗi hoặc thanh bên dưới · Bấm để soi</span>
-                </div>
-                <div class="chart-legend spatial-legend" aria-label="Spatial projection legend">
-                  <span class="legend-item"><span class="legend-dot dot-error" aria-hidden="true"></span>ERROR</span>
-                  <span class="legend-item"><span class="legend-dot dot-warn" aria-hidden="true"></span>WARNING</span>
-                  <span class="legend-item"><span class="legend-dot dot-mask" aria-hidden="true"></span>Mask</span>
-                  <span class="legend-item"><span class="legend-dot dot-oob" aria-hidden="true"></span>OOB Bleed</span>
-                </div>
-              </div>
-              <div class="spatial-canvas-shell" id="spatial-canvas-shell">
-                <canvas id="spatial-defect-canvas" class="spatial-canvas" tabindex="0" role="img"
-                  aria-label="Bản đồ phân bố lỗi trên khung hình 1280×720"></canvas>
-              </div>
-            </div>
-          </section>
-
           <!-- HAIRLINE-PARTITIONED OBSERVATORY TELEMETRY & DIAGNOSTICS SPLIT -->
           <!-- Dataset source selection, directly before diagnostics -->
           <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Dataset source">
@@ -531,7 +508,7 @@
           <summary class="drawer-accordion-summary">
             <span class="drawer-group-title" data-i18n="sec_datasets">Nguồn dữ liệu &amp; Hồ sơ</span>
           </summary>
-          <div class="drawer-group drawer-accordion-body">
+          <div class="drawer-group drawer-accordion-body dataset-source-layout">
             <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
               <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
               <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
