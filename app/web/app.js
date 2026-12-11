@@ -1794,7 +1794,21 @@ async function restoreLastRun() {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    renderQCResult(await response.json(), performance.now() - startedAt, { silent: true, restored: true });
+    const data = await response.json();
+    const retiredPresetIds = new Set([
+      "demo_a_sample",
+      "mentor_profile_a",
+      "mentor_profile_b",
+      "extra_smoke_a",
+      "drive_smoke",
+      "drive_smoke_b",
+      "drive_smoke_c",
+    ]);
+    if (retiredPresetIds.has(data.source_name)) {
+      window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+      return false;
+    }
+    renderQCResult(data, performance.now() - startedAt, { silent: true, restored: true });
     return true;
   } catch (err) {
     showToast(`Could not restore previous QC run: ${err?.message || err}`, "error");
