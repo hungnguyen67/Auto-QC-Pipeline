@@ -35,7 +35,7 @@ Tiêu chí thành công: Annotator có thể quét cả batch trong vài giây, 
 
 ## Capabilities and Constraints
 
-- **Giao diện web chính thức:** `app/web/` (`index.html`, `app.js`, `role-workspaces.js`, `styles.css`, `landing.*`) kết nối FastAPI backend (`app/orca_server.py`) và lõi `src/qc_engine/`. Module `role-workspaces.js` chỉ tải theo yêu cầu ở `/?role=Lead` và `/?role=Annotation`.
+- **Giao diện web chính thức:** `app/web/` (`index.html`, `app.js`, `role-workspaces.js`, `styles.css`, `landing.*`) kết nối FastAPI backend (`app/orca_server.py`) và lõi `src/qc_engine/` (bao gồm **Hermes In-App Copilot** Read-Only tại `src/qc_engine/hermes_copilot.py` hỗ trợ LLM trực tiếp qua biến môi trường `HERMES_LLM_BASE_URL`/`HERMES_MODEL`/`HERMES_API_KEY` hoặc `~/.hermes/config.yaml` kèm fallback tất định theo guideline & tiền lệ khi offline). Module `role-workspaces.js` chỉ tải theo yêu cầu ở `/?role=Lead` và `/?role=Annotation`.
 - **Bất biến dữ liệu gốc (Strict Read-Only):** Tuyệt đối không chỉnh sửa ảnh hay file nhãn đầu vào, và không bao giờ upload ngược annotation lên CVAT (**Quy tắc #6 của `cohort-5a`**). Mọi thao tác duyệt `WARNING` được lưu riêng trong `reports/reviewed_warnings.json`.
 - **Release Gate 3 trạng thái:**
   - `REWORK` (exit code `20`): còn `>= 1 ERROR` chặn nộp.
