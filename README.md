@@ -268,6 +268,8 @@ Pilot tách riêng **Tập hiệu chỉnh (Calibration Set)** và **Tập đo m�
 5. **Độ phủ lỗi thật (Real Defect Coverage):** `%` Issue Reviewer đã mở thật trên CVAT mà AutoQC bắt được trước.
 6. **Tốc độ xử lý:** `100` ảnh `< 10 giây` trên CPU laptop thường.
 
+Quy trình chọn và chạy Pilot BDD100K 300 ảnh, form log Manual/Auto-QC, Ground Truth cross-review và lệnh sinh báo cáo nằm ở [docs/BDD100K_PILOT_RUNBOOK.md](./docs/BDD100K_PILOT_RUNBOOK.md).
+
 ---
 
 ## 10. Tài liệu dự án
@@ -277,6 +279,8 @@ Pilot tách riêng **Tập hiệu chỉnh (Calibration Set)** và **Tập đo m�
 - [PRODUCT.md](./PRODUCT.md) — Hồ sơ sản phẩm & đối tượng người dùng.
 - [DESIGN.md](./DESIGN.md) & [docs/UI_CHANGELOG.md](./docs/UI_CHANGELOG.md) — Hệ thống thiết kế UI & ghi chép thay đổi giao diện.
 - [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT_4MIN.md) — Kịch bản thuyết trình Demo Day 4 phút.
+- [docs/BDD100K_PILOT_CHECKLIST.md](./docs/BDD100K_PILOT_CHECKLIST.md) — Checklist chạy Pilot BDD100K, đối sánh QC và chốt Ground Truth.
+- [docs/BDD100K_PILOT_RUNBOOK.md](./docs/BDD100K_PILOT_RUNBOOK.md) — Cài môi trường, chọn 300 ảnh và sinh báo cáo.
 - [private/mentor_test/HUONG_DAN_MENTOR_TEST.md](./private/mentor_test/HUONG_DAN_MENTOR_TEST.md) — Tài liệu kiểm thử UAT độc lập cho Mentor.
 
 

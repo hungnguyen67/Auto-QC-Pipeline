@@ -29,28 +29,28 @@
 
 Để Ban Giám khảo (BGK) không thể bắt bẻ về tính khách quan của tập dữ liệu, việc chọn ảnh 2D từ kho BDD100K phải tuân thủ **4 quy tắc cứng**:
 
-1. **Đúng phần giao (Intersection `det_20` ∩ `10K ins_seg` trên split `val`):**
-   - Trong BDD100K, tập `100K det_20` không có instance mask; mask RGBA chỉ nằm ở tập `10K ins_seg`.
-   - Mọi ảnh đưa vào tập Benchmark chung cho cả **BBox** lẫn **Segmentation** bắt buộc phải tồn tại đồng thời trong: `images/100k/val/` (hoặc `images/10k/val/`), file nhãn `det_20` (`box2d` + `poly2d`), và thư mục `ins_seg/bitmasks/val/*.png`.
+1. **Đúng phần giao (ảnh 10K val ∩ nhãn `det_20` val ∩ `ins_seg` val):**
+   - Box lấy từ Detection 2020, mask RGBA và polygon lấy từ Instance Segmentation. Hai nguồn nhãn độc lập cho phép QC quan hệ bbox–mask.
+   - Mọi ảnh Benchmark phải có trong `images/10k/val/`, `labels/det_20/det_val.json`, nhãn `labels/ins_seg/polygons/ins_seg_val.json` và `labels/ins_seg/bitmasks/val/*.png`.
    - Chỉ lấy từ split **`val`** (không lấy `train`), đảm bảo tập kiểm thử nhẹ, sạch và tách biệt hoàn toàn.
 2. **Loại trừ rò rỉ dữ liệu (Zero Data Leakage):**
    - Bắt buộc đối chiếu tên file gốc (UUID BDD100K) và SHA-256 ảnh để **loại bỏ 100%** những ảnh đã từng dùng trong `tests/fixtures/` hoặc `private/mentor_test/` (`A01`–`A09`), tránh tình trạng *"chấm trên chính ảnh đã dùng để chỉnh ngưỡng"*.
 3. **Cổng toàn vẹn đầu vào (Pre-Selection Integrity Gate):**
    - Ảnh `.jpg` mở được bằng `Pillow`, đúng kích thước `1280 × 720`.
    - File `ins_seg` PNG đúng `mode == "RGBA"`, kích thước `1280 × 720`, có ít nhất `1` pixel hợp lệ (`category_id > 0`).
-   - Frame có ít nhất `1` nhãn `box2d` hoặc `poly2d` hợp lệ để tránh ảnh rỗng làm méo chỉ số.
-4. **Lấy mẫu phân tầng theo 6 nhóm tiêu chí (`seed=42`, tổng `110 ảnh`) & Chia 2 tập rõ ràng:**
+   - Frame phải có ít nhất `1` box `det_20` hợp lệ để so sánh với mask.
+4. **Lấy mẫu phân tầng theo 6 nhóm tiêu chí (`seed=42`, mục tiêu `300 ảnh`) cho Pilot đối sánh:**
    - Thuật toán gán nhãn nhóm theo thứ tự **nhóm hiếm nhất trước (rarest-bucket first)** để không đếm trùng 1 ảnh vào nhiều nhóm:
-     - **Nhóm 1 — Đông xe & che khuất (`crowded_occluded`, chỉ tiêu `25 ảnh`):** `>= 5` `box2d` và `>= 2` object có `occluded == True` *(kiểm tra chống báo giả trùng BBox)*.
-     - **Nhóm 2 — Vật thể nhỏ (`small_objects`, chỉ tiêu `15 ảnh`):** có `traffic light`, `traffic sign`, `bike` hoặc `person` với `width <= 20` hoặc `height <= 25` *(kiểm tra ngưỡng riêng theo class vs ngưỡng cứng `B2`)*.
-     - **Nhóm 3 — Chạm biên (`boundary_truncated`, chỉ tiêu `15 ảnh`):** có `truncated == True` và box chạm rìa (`x1 <= 2`, `y1 <= 2`, `x2 >= 1278`, hoặc `y2 >= 718`) *(kiểm tra luật chéo `truncated`)*.
-     - **Nhóm 4 — Điều kiện ánh sáng/thời tiết khó (`adverse_conditions`, chỉ tiêu `15 ảnh`):** `timeofday == "night"` hoặc `weather in {"rainy", "snowy", "foggy"}` hoặc `scene == "highway"` *(chống bias chỉ chạy đẹp ban ngày)*.
-     - **Nhóm 5 — Segmentation đa mảnh / che cắt (`seg_multi_fragment`, chỉ tiêu `20 ảnh`):** ảnh `ins_seg` có ít nhất `1` `instance_id` tách thành `>= 2` thành phần liên thông (connected components) hoặc vừa có `box2d` vừa có `ins_seg` bị che *(kiểm tra `FR-06` Mask ↔ BBox)*.
-     - **Nhóm 6 — Đường cong & đa giác phức tạp (`lane_bezier_poly`, chỉ tiêu `20 ảnh`):** có `poly2d` chứa ký tự `'C'` (Bezier) hoặc đa giác `>= 8` đỉnh ở `drivable area` / `lane` *(kiểm tra rời rạc hóa Bezier & Polygon)*.
-   - **Phân tách đầu ra thành 2 tập không giao nhau:**
-     - **Tập A — `set_a_synthetic_80` (80 ảnh):** Bản gốc giữ nguyên làm **Hard Negative**, kết hợp tiêm lỗi giả lập có kiểm soát (`MANIFEST_BENCHMARK.csv`) để đo `Precision / Recall / F1` của `B1`, `B2`, `T022`.
-     - **Tập B — `set_b_pilot_30` (30 ảnh):** Giữ nguyên bản thật để chạy đối sánh **Pilot (`B0 Thủ công` vs `Auto-QC + Người kiểm`)** đo `Thời gian/frame`, `Speedup`, `% lỗi bắt trước cross-review`, `Số vòng trả/job`.
-   - **Hồ sơ kiểm toán minh bạch (`SELECTION_AUDIT.json`):** Tự động ghi lại tổng số ảnh `val` đã quét, số ảnh bị loại theo từng lý do (thiếu `ins_seg`, sai kích thước, trùng `mentor_test`), seed ngẫu nhiên, và bảng phân bố 6 nhóm để BGK kiểm chứng bất cứ lúc nào.
+     - **Nhóm 1 — Đông xe & che khuất (`crowded_occluded`, chỉ tiêu `50 ảnh`):** `>= 5` `box2d` và `>= 2` object có `occluded == True` *(kiểm tra chống báo giả trùng BBox)*.
+     - **Nhóm 2 — Vật thể nhỏ (`small_objects`, chỉ tiêu `50 ảnh`):** có `person`, `rider`, `bike`, `motor`, `traffic light` hoặc `traffic sign` với `width <= 24` hoặc `height <= 24` *(kiểm tra ngưỡng theo class vs ngưỡng cứng `B2`)*.
+     - **Nhóm 3 — Chạm biên (`boundary_truncated`, chỉ tiêu `50 ảnh`):** có `truncated == True` và box chạm rìa (`x1 <= 2`, `y1 <= 2`, `x2 >= 1278`, hoặc `y2 >= 718`) *(kiểm tra luật chéo `truncated`)*.
+     - **Nhóm 4 — Điều kiện ánh sáng/thời tiết khó (`adverse_conditions`, chỉ tiêu `50 ảnh`):** `timeofday == "night"` hoặc `weather in {"rainy", "snowy", "foggy"}` hoặc `scene == "highway"` *(chống bias chỉ chạy đẹp ban ngày)*.
+     - **Nhóm 5 — Segmentation đa mảnh (`seg_multi_fragment`, chỉ tiêu `50 ảnh`):** một `instance_id` trong mask tách thành `>= 2` thành phần liên thông *(kiểm tra `FR-06` Mask ↔ BBox)*.
+     - **Nhóm 6 — Đa dạng lớp (`class_diversity`, chỉ tiêu `50 ảnh`):** có ít nhất 4 lớp đối tượng hoặc có lớp hiếm (`train`, `bus`, `rider`, `motor`, `bike`) để phủ thêm các hình dạng và phân phối lớp.
+   - **Quy trình đối sánh trên cùng 300 ảnh:** mỗi ảnh được QC thủ công và QC tự động kèm người review kết quả. Hai lượt được phân công/ngẫu nhiên hóa để người QC ở lượt đầu không biết kết quả của lượt kia. Một lượt cross-review độc lập lập danh sách lỗi tham chiếu, sau đó Lead đối chiếu và chốt các điểm bất đồng.
+   - Ghi riêng thời gian QC thủ công, thời gian chạy Auto-QC, thời gian người review kết quả, lỗi phát hiện trước cross-review và số vòng bị trả. So sánh hai quy trình theo cùng frame ID và nhóm tình huống. Bộ ca tiêm lỗi giả lập dùng riêng cho kiểm tra Precision/Recall của baseline, không trộn vào 300 ảnh Pilot.
+   - Mỗi ảnh chỉ thuộc một nhóm theo thứ tự rarest-bucket-first. Nếu tập `val` không đủ 50 ảnh cho một nhóm, báo số thực có và dừng tạo manifest để chốt lại quota, không nhân bản ảnh để bù.
+   - **Hồ sơ kiểm toán minh bạch (`SELECTION_AUDIT.json`):** Ghi số frame đã quét, phần giao `det_20`–`ins_seg`, số ảnh bị loại theo lý do, hash ảnh, seed và phân bố sáu nhóm.
 
 ---
 
@@ -63,9 +63,9 @@
 **Interfaces:**
 - Consumes: Thư mục gốc BDD100K (`--bdd-root`) chứa `labels/det_20/det_val.json` (hoặc JSON chuẩn BDD100K), `images/`, `ins_seg/bitmasks/val/`, cùng danh sách ảnh cần loại trừ từ `private/mentor_test/` và `tests/fixtures/`.
 - Produces:
-  - `@dataclass(frozen=True) class BucketQuotas`: cấu hình chỉ tiêu 6 nhóm (`crowded_occluded=25`, `small_objects=15`, `boundary_truncated=15`, `adverse_conditions=15`, `seg_multi_fragment=20`, `lane_bezier_poly=20`).
+  - `@dataclass(frozen=True) class BucketQuotas`: cấu hình chỉ tiêu 6 nhóm, mỗi nhóm 50 ảnh, tổng 300 ảnh.
   - `collect_excluded_image_names(roots: list[Path]) -> set[str]` (quét `private/mentor_test` và `tests/fixtures`, trích xuất cả tên gốc lẫn hậu tố UUID BDD100K như `bc5fadac-fa6dd225.jpg`).
-  - `select_stratified_subset(bdd_root: Path, out_dir: Path, quotas: BucketQuotas, seed: int = 42, pilot_count: int = 30, excluded_names: Optional[set[str]] = None) -> dict[str, Any]` — thực hiện lọc giao tập, kiểm tra toàn vẹn ảnh/mask, phân tầng 6 nhóm, tách `set_a_synthetic/` và `set_b_pilot/`, sao chép/link file và xuất `SELECTION_AUDIT.json` + `SELECTION_SUMMARY.md`.
+  - `select_stratified_subset(bdd_root: Path, out_dir: Path, quotas: BucketQuotas, seed: int = 42, excluded_names: Optional[set[str]] = None) -> dict[str, Any]` — thực hiện lọc giao tập, kiểm tra toàn vẹn ảnh/mask, chọn 300 ảnh phân tầng và xuất `SELECTION_AUDIT.json` + `SELECTION_SUMMARY.md`.
 
 - [ ] **Step 1: Viết bộ unit test thất bại trong `tests/test_select_bdd100k_subset.py`**
 
@@ -73,8 +73,8 @@ Dựng một thư mục BDD100K giả lập nhỏ trong `tmp_path` (ảnh `1280�
 1. `test_excludes_leakage_from_mentor_test_and_fixtures`: ảnh có UUID trùng `A01_bc5fadac-fa6dd225.jpg` bị loại và ghi nhận trong `audit["excluded_leakage_count"]`.
 2. `test_rejects_missing_ins_seg_and_wrong_dimensions`: ảnh thiếu file `ins_seg` hoặc sai kích thước `1280×720` bị loại ở Integrity Gate, không lọt vào tập chọn.
 3. `test_stratified_selection_is_deterministic_with_seed`: chạy 2 lần cùng `seed=42` trả ra danh sách `frame_id` giống hệt nhau 100%.
-4. `test_splits_disjoint_set_a_and_set_b`: tập `set_a_synthetic` và `set_b_pilot` không có bất kỳ frame nào trùng nhau (`set(a).isdisjoint(set(b))`).
-5. `test_writes_selection_audit_json_and_summary_md`: sinh đủ `SELECTION_AUDIT.json` (có đủ số liệu quét/loại/phân bố 6 nhóm) và `SELECTION_SUMMARY.md` bằng tiếng Việt.
+4. `test_selects_300_unique_frames_with_50_per_bucket`: chọn đúng 300 frame duy nhất, 50 frame cho mỗi nhóm và không trùng ảnh giữa nhóm.
+5. `test_writes_selection_audit_json_and_summary_md`: sinh đủ `SELECTION_AUDIT.json` (có số ảnh quét/loại, phân bố 6 nhóm, hash ảnh và split) và `SELECTION_SUMMARY.md` bằng tiếng Việt.
 
 - [ ] **Step 2: Chạy test để xác nhận FAIL**
 
@@ -83,7 +83,7 @@ Kỳ vọng: FAIL (`ModuleNotFoundError: No module named 'scripts.select_bdd100k
 
 - [ ] **Step 3: Cài đặt `scripts/select_bdd100k_subset.py`**
 
-Cài đặt hàm lọc giao tập `det_20` ∩ `ins_seg`, kiểm tra kích thước ảnh & kênh `RGBA`, gắn nhãn bucket theo rarest-bucket first, tách `Set A` / `Set B`, và xuất `SELECTION_AUDIT.json` + `SELECTION_SUMMARY.md`.
+Cài đặt hàm lọc giao tập `det_20` ∩ `ins_seg`, kiểm tra kích thước ảnh & kênh `RGBA`, gắn nhãn bucket theo rarest-bucket first, chọn bộ Pilot 300 ảnh và xuất `SELECTION_AUDIT.json` + `SELECTION_SUMMARY.md`.
 
 - [ ] **Step 4: Chạy test để xác nhận PASS**
 
@@ -132,7 +132,7 @@ git commit -m "feat(benchmark): add stratified BDD100K subset selector with anti
 3. `test_hard_negative_entries_tracked_separately_from_recall_denominator`: truyền 2 ca Positive và 2 ca Hard Negative (1 ca bị B2 báo nhầm `BBOX_TOO_SMALL` trên `traffic light` `6x10 px`) -> `hard_neg_total == 2`, `hard_neg_fp == 1`, mẫu số Recall vẫn là `2`.
 4. `test_naive_threshold_baseline_produces_false_positives_that_t022_avoids`: dựng `FrameRecord` chứa `traffic light` `6x10 px` hợp lệ và 2 `car` chồng lấn có `occluded=True` -> xác nhận `B2` bắn lỗi `ERROR` giả trong khi `T022 Auto-QC` xử lý chính xác.
 5. `test_speedup_calculation_against_manual_protocol`: với `manual_sec_per_frame = 45.0`, `human_verify_sec_per_finding = 5.0`, kiểm tra `speedup_vs_manual` tính đúng công thức `T_manual / (T_engine + N_pred * T_verify)` và gắn nhãn `manual_source_label == "[Ước lượng tham chiếu]"`.
-6. `test_load_manual_log_uses_measured_human_timing`: nạp `manual_log.csv` có 2 dòng `manual_only` (`15 frame`, `620s`) và `autoqc_assisted` (`15 frame`, `95s`) -> `manual_source_label == "[Đo thực tế]"`, tính đúng `speedup` thực tế từ log người thật.
+6. `test_load_manual_log_uses_measured_human_timing`: nạp `manual_log.csv` có 2 dòng cùng `suite_id=pilot_300`, mỗi dòng `300 frame`, lần lượt `manual_only` và `autoqc_assisted`, rồi xác nhận log ghép cặp đúng và tính `speedup` từ thời gian đo thật.
 
 - [ ] **Step 2: Chạy test để xác nhận FAIL**
 
@@ -141,7 +141,7 @@ Kỳ vọng: FAIL (`ModuleNotFoundError: No module named 'qc_engine.benchmark'`)
 
 - [ ] **Step 3: Tạo `configs/baseline_protocol.yaml`, `baselines.py` và `evaluator.py`**
 
-Khai báo rõ các tham số chuẩn trong `configs/baseline_protocol.yaml` (`manual_sec_per_frame: 45.0`, `human_verify_sec_per_finding: 5.0`, `warmup_runs: 1`, `timed_runs: 5`), tạo file mẫu `configs/manual_log.template.csv` gồm đúng 9 cột (`reviewer_name,mode,suite_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes`) để thành viên nhóm bấm giờ thật trên Tập B điền vào, cài đặt `load_manual_log()`, `run_schema_only_baseline`, `run_naive_threshold_baseline` (tạo bản sao `QCConfig` đã gỡ `per_class_min_size`, tắt hạ cấp `occluded`, dùng ngưỡng đơn) và hàm ghép cặp 1–1 trong `evaluator.py`.
+Khai báo rõ các tham số chuẩn trong `configs/baseline_protocol.yaml` (`manual_sec_per_frame: 45.0`, `human_verify_sec_per_finding: 5.0`, `warmup_runs: 1`, `timed_runs: 5`), tạo file mẫu `configs/manual_log.template.csv` gồm đúng 9 cột (`reviewer_name,mode,suite_id,frame_count,total_seconds,errors_caught_before_cross_review,total_real_errors,returned_rounds,notes`) để nhóm ghi riêng hai lượt QC trên cùng 300 frame. Báo cáo ghép cặp theo `suite_id`, xác nhận cả hai mode có cùng `frame_count`, rồi tính thời gian thủ công so với Auto-QC + review. Cài đặt `load_manual_log()`, `run_schema_only_baseline`, `run_naive_threshold_baseline` và hàm ghép cặp 1–1 trong `evaluator.py`.
 
 - [ ] **Step 4: Chạy test để xác nhận PASS**
 

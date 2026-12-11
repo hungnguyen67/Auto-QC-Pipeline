@@ -5,6 +5,111 @@
    Star Amber (#FF4D2E / #C83217), Glow Amber (#FFB36B), Stardust (#F2F2E9).
    ========================================================================== */
 
+.mode-roles { overflow: auto; }
+#role-picker {
+  width: min(960px, 100%);
+  margin: auto;
+  padding: clamp(32px, 10vh, 100px) clamp(20px, 4vw, 52px);
+  color: var(--atlas-stardust);
+}
+#role-picker > a { color: var(--atlas-fog); }
+#role-picker h1 { margin: 1em 0 .5em; font: 600 clamp(40px, 6vw, 72px)/1.1 "EB Garamond", serif; }
+.role-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; }
+.role-options a {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 24px;
+  background: var(--atlas-indigo);
+  border: 1px solid var(--atlas-hairline);
+  border-radius: 8px;
+  color: var(--atlas-fog);
+  text-decoration: none;
+}
+.role-options a:is(:hover, :focus-visible) { border-color: var(--atlas-glow-amber); }
+.role-options strong { font-size: 24px; color: var(--atlas-stardust); }
+.role-options span { line-height: 1.5; }
+.case-reply { display: flex; gap: 8px; margin-top: 12px; }
+.dataset-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 2px 0 16px;
+  padding: 4px;
+  background: var(--survey-recessed);
+  border: 1px solid var(--orca-border);
+  border-radius: 7px;
+}
+.dataset-mode-switch button {
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--orca-text-dim);
+  cursor: pointer;
+  font: inherit;
+}
+.dataset-mode-switch button.is-active {
+  background: var(--survey-plate);
+  color: var(--orca-text);
+  box-shadow: 0 1px 4px #0005;
+}
+.dataset-current {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--orca-border);
+  border-radius: 7px;
+  color: var(--orca-text-dim);
+}
+.dataset-current strong { color: var(--orca-text); text-align: right; }
+.drawer-group.drawer-accordion-body.dataset-source-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.dataset-source-layout > .dataset-mode-switch { grid-column: 1 / -1; margin: 0; }
+.dataset-source-layout > .source-caption,
+.dataset-source-layout > .warn-banner { grid-column: 1 / -1; }
+.dataset-source-layout #sample-source-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "select action" "hint action";
+  align-items: center;
+  gap: 6px 16px;
+}
+.dataset-source-layout #field-sample-preset { grid-area: select; }
+.dataset-source-layout #sample-source-panel > .field-hint { grid-area: hint; }
+.dataset-source-layout #sample-source-panel > .drawer-row-actions { grid-area: action; min-width: 170px; }
+.dataset-source-layout #upload-source-panel:not(.is-hidden) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.dataset-source-layout #upload-source-panel > .field:first-child { grid-column: span 2; }
+.dataset-source-layout #upload-source-panel > .field-hint { grid-column: span 2; align-self: center; }
+.dataset-source-layout #upload-source-panel > .dataset-advanced { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .dataset-source-layout #upload-source-panel:not(.is-hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dataset-source-layout #upload-source-panel > .field-hint { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .dataset-source-layout #sample-source-panel { grid-template-columns: 1fr; grid-template-areas: "select" "hint" "action"; }
+  .dataset-source-layout #sample-source-panel > .drawer-row-actions { min-width: 0; }
+  .dataset-source-layout #upload-source-panel:not(.is-hidden) { grid-template-columns: 1fr; }
+  .dataset-source-layout #upload-source-panel > .field:first-child,
+  .dataset-source-layout #upload-source-panel > .field-hint { grid-column: 1; }
+}
+body:is([data-role="Annotation"], [data-role="Lead"]) :is(.survey-nav-center, .nav-dataset-wrap,
+  .rail-gate-module, #btn-run-qc, #btn-help-open, #btn-toggle-sidebar, #warning-signoff-section,
+  #sidebar, .survey-footer) { display: none !important; }
+body:not([data-role="Annotation"]) #cvat-connection-panel { display: none !important; }
+body[data-role="Annotation"] :is(.triage-metrics-section, #btn-cvat-pull,
+  #btn-cvat-disconnect, #cvat-history-wrap, .field:has(#input-cvat-job-id)) { display: none !important; }
+
 :root {
   color-scheme: dark;
 

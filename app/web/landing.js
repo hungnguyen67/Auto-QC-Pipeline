@@ -30,69 +30,21 @@
   }
 
   /* ---------- Shell Mode Switch (Landing <-> Web App on /) ---------- */
-  function setShellMode(mode, { pushHistory = false, animate = false } = {}) {
-    const isStandaloneLanding = window.location.pathname === "/landing";
-    const isApp = !isStandaloneLanding && mode === "app";
-    const cssLanding = document.getElementById("css-landing");
-    const wipe = document.getElementById("lWipe");
-
-    const applyMode = () => {
-      if (cssLanding && !isStandaloneLanding) {
-        cssLanding.media = isApp ? "print" : "all";
-      }
-      document.body.classList.toggle("mode-app", isApp);
-      document.body.classList.toggle("mode-landing", !isApp);
-      if (!isApp) {
-        bootLandingModules();
-      }
-
-      if (!isStandaloneLanding) {
-        const targetUrl = isApp ? window.location.pathname : `${window.location.pathname}#landing`;
-        const currentUrl = `${window.location.pathname}${window.location.hash}`;
-        if (pushHistory && currentUrl !== targetUrl) {
-          history.pushState({ shellMode: isApp ? "app" : "landing" }, "", targetUrl);
-        } else if (!pushHistory && currentUrl !== targetUrl && window.location.hash === "#app") {
-          history.replaceState({ shellMode: "app" }, "", window.location.pathname);
-        }
-        window.scrollTo(0, 0);
-      }
-    };
-
-    if (animate && wipe && !RM()) {
-      wipe.classList.remove("go");
-      void wipe.offsetWidth;
-      wipe.classList.add("go");
-      window.setTimeout(applyMode, 280);
-    } else {
-      applyMode();
-    }
-  }
-
-  const LANDING_HASHES = new Set(["#landing", "#top", "#specimens", "#invariants", "#profiles", "#gate"]);
-
-  function syncShellFromLocation() {
-    const isStandaloneLanding = window.location.pathname === "/landing";
-    if (isStandaloneLanding || LANDING_HASHES.has(window.location.hash)) {
-      setShellMode("landing", { pushHistory: false, animate: false });
-    } else {
-      setShellMode("app", { pushHistory: false, animate: false });
-    }
-  }
-
   function initShellSwitch() {
-    syncShellFromLocation();
-
-    $$("[data-enter-app]").forEach((el) => {
-      el.addEventListener("click", (event) => {
-        if (window.location.pathname === "/landing") {
-          if (el.tagName !== "A") {
-            window.location.href = "/";
-          }
-          return;
-        }
-        event.preventDefault();
-        setShellMode("app", { pushHistory: true, animate: true });
-      });
+    const requested = new URLSearchParams(location.search).get("role");
+    const role = ["QC", "Lead", "Annotation"].includes(requested) ? requested : "";
+    const standalone = location.pathname === "/landing";
+    const mode = standalone || (requested === null && location.hash !== "#app")
+      ? "landing" : role ? "app" : "roles";
+    const guideOpen = document.body.classList.contains("qc-guide-open");
+    document.body.className = "mode-" + mode;
+    if (guideOpen) document.body.classList.add("qc-guide-open");
+    document.body.dataset.role = mode === "app" ? role : "";
+    const css = document.getElementById("css-landing");
+    if (css) css.media = mode === "landing" ? "all" : "print";
+    if (mode === "landing") bootLandingModules();
+    $$("button[data-enter-app]").forEach((el) => {
+      el.addEventListener("click", () => location.assign("/?role"));
     });
 
     const backBtn = document.getElementById("btn-back-landing");
@@ -102,8 +54,6 @@
       });
     }
 
-    window.addEventListener("hashchange", syncShellFromLocation);
-    window.addEventListener("popstate", syncShellFromLocation);
   }
 
   /* ---------- Stamp Helper (Observatory Italic EB Garamond) ---------- */

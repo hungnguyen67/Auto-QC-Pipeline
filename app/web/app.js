@@ -4,7 +4,7 @@
  */
 
 import { PROFILE_LABELS, FORMAT_LABELS, I18N } from "/static/modules/i18n.js";
-import { createSpatialAtlas } from "/static/modules/spatial_atlas.js";
+import { createSpatialAtlas } from "/static/modules/spatial_atlas.js?v=20261211-static-map";
 const LAST_SESSION_STORAGE_KEY = "t022_last_qc_session";
 const UPLOAD_DB_NAME = "t022_qc_uploads";
 const UPLOAD_DB_STORE = "files";
@@ -334,6 +334,7 @@ async function restoreSavedUpload() {
     state.activePresetId = "";
     state.profile = saved.profile;
     state.datasetFormat = saved.datasetFormat;
+    setDatasetSourceMode("upload");
     if ($("select-profile")) $("select-profile").value = saved.profile;
     if ($("select-format")) $("select-format").value = saved.datasetFormat;
     setActiveSourceDisplay(saved.name);
@@ -354,8 +355,12 @@ function setActiveSourceDisplay(name) {
   state.sourceDisplayName = (name || "").trim();
   const label = $("active-source-label");
   if (label) {
-    const shown = state.sourceDisplayName || (state.lang === "vi" ? "Mẫu Demo" : "Demo Sample");
+    const shown = state.sourceDisplayName || "BDD100K";
     label.textContent = `${t("source_prefix")} ${shown}`;
+  }
+  const overviewLabel = $("overview-source-name");
+  if (overviewLabel) {
+    overviewLabel.textContent = state.sourceDisplayName || (state.lang === "vi" ? "Mẫu Demo" : "Demo Sample");
   }
 }
 
@@ -575,11 +580,7 @@ function updateGateAndTelemetry() {
     setTele("annotations", totalAnnotations);
     setTele("errors", errCount);
     setTele("warnings", unreviewedWarnCount);
-    setTele("latency", latencyText);
   }
-
-  const latInline = $("ov-latency-inline");
-  if (latInline) latInline.textContent = latencyText;
 
   // Sync Left Command Rail live telemetry ledger
   const railSub = $("rail-gate-sub");
@@ -621,8 +622,12 @@ function updateGateAndTelemetry() {
           ? `Đạt chuẩn nộp CVAT (Finish the job): 0 lỗi chặn và cảnh báo nằm trong ngưỡng cho phép trên ${totalFrames} frame.`
           : `Cleared for CVAT Finish the job: 0 blocking errors and warnings within release threshold across ${totalFrames} frames.`;
     } else {
-      ovRationale.textContent =
-        state.lang === "vi"
+      const noDataset = !state.sessionId && !state.activePresetId && !state.uploadedFile;
+      ovRationale.textContent = noDataset
+        ? state.lang === "vi"
+          ? "Chưa chọn dữ liệu. Hãy chọn bộ dữ liệu trước khi chạy QC."
+          : "No dataset selected. Choose a dataset before running QC."
+        : state.lang === "vi"
           ? "Bấm Chạy QC để đánh giá mức độ sẵn sàng nộp bài CVAT."
           : "Run QC to evaluate pre-submission readiness for CVAT.";
     }
@@ -1016,6 +1021,12 @@ function syncInsSegVisibility() {
   } else {
     field.classList.add("is-hidden");
   }
+}
+
+function syncQcModeVisibility() {
+  const isBdd100k = $("select-format")?.value === "bdd100k";
+  $("field-task-type")?.classList.toggle("is-hidden", !isBdd100k);
+  $("field-qc-profile")?.classList.toggle("is-hidden", isBdd100k);
 }
 
 function bindSliderDisplays() {
@@ -1669,6 +1680,7 @@ function renderQCResult(data, latencyMs, { silent = false, restored = false } = 
   state.spatialFilter = null;
   state.profile = data.profile;
   state.datasetFormat = data.dataset_format;
+  if ($("select-task-type") && data.task_type) $("select-task-type").value = data.task_type;
   state.configSha256 = data.config_sha256 || "";
   state.gateDecision = data.gate_decision || "IDLE";
   state.summary = data.summary || {};
@@ -1782,7 +1794,21 @@ async function restoreLastRun() {
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
     }
-    renderQCResult(await response.json(), performance.now() - startedAt, { silent: true, restored: true });
+    const data = await response.json();
+    const retiredPresetIds = new Set([
+      "demo_a_sample",
+      "mentor_profile_a",
+      "mentor_profile_b",
+      "extra_smoke_a",
+      "drive_smoke",
+      "drive_smoke_b",
+      "drive_smoke_c",
+    ]);
+    if (retiredPresetIds.has(data.source_name)) {
+      window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
+      return false;
+    }
+    renderQCResult(data, performance.now() - startedAt, { silent: true, restored: true });
     return true;
   } catch (err) {
     showToast(`Could not restore previous QC run: ${err?.message || err}`, "error");
@@ -1791,6 +1817,10 @@ async function restoreLastRun() {
 }
 
 async function runQC({ silent = false } = {}) {
+  if (!state.activePresetId && !state.useDemo && !state.uploadedFile && !state.cvatContext) {
+    showToast(state.lang === "vi" ? "Hãy chọn hoặc tải dữ liệu trước khi chạy QC." : "Choose or upload a dataset before running QC.", "info");
+    return;
+  }
   if (!silent && state.cvatContext && state.cvatContext.job_id) {
     if ($("input-cvat-job-id") && !$("input-cvat-job-id").value) {
       $("input-cvat-job-id").value = String(state.cvatContext.job_id);
@@ -1820,6 +1850,7 @@ async function runQC({ silent = false } = {}) {
     const fd = new FormData();
     fd.append("profile", $("select-profile")?.value || "cvat_bbox_polygon_polyline");
     fd.append("dataset_format", $("select-format")?.value || "cvat_xml");
+    fd.append("task_type", $("select-task-type")?.value || "combined");
     fd.append("use_demo", String(state.useDemo));
     fd.append("images_dir", $("input-images-dir")?.value || "");
     fd.append("ins_seg_dir", $("input-ins-seg-dir")?.value || "");
@@ -1846,8 +1877,6 @@ async function runQC({ silent = false } = {}) {
       body: fd,
       signal: controller.signal,
     });
-    const t1 = performance.now();
-
     if (!resp.ok) {
       let detail = `HTTP ${resp.status}`;
       try {
@@ -1860,7 +1889,27 @@ async function runQC({ silent = false } = {}) {
       return;
     }
 
-    renderQCResult(await resp.json(), t1 - t0, { silent });
+    let resultPayload = await resp.json();
+    if (resultPayload?.job_id) {
+      const jobUrl = `/api/run-jobs/${encodeURIComponent(resultPayload.job_id)}`;
+      while (resultPayload.status === "running") {
+        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        const jobResp = await fetch(jobUrl, { signal: controller.signal });
+        if (!jobResp.ok) {
+          throw new Error(`QC job status failed: HTTP ${jobResp.status}`);
+        }
+        resultPayload = await jobResp.json();
+        if (resultPayload.status === "failed") {
+          throw new Error(resultPayload.detail || "QC background run failed.");
+        }
+      }
+      if (resultPayload.status !== "complete" || !resultPayload.result) {
+        throw new Error("QC background run returned an invalid result.");
+      }
+      resultPayload = resultPayload.result;
+    }
+    const tDone = performance.now();
+    renderQCResult(resultPayload, tDone - t0, { silent });
   } catch (err) {
     if (err?.name === "AbortError") {
       showToast("QC run cancelled.", "info");
@@ -2269,6 +2318,7 @@ function triggerExport(kind) {
 }
 
 function switchView(view, { animate = true } = {}) {
+  if (document.body.dataset.role !== "QC" && view !== "triage") return;
   if (!view) return;
   hideFrameLoupe();
   const apply = () => {
@@ -2356,39 +2406,20 @@ function setSidebarOpen(open) {
   }
 }
 
-function highlightActivePresetCard() {
-  const navSel = $("nav-preset-select");
-  if (navSel) {
-    if (state.activePresetId) {
-      navSel.value = state.activePresetId;
-    } else if (state.useDemo) {
-      const demoPreset = state.presets.find((p) => p.id.toLowerCase().includes("demo"));
-      navSel.value = demoPreset ? demoPreset.id : "__demo__";
-    }
-  }
-  const grid = $("overview-presets-grid");
-  if (!grid) return;
-  grid.querySelectorAll(".preset-row").forEach((card) => {
-    const id = card.getAttribute("data-preset-id") || "";
-    const isDemoCard = id.toLowerCase().includes("demo");
-    const isActive = state.activePresetId
-      ? id === state.activePresetId
-      : state.useDemo && isDemoCard;
-    card.classList.toggle("is-active", isActive);
-    const badge = card.querySelector(".preset-badge");
-    if (badge) {
-      const baseLabel = badge.getAttribute("data-base-label") || badge.textContent;
-      badge.textContent = isActive ? t("badge_active") : baseLabel;
-    }
-    const loadBtn = card.querySelector("[data-preset-run]");
-    if (loadBtn && !loadBtn.disabled) {
-      loadBtn.textContent = isActive ? t("btn_rerun") : t("btn_load");
-    }
-    const inspectBtn = card.querySelector("[data-preset-inspect]");
-    if (inspectBtn && !inspectBtn.disabled) {
-      inspectBtn.textContent = t("btn_inspect");
-    }
+function setDatasetSourceMode(mode) {
+  const useSample = mode === "sample";
+  $("sample-source-panel")?.classList.toggle("is-hidden", !useSample);
+  $("upload-source-panel")?.classList.toggle("is-hidden", useSample);
+  document.querySelectorAll("[data-source-mode]").forEach((button) => {
+    const active = button.dataset.sourceMode === mode;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
+}
+
+function highlightActivePresetCard() {
+  const preset = state.presets.find((item) => item.id === state.activePresetId);
+  if (preset) setActiveSourceDisplay(preset.label);
 }
 
 function bindNavigationAndActions() {
@@ -2468,9 +2499,8 @@ function bindNavigationAndActions() {
   $("btn-close-sidebar")?.addEventListener("click", () => setSidebarOpen(false));
   $("drawer-backdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
-  $("btn-drawer-run-qc")?.addEventListener("click", async () => {
+  $("btn-drawer-run-qc")?.addEventListener("click", () => {
     setSidebarOpen(false);
-    await runQC();
   });
 
   $("btn-cvat-test")?.addEventListener("click", async () => {
@@ -2501,9 +2531,8 @@ function bindNavigationAndActions() {
     $("global-images-warning")?.classList.add("is-hidden");
   });
 
-  $("btn-overview-upload")?.addEventListener("click", () => {
-    setSidebarOpen(true);
-    $("input-file")?.focus();
+  document.querySelectorAll("[data-source-mode]").forEach((button) => {
+    button.addEventListener("click", () => setDatasetSourceMode(button.dataset.sourceMode));
   });
 
   $("btn-lang-toggle")?.addEventListener("click", () => {
@@ -2548,6 +2577,7 @@ function bindNavigationAndActions() {
   });
   $("select-format")?.addEventListener("change", () => {
     syncInsSegVisibility();
+    syncQcModeVisibility();
     setSettingsDirty(true);
     if (state.uploadedFile) {
       saveUploadedFile(state.uploadedFile).catch((err) =>
@@ -2605,6 +2635,7 @@ function bindNavigationAndActions() {
   $("input-file")?.addEventListener("change", (e) => {
     const file = e.target?.files?.[0] || null;
     if (file) {
+      setDatasetSourceMode("upload");
       try {
         window.localStorage.removeItem(LAST_SESSION_STORAGE_KEY);
       } catch (_) {
@@ -2620,10 +2651,13 @@ function bindNavigationAndActions() {
       if (fmtSelect) {
         if (lower.endsWith(".json")) {
           fmtSelect.value = "bdd100k";
+          if ($("select-profile")) $("select-profile").value = "bdd100k";
           syncInsSegVisibility();
+          syncQcModeVisibility();
         } else if (lower.endsWith(".xml")) {
           fmtSelect.value = "cvat_xml";
           syncInsSegVisibility();
+          syncQcModeVisibility();
         }
       }
       setActiveSourceDisplay(file.name);
@@ -2637,37 +2671,13 @@ function bindNavigationAndActions() {
     }
   });
 
-  $("btn-use-demo")?.addEventListener("click", () => {
-    if (state.activeGuideline && state.activeGuideline.config.dataset.format !== "cvat_xml") {
-      showToast("Demo Sample only supports CVAT XML. Choose a matching CVAT guideline or clear the current one.", "error");
-      return;
-    }
-    state.activePresetId = "";
-    const presetSel = $("select-preset");
-    if (presetSel) presetSel.value = "";
-    state.useDemo = true;
-    state.uploadedFile = null;
-    const fileInput = $("input-file");
-    if (fileInput) fileInput.value = "";
-    setActiveSourceDisplay("");
-    const imgDir = $("input-images-dir");
-    if (imgDir && state.config?.default_demo_images_dir) {
-      imgDir.value = displayRelativePath(state.config.default_demo_images_dir);
-    }
-    const fmtSelect = $("select-format");
-    if (!state.activeGuideline) {
-      if (fmtSelect) fmtSelect.value = "cvat_xml";
-      const profileSelect = $("select-profile");
-      if (profileSelect) profileSelect.value = state.config?.default_profile || "cvat_bbox_polygon_polyline";
-    }
-    syncInsSegVisibility();
-    setSettingsDirty(true);
-    clearSavedUpload().catch((err) =>
-      showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
-    );
+  $("select-preset")?.addEventListener("change", () => {
+    setDatasetSourceMode("sample");
+    runSelectedPreset();
   });
-
-  $("select-preset")?.addEventListener("change", runSelectedPreset);
+  $("select-task-type")?.addEventListener("change", () => {
+    if (state.sessionId) setSettingsDirty(true);
+  });
   $("btn-run-preset")?.addEventListener("click", runSelectedPreset);
   $("btn-run-qc")?.addEventListener("click", () => runQC());
   $("btn-export-csv")?.addEventListener("click", () => triggerExport("csv"));
@@ -2822,7 +2832,13 @@ async function loadPresets() {
     const resp = await fetch("/api/presets");
     if (!resp.ok) return;
     const data = await resp.json();
-    const presets = Array.isArray(data.presets) ? data.presets : [];
+    const presets = (Array.isArray(data.presets) ? data.presets : [])
+      .filter((preset) => ["mentor_profile_c", "bdd100k_pilot_300"].includes(preset.id));
+    presets.sort((a, b) => {
+      if (a.id === "bdd100k_pilot_300") return -1;
+      if (b.id === "bdd100k_pilot_300") return 1;
+      return 0;
+    });
     state.presets = presets;
 
     const presetSel = $("select-preset");
@@ -2832,88 +2848,10 @@ async function loadPresets() {
         options.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
       }
       presetSel.innerHTML = options.join("");
+      const selectedPreset = presets.find((preset) => preset.id === state.activePresetId);
+      if (selectedPreset) presetSel.value = selectedPreset.id;
     }
 
-    const navPresetSel = $("nav-preset-select");
-    if (navPresetSel) {
-      const navOpts = [];
-      if (!presets.some((p) => p.id.toLowerCase().includes("demo"))) {
-        navOpts.push(`<option value="__demo__">Demo Sample</option>`);
-      }
-      for (const p of presets) {
-        navOpts.push(`<option value="${escapeHtml(p.id)}">${escapeHtml(p.label)}</option>`);
-      }
-      navPresetSel.innerHTML = navOpts.join("");
-      if (!navPresetSel.dataset.bound) {
-        navPresetSel.dataset.bound = "1";
-        navPresetSel.addEventListener("change", async () => {
-          const val = navPresetSel.value;
-          if (!val || val === "__demo__") {
-            $("btn-use-demo")?.click();
-            await runQC();
-            return;
-          }
-          if ($("select-preset")) $("select-preset").value = val;
-          await runSelectedPreset();
-        });
-      }
-    }
-
-    const grid = $("overview-presets-grid");
-    if (grid && presets.length > 0) {
-      grid.innerHTML = presets
-        .map((p) => {
-          const shortTag =
-            p.profile === "cvat_semantic_seg"
-              ? "Profile B"
-              : p.profile === "bdd100k"
-              ? "Profile C"
-              : "Profile A";
-          return (
-            `<div class="preset-row" data-preset-id="${escapeHtml(p.id)}">` +
-            `<div class="preset-row-head">` +
-            `<h3 class="preset-title">${escapeHtml(p.label)}</h3>` +
-            `<span class="preset-badge mono" data-base-label="${escapeHtml(shortTag)}">${escapeHtml(shortTag)}</span>` +
-            `</div>` +
-            `<div class="preset-row-foot">` +
-            `<span class="preset-meta mono">${escapeHtml(p.dataset_format || "")}</span>` +
-            `<div class="preset-actions">` +
-            `<button type="button" class="link-action" data-preset-run="${escapeHtml(p.id)}">${escapeHtml(t("btn_load"))}</button>` +
-            `<button type="button" class="link-action link-muted" data-preset-inspect="${escapeHtml(p.id)}">${escapeHtml(t("btn_inspect"))}</button>` +
-            `</div>` +
-            `</div>` +
-            `</div>`
-          );
-        })
-        .join("");
-
-      const runPresetFromCard = async (btn, id, openInspect) => {
-        if (!id) return;
-        btn.disabled = true;
-        btn.textContent = t("btn_loading");
-        try {
-          if ($("select-preset")) $("select-preset").value = id;
-          await runSelectedPreset();
-          if (openInspect) {
-            switchView("workbench");
-          } else {
-            $("overview-gate-plate")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        } finally {
-          btn.disabled = false;
-          highlightActivePresetCard();
-        }
-      };
-
-      grid.querySelectorAll("[data-preset-run]").forEach((btn) => {
-        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-run"), false));
-      });
-      grid.querySelectorAll("[data-preset-inspect]").forEach((btn) => {
-        btn.addEventListener("click", () => runPresetFromCard(btn, btn.getAttribute("data-preset-inspect"), true));
-      });
-
-      highlightActivePresetCard();
-    }
   } catch (err) {
     showToast(`Failed to load presets: ${err?.message || err}`, "error");
   }
@@ -2921,6 +2859,7 @@ async function loadPresets() {
 
 async function runSelectedPreset() {
   const presetId = $("select-preset")?.value || "";
+  if (!presetId) return;
   const preset = state.presets.find((p) => p.id === presetId);
   if (!preset) {
     showToast("Select a preset first.", "info");
@@ -2932,9 +2871,11 @@ async function runSelectedPreset() {
     (preset.profile !== state.activeGuideline.config.dataset.profile ||
       preset.dataset_format !== state.activeGuideline.config.dataset.format)
   ) {
-    if ($("select-preset")) $("select-preset").value = "";
-    showToast("This preset does not match the confirmed guideline profile and format.", "error");
-    return;
+    clearActiveGuideline({ clearStored: false, markDirty: false });
+    showToast(
+      "Tạm ngưng guideline khác profile để chạy dữ liệu mẫu. Guideline đã lưu vẫn được giữ cho lượt QC sau.",
+      "info"
+    );
   }
   const profileSel = $("select-profile");
   if (profileSel && preset.profile) {
@@ -2944,11 +2885,17 @@ async function runSelectedPreset() {
   if (formatSel && preset.dataset_format) {
     formatSel.value = preset.dataset_format;
   }
+  const taskTypeSel = $("select-task-type");
+  if (taskTypeSel) {
+    taskTypeSel.value = preset.task_type || "combined";
+  }
   syncInsSegVisibility();
+  syncQcModeVisibility();
 
   state.uploadedFile = null;
   state.useDemo = false;
   state.activePresetId = preset.id;
+  setDatasetSourceMode("sample");
   clearSavedUpload().catch((err) =>
     showToast(`Could not clear saved upload: ${err?.message || err}`, "error")
   );
@@ -2999,8 +2946,9 @@ async function syncInspectorCaseForError(err) {
 }
 
 function getActorInfo() {
-  const role = $("select-actor-role")?.value || "Annotator";
-  const actor = ($("input-actor-name")?.value || "Minh").trim() || "Minh";
+  const workspace = document.body.dataset.role;
+  const role = workspace === "Annotation" ? "Annotator" : workspace;
+  const actor = $("input-actor-name").value.trim() || workspace;
   return { actor, role };
 }
 
@@ -3188,9 +3136,9 @@ async function loadCasesInbox() {
       if ($("input-ruling-answer")) $("input-ruling-answer").disabled = !hasOpen;
       if ($("btn-submit-ruling")) $("btn-submit-ruling").disabled = !hasOpen;
     }
-    await loadProcessMetrics();
-  } catch (_) {
-    // Ignore transient inbox fetch error
+    if (document.body.dataset.role !== "Annotation") await loadProcessMetrics();
+  } catch (error) {
+    showToast(error.message, "error");
   }
 }
 
@@ -3244,28 +3192,52 @@ function bindEscalationControls() {
   $("btn-send-message")?.addEventListener("click", sendCaseMessageForSelectedError);
   $("btn-refresh-cases")?.addEventListener("click", loadCasesInbox);
   $("btn-submit-ruling")?.addEventListener("click", submitRulingFromForm);
-  const syncActorRoleSelects = (sourceEl) => {
-    const val = sourceEl?.value || "Annotator";
-    if ($("select-actor-role") && $("select-actor-role").value !== val) {
-      $("select-actor-role").value = val;
+  $("cases-list").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    const input = form.elements.reply;
+    const text = input.value.trim();
+    if (!text) return;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      const resp = await fetch(`/api/cases/${encodeURIComponent(form.dataset.caseId)}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...getActorInfo(), text }),
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      await loadCasesInbox();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
     }
-    if ($("triage-role-select") && $("triage-role-select").value !== val) {
-      $("triage-role-select").value = val;
-    }
-    syncRulingFormVisibility();
-  };
-  $("select-actor-role")?.addEventListener("change", (e) => syncActorRoleSelects(e.target));
-  $("triage-role-select")?.addEventListener("change", (e) => syncActorRoleSelects(e.target));
-  syncActorRoleSelects($("select-actor-role"));
+  });
   syncRulingFormVisibility();
 }
 
 async function boot() {
+  const workspace = document.body.dataset.role;
+  if (!workspace) return;
+  $("workspace-role").textContent = workspace;
   initTheme();
   initLanguage();
+  bindNavigationAndActions();
+  bindEscalationControls();
+  if (workspace !== "QC") {
+    const inbox = $("escalation-inbox-section");
+    if (workspace === "Annotation") {
+      const panel = $("cvat-connection-panel");
+      inbox.before(panel);
+      panel.open = true;
+      restoreCvatSessionPrefs();
+    }
+    switchView("triage", { animate: false });
+    return;
+  }
   bindSliderDisplays();
   bindViewportPanZoom();
-  bindNavigationAndActions();
   bindKeyboardShortcuts();
   initSpatialCanvas();
   $("view-overview")?.addEventListener("scroll", hideFrameLoupe, { passive: true });
@@ -3293,6 +3265,7 @@ async function boot() {
         .join("");
     }
     syncInsSegVisibility();
+    syncQcModeVisibility();
 
     const defs = cfg.defaults || {};
     if ($("slider-tol") && defs.tolerance_px !== undefined) {
@@ -3317,15 +3290,20 @@ async function boot() {
 
     await loadPresets();
     restoreCvatSessionPrefs();
-    bindEscalationControls();
 
     const hasSavedUpload = await restoreSavedUpload();
     const restored = await restoreLastRun();
     await restoreSavedGuideline();
     if (!restored && hasSavedUpload) {
       await runQC({ silent: true });
-    } else if (!restored && cfg.demo_available) {
-      await runQC({ silent: true });
+    } else if (!restored) {
+      state.activePresetId = "";
+      state.profile = "";
+      state.datasetFormat = "";
+      state.useDemo = false;
+      if ($("select-preset")) $("select-preset").value = "";
+      setActiveSourceDisplay(state.lang === "vi" ? "Chưa chọn dữ liệu" : "No dataset selected");
+      updateGateAndTelemetry();
     }
   } catch (err) {
     showToast(`Boot error: ${err?.message || err}`, "error");

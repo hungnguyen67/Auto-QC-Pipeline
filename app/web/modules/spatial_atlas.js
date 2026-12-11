@@ -549,7 +549,7 @@ function renderSpatialMap(pulseTime = 0) {
   state.spatialHitBoxes = hits;
 
   // Manage subtle 60fps pulse loop only when points exist, canvas visible, and not reduced-motion
-  if (hasPointAnim && state.spatialInView && !prefersReducedMotion() && !document.hidden) {
+  if (hasPointAnim && state.errors.length <= 200 && state.spatialInView && !prefersReducedMotion() && !document.hidden) {
     if (!state.spatialRafId) {
       const tick = (ts) => {
         state.spatialRafId = null;

@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 import uvicorn
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -98,6 +98,7 @@ class CachedSession:
     reviewed_warnings: dict[str, dict[str, str]]
     assets_dir: Optional[Path] = None
     source_name: str = ""
+    task_type: str = "combined"
     guideline_id: Optional[str] = None
     guideline_version: Optional[str] = None
     cvat_context: Optional[dict[str, Any]] = None
@@ -135,6 +136,9 @@ class CVATPullRunRequest(BaseModel):
 
 _SESSION_CACHE: OrderedDict[str, CachedSession] = OrderedDict()
 _SESSION_LOCK = threading.Lock()
+_RUN_JOB_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
+_RUN_JOB_LOCK = threading.Lock()
+_RUN_JOB_EXECUTOR = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qc-run")
 _REVIEWED_LOCK = threading.Lock()
 _RULING_STORES: dict[Path, RulingStore] = {}
 _RULING_STORES_LOCK = threading.Lock()
@@ -213,6 +217,11 @@ app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 
 @app.on_event("startup")
 def _on_startup() -> None:
+    pilot_bundle = ROOT / "deploy_assets" / "bdd100k_pilot_300.tar.gz"
+    if pilot_bundle.is_file():
+        from scripts.prepare_render_pilot import main as prepare_render_pilot
+
+        prepare_render_pilot()
     _ensure_postgres_schema()
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
@@ -253,7 +262,7 @@ def _validate_allowed_dir(path_str: str) -> Optional[Path]:
 
 
 def _discover_presets() -> dict[str, dict[str, Any]]:
-    """Return available built-in and mentor demo presets whose annotation files exist on disk."""
+    """Return the three supported mentor presets whose annotation files exist on disk."""
     mentor_root = ROOT / "private" / "mentor_test"
     candidates = [
         {
@@ -288,9 +297,25 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "label": "Profile C · Mentor Test (BDD100K + ins_seg)",
             "profile": "bdd100k",
             "dataset_format": "bdd100k",
+            "task_type": "combined",
             "ann_path": mentor_root / "03_profile_c_bdd100k" / "annotations.json",
             "images_dir": mentor_root / "03_profile_c_bdd100k" / "images",
             "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
+        },
+        {
+            "id": "bdd100k_pilot_300",
+            "label": "BDD100K · Pilot val 300 (seg; bbox proxy)",
+            "profile": "bdd100k_ins_seg_pilot",
+            "dataset_format": "bdd100k",
+            "task_type": "combined",
+            "ann_path": mentor_root / "08_bdd100k_pilot_300" / "annotations.json",
+            "images_dir": mentor_root / "08_bdd100k_pilot_300" / "images",
+            "ins_seg_dir": mentor_root / "08_bdd100k_pilot_300" / "ins_seg",
+            # The pilot's annotations.json already contains poly2d for every
+            # labeled object; those polygons drive segmentation QC and bbox
+            # alignment checks. Skip decoding duplicate PNG masks to keep the
+            # 300-frame run within the hosted request timeout.
+            "decode_ins_seg_masks": False,
         },
         {
             "id": "extra_smoke_a",
@@ -324,6 +349,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "label": "Profile C · Drive Smoke BDD100K",
             "profile": "bdd100k",
             "dataset_format": "bdd100k",
+            "task_type": "combined",
             "ann_path": mentor_root / "07_profile_c_bdd100k" / "annotations.json",
             "images_dir": mentor_root / "07_profile_c_bdd100k" / "images",
             "ins_seg_dir": mentor_root / "07_profile_c_bdd100k" / "ins_seg",
@@ -814,12 +840,9 @@ def serve_index() -> Response:
 
 
 @app.get("/landing")
-def serve_landing() -> Response:
-    """Serve the T022 Auto-QC landing page HTML if present, or 404 JSON otherwise."""
-    landing_path = WEB_DIR / "landing.html"
-    if landing_path.is_file():
-        return FileResponse(landing_path)
-    return JSONResponse({"detail": "Landing page not found"}, status_code=404)
+def serve_landing() -> RedirectResponse:
+    """Keep older landing-page bookmarks on the current application entry page."""
+    return RedirectResponse(url="/", status_code=302)
 
 
 @app.get("/api/config")
@@ -851,6 +874,7 @@ def get_presets() -> dict[str, Any]:
             "label": p["label"],
             "profile": p["profile"],
             "dataset_format": p["dataset_format"],
+            "task_type": p.get("task_type", "combined"),
             "has_ins_seg": bool(p["ins_seg_dir"] is not None and p["ins_seg_dir"].is_dir()),
         }
         for pid, p in _discover_presets().items()
@@ -888,6 +912,7 @@ def download_guideline_template() -> FileResponse:
 async def post_run(
     profile: str = Form("cvat_bbox_polygon_polyline"),
     dataset_format: str = Form("cvat_xml"),
+    task_type: str = Form("combined"),
     use_demo: bool = Form(True),
     preset_id: str = Form(""),
     images_dir: str = Form(""),
@@ -900,8 +925,60 @@ async def post_run(
     guideline_id: str = Form(""),
     guideline_version: str = Form(""),
     file: Optional[UploadFile] = File(default=None),
+    _background_job_id: str = "",
 ) -> dict[str, Any]:
     """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
+    if preset_id.strip() == "bdd100k_pilot_300" and not _background_job_id:
+        import asyncio
+
+        job_id = uuid.uuid4().hex
+        with _RUN_JOB_LOCK:
+            _RUN_JOB_CACHE[job_id] = {"status": "running"}
+            while len(_RUN_JOB_CACHE) > 16:
+                completed_id = next(
+                    (
+                        cached_id
+                        for cached_id, cached_job in _RUN_JOB_CACHE.items()
+                        if cached_job.get("status") != "running"
+                    ),
+                    None,
+                )
+                if completed_id is None:
+                    break
+                _RUN_JOB_CACHE.pop(completed_id)
+
+        def run_pilot_job() -> None:
+            try:
+                result_payload = asyncio.run(
+                    post_run(
+                        profile=profile,
+                        dataset_format=dataset_format,
+                        task_type=task_type,
+                        use_demo=use_demo,
+                        preset_id=preset_id,
+                        images_dir=images_dir,
+                        ins_seg_dir=ins_seg_dir,
+                        tolerance_px=tolerance_px,
+                        min_width_px=min_width_px,
+                        iou_error_threshold=iou_error_threshold,
+                        warn_ratio_hold_pct=warn_ratio_hold_pct,
+                        guideline_config=guideline_config,
+                        guideline_id=guideline_id,
+                        guideline_version=guideline_version,
+                        file=file,
+                        _background_job_id=job_id,
+                    )
+                )
+                job_state = {"status": "complete", "result": result_payload}
+            except Exception as exc:
+                job_state = {"status": "failed", "detail": str(exc)}
+            with _RUN_JOB_LOCK:
+                _RUN_JOB_CACHE[job_id] = job_state
+                _RUN_JOB_CACHE.move_to_end(job_id)
+
+        _RUN_JOB_EXECUTOR.submit(run_pilot_job)
+        return {"job_id": job_id, "status": "running"}
+
     base_cfg = load_config(CONFIG_PATH)
     guideline_config_json = guideline_config.strip()
     guideline_id = guideline_id.strip()
@@ -943,6 +1020,7 @@ async def post_run(
             raise HTTPException(status_code=404, detail=f"Unknown preset: {cleaned_preset_id}")
         profile = preset["profile"]
         dataset_format = preset["dataset_format"]
+        task_type = preset.get("task_type", "combined")
         if guideline_config_json and (
             profile != base_cfg.dataset["profile"] or dataset_format != base_cfg.dataset["format"]
         ):
@@ -953,7 +1031,11 @@ async def post_run(
         cleaned_images_dir = str(preset["images_dir"])
         cleaned_ins_seg_dir = (
             str(preset["ins_seg_dir"])
-            if preset["ins_seg_dir"] is not None and preset["ins_seg_dir"].is_dir()
+            if (
+                preset.get("decode_ins_seg_masks", True)
+                and preset["ins_seg_dir"] is not None
+                and preset["ins_seg_dir"].is_dir()
+            )
             else ""
         )
         ann_bytes = preset["ann_path"].read_bytes()
@@ -1022,6 +1104,8 @@ async def post_run(
         raise HTTPException(status_code=400, detail=f"Unknown profile: {profile}")
     if dataset_format not in {"cvat_xml", "bdd100k"}:
         raise HTTPException(status_code=400, detail=f"Unsupported dataset_format: {dataset_format}")
+    if task_type not in {"bbox", "segmentation", "combined"}:
+        raise HTTPException(status_code=400, detail=f"Unsupported task_type: {task_type}")
 
     warn_hold_ratio = float(warn_ratio_hold_pct) / 100.0
     guideline_min_height = (
@@ -1052,6 +1136,10 @@ async def post_run(
         if uploaded_asset_dir is not None:
             shutil.rmtree(uploaded_asset_dir)
         raise HTTPException(status_code=400, detail=f"Invalid annotation file: {exc}") from exc
+    if dataset_format == "bdd100k" and task_type != "combined":
+        allowed_shapes = {"bbox"} if task_type == "bbox" else {"polygon", "polyline", "mask"}
+        for frame in frames:
+            frame.annotations = [ann for ann in frame.annotations if ann.shape_type in allowed_shapes]
     frames = normalize_frames(frames, active_cfg)
     result = run_qc(
         frames=frames,
@@ -1077,6 +1165,7 @@ async def post_run(
             reviewed_warnings=dict(reviewed),
             assets_dir=uploaded_asset_dir,
             source_name=source_name,
+            task_type=task_type,
             guideline_id=guideline_id or None,
             guideline_version=guideline_version or None,
         )
@@ -1097,6 +1186,7 @@ async def post_run(
         "source_name": source_name,
         "profile": profile,
         "dataset_format": dataset_format,
+        "task_type": task_type,
         "config_sha256": active_cfg.config_sha256,
         "guideline": (
             {"id": guideline_id, "version": guideline_version}
@@ -1111,6 +1201,16 @@ async def post_run(
         "reviewed_warnings": reviewed,
         "images_dir_warning": images_dir_warning,
     }
+
+
+@app.get("/api/run-jobs/{job_id}")
+def get_run_job(job_id: str) -> dict[str, Any]:
+    """Return the state or result of a background QC run."""
+    with _RUN_JOB_LOCK:
+        job = _RUN_JOB_CACHE.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail="QC run job not found or expired.")
+    return job
 
 
 @app.get("/api/session/{session_id}")
@@ -1132,6 +1232,7 @@ def get_session_result(session_id: str) -> dict[str, Any]:
         "source_name": session.source_name,
         "profile": session.profile,
         "dataset_format": session.dataset_format,
+        "task_type": session.task_type,
         "config_sha256": session.config.config_sha256,
         "guideline": (
             {"id": session.guideline_id, "version": session.guideline_version}

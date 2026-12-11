@@ -130,6 +130,30 @@ profiles:
         "drivable area":
           areaType: ["direct", "alternative"]
 
+  bdd100k_ins_seg_pilot:
+    ins_seg_category_map:
+      1: "person"
+      2: "rider"
+      3: "car"
+      4: "truck"
+      5: "bus"
+      6: "train"
+      7: "motor"
+      8: "bike"
+    allowed_shapes_by_class:
+      person: ["bbox", "polygon", "mask"]
+      rider: ["bbox", "polygon", "mask"]
+      car: ["bbox", "polygon", "mask"]
+      truck: ["bbox", "polygon", "mask"]
+      bus: ["bbox", "polygon", "mask"]
+      train: ["bbox", "polygon", "mask"]
+      motor: ["bbox", "polygon", "mask"]
+      bike: ["bbox", "polygon", "mask"]
+    required_attributes:
+      frame_required: {}
+      by_shape: {}
+      by_class: {}
+
 rules:
   bbox_bounds:
     enabled: true

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from pathlib import Path
 from typing import Any, Optional
 
@@ -107,11 +109,17 @@ def _discretize_poly2d(poly_obj: dict[str, Any], bezier_samples: int) -> Polygon
     return PolygonGeometry(exterior=exterior, closed=closed, has_bezier=has_bezier)
 
 
-def _find_ins_seg_png(ins_seg_dir: Path, frame_id: str) -> Optional[Path]:
+def _find_ins_seg_png(
+    ins_seg_dir: Path,
+    frame_id: str,
+    path_by_stem: Optional[dict[str, Path]] = None,
+) -> Optional[Path]:
     """Locate <stem>.png in ins_seg_dir using case-insensitive filename matching."""
     if not ins_seg_dir.is_dir():
         return None
     target_stem = Path(frame_id).stem.lower()
+    if path_by_stem is not None:
+        return path_by_stem.get(target_stem)
     for entry in sorted(ins_seg_dir.iterdir()):
         if not entry.is_file():
             continue
@@ -124,9 +132,10 @@ def _decode_ins_seg_masks(
     ins_seg_dir: Path,
     frame_id: str,
     category_map: Optional[dict[int, str]] = None,
+    path_by_stem: Optional[dict[str, Path]] = None,
 ) -> list[AnnotationRecord]:
     """Decode BDD100K 10K ins_seg RGBA bitmask PNG into mask AnnotationRecords."""
-    png_path = _find_ins_seg_png(ins_seg_dir, frame_id)
+    png_path = _find_ins_seg_png(ins_seg_dir, frame_id, path_by_stem)
     if png_path is None:
         return []
 
@@ -137,24 +146,43 @@ def _decode_ins_seg_masks(
         return []
 
     height, width = rgba.shape[:2]
-    fg_mask = rgba[:, :, 0] > 0
-    if not np.any(fg_mask):
+    # BDD stores category, instance high byte, and instance low byte in R, B, A.
+    # Encode that tuple once so pixels can be grouped without scanning the full
+    # image separately for every instance.
+    encoded = (
+        (rgba[:, :, 0].astype(np.uint32) << 16)
+        | (rgba[:, :, 2].astype(np.uint32) << 8)
+        | rgba[:, :, 3].astype(np.uint32)
+    )
+    flat_indices = np.flatnonzero(rgba[:, :, 0].ravel())
+    if flat_indices.size == 0:
         return []
+    instance_keys, inverse = np.unique(encoded.ravel()[flat_indices], return_inverse=True)
 
-    r_vals = rgba[:, :, 0][fg_mask]
-    b_vals = rgba[:, :, 2][fg_mask]
-    a_vals = rgba[:, :, 3][fg_mask]
-    unique_instances = np.unique(np.stack([r_vals, b_vals, a_vals], axis=1), axis=0)
+    # Aggregate each instance's extents in one pass over foreground pixels.
+    x_coords = flat_indices % width
+    y_coords = flat_indices // width
+    x_min = np.full(instance_keys.size, width, dtype=np.int32)
+    y_min = np.full(instance_keys.size, height, dtype=np.int32)
+    x_max = np.full(instance_keys.size, -1, dtype=np.int32)
+    y_max = np.full(instance_keys.size, -1, dtype=np.int32)
+    np.minimum.at(x_min, inverse, x_coords)
+    np.minimum.at(y_min, inverse, y_coords)
+    np.maximum.at(x_max, inverse, x_coords)
+    np.maximum.at(y_max, inverse, y_coords)
 
     records: list[AnnotationRecord] = []
-    for r_id, b_id, a_id in unique_instances:
-        r_int, b_int, a_int = int(r_id), int(b_id), int(a_id)
+    for key, left, top, right, bottom in zip(
+        instance_keys, x_min, y_min, x_max, y_max
+    ):
+        key_int = int(key)
+        r_int = (key_int >> 16) & 0xFF
+        b_int = (key_int >> 8) & 0xFF
+        a_int = key_int & 0xFF
         ins_id = (b_int << 8) | a_int
-        bin_mask = (
-            (rgba[:, :, 0] == r_int)
-            & (rgba[:, :, 2] == b_int)
-            & (rgba[:, :, 3] == a_int)
-        ).astype(np.uint8)
+        left_i, top_i = int(left), int(top)
+        right_i, bottom_i = int(right) + 1, int(bottom) + 1
+        bin_mask = (encoded[top_i:bottom_i, left_i:right_i] == key).astype(np.uint8)
         class_name = (category_map or {}).get(r_int, f"cat_{r_int}")
         records.append(
             AnnotationRecord(
@@ -164,7 +192,7 @@ def _decode_ins_seg_masks(
                 shape_type="mask",
                 mask=MaskGeometry(
                     mask=bin_mask,
-                    origin_xy=(0, 0),
+                    origin_xy=(left_i, top_i),
                     full_size_wh=(width, height),
                 ),
                 group_id=f"ins_{ins_id}",
@@ -190,6 +218,13 @@ class BDD100KParser(BaseParser):
             if ins_seg_category_map
             else {}
         )
+        self._ins_seg_path_by_stem: Optional[dict[str, Path]] = None
+        if self.ins_seg_dir is not None and self.ins_seg_dir.is_dir():
+            self._ins_seg_path_by_stem = {
+                path.stem.casefold(): path
+                for path in self.ins_seg_dir.iterdir()
+                if path.is_file() and path.suffix.casefold() == ".png"
+            }
 
     def parse(
         self,
@@ -199,6 +234,26 @@ class BDD100KParser(BaseParser):
         """Parse a BDD100K JSON file (list of frames or single frame dict) into FrameRecords."""
         raw_payload = json.loads(Path(annotation_path).read_text(encoding="utf-8"))
         frame_objs = raw_payload if isinstance(raw_payload, list) else [raw_payload]
+        mask_records_by_frame: Optional[list[list[AnnotationRecord]]] = None
+        if self.ins_seg_dir is not None and self._ins_seg_path_by_stem is not None:
+            frame_ids = [
+                str(frame_obj.get("name") or f"frame_{frame_idx}")
+                if isinstance(frame_obj, dict)
+                else f"frame_{frame_idx}"
+                for frame_idx, frame_obj in enumerate(frame_objs)
+            ]
+            # PNG decoding and NumPy mask grouping release the GIL; a small
+            # worker pool overlaps that work without saturating the service.
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                mask_records_by_frame = list(
+                    pool.map(
+                        _decode_ins_seg_masks,
+                        repeat(self.ins_seg_dir),
+                        frame_ids,
+                        repeat(self.ins_seg_category_map),
+                        repeat(self._ins_seg_path_by_stem),
+                    )
+                )
 
         frames: list[FrameRecord] = []
         for frame_idx, frame_obj in enumerate(frame_objs):
@@ -281,14 +336,8 @@ class BDD100KParser(BaseParser):
                         )
                     )
 
-            if self.ins_seg_dir is not None:
-                annotations.extend(
-                    _decode_ins_seg_masks(
-                        self.ins_seg_dir,
-                        frame_id,
-                        category_map=self.ins_seg_category_map,
-                    )
-                )
+            if mask_records_by_frame is not None:
+                annotations.extend(mask_records_by_frame[frame_idx])
 
             frame = FrameRecord(
                 frame_id=frame_id,

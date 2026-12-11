@@ -39,7 +39,6 @@ REQUIRED_IDS = [
     "guideline-preview",
     "btn-apply-guideline",
     "btn-clear-guideline",
-    "btn-use-demo",
     "active-source-label",
     "input-images-dir",
     "images-dir-warning",
@@ -274,7 +273,6 @@ def test_cvat_local_landmarks_and_bindings_present() -> None:
 def test_escalation_case_loop_landmarks_and_bindings_present() -> None:
     html = INDEX_HTML.read_text(encoding="utf-8")
     for element_id in (
-        "select-actor-role",
         "input-actor-name",
         "lane-chip",
         "precedent-banner",
@@ -285,6 +283,8 @@ def test_escalation_case_loop_landmarks_and_bindings_present() -> None:
         "btn-submit-ruling",
     ):
         assert f'id="{element_id}"' in html, f"Missing escalation landmark id={element_id!r}"
+    assert 'id="select-actor-role"' not in html
+    assert "Người dùng &amp; Vai trò" not in html
 
     js = APP_JS.read_text(encoding="utf-8")
     for token in ("/api/cases", "/api/precedents", "/api/cases/"):
