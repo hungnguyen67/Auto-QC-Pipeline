@@ -18,6 +18,7 @@ Dùng checklist này cho từng đợt chạy. Chỉ đánh dấu hoàn tất kh
 - [ ] Có 1.000 ảnh `10K val` và 1.000 polygon/mask `ins_seg val` từ Kaggle.
 - [ ] Đã ghi nhận hai nguồn bbox đối chiếu không có frame ID giao với `ins_seg val`; bbox trong pilot là proxy suy từ polygon.
 - [ ] Không dùng pilot hiện tại để kết luận độ bắt lỗi bbox độc lập hoặc lỗi lệch box–mask.
+- [ ] Preset pilot dùng profile riêng bỏ qua kiểm tra thuộc tính bắt buộc không có trong nguồn `ins_seg`.
 - [ ] Đã giải nén vào đúng cấu trúc `data/raw/bdd100k/` theo [runbook](./BDD100K_PILOT_RUNBOOK.md).
 - [ ] Chỉ dùng split `val`.
 - [ ] Đã chạy `scripts/select_bdd100k_subset.py` với `seed=42`, mục tiêu 50 ảnh/nhóm.

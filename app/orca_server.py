@@ -297,7 +297,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
         {
             "id": "bdd100k_pilot_300",
             "label": "BDD100K · Pilot val 300 (seg; bbox proxy)",
-            "profile": "bdd100k",
+            "profile": "bdd100k_ins_seg_pilot",
             "dataset_format": "bdd100k",
             "task_type": "combined",
             "ann_path": mentor_root / "08_bdd100k_pilot_300" / "annotations.json",

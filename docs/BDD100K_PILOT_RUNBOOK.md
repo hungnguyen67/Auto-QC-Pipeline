@@ -10,6 +10,8 @@ BDD100K yêu cầu chấp nhận điều khoản dữ liệu. Trong workspace n�
 
 Hai bộ nhãn box đã đối chiếu đều có **0 ID trùng** với 1.000 ảnh/mask `ins_seg val`. Vì vậy pilot hiện tại là pilot segmentation; bbox trong JSON được tạo bằng hộp bao polygon để app có thể hiển thị/chạy rule, không phải nhãn bbox độc lập. Không dùng kết quả này để kết luận recall bbox hoặc độ lệch box–mask.
 
+Preset pilot dùng profile riêng `bdd100k_ins_seg_pilot`, bỏ qua các kiểm tra thuộc tính bắt buộc ở cấp frame và annotation vì nguồn `ins_seg` không cung cấp chúng. Các rule hình học vẫn chạy; bbox proxy vẫn không phải ground truth.
+
 Giải nén vào `data/raw/bdd100k/`. Chỉ dùng `val`. Không đưa file ZIP hoặc dữ liệu gốc vào Git; `data/raw/` và `work/` đã được ignore.
 
 ```text
