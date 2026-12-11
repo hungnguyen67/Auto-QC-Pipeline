@@ -2871,9 +2871,11 @@ async function runSelectedPreset() {
     (preset.profile !== state.activeGuideline.config.dataset.profile ||
       preset.dataset_format !== state.activeGuideline.config.dataset.format)
   ) {
-    if ($("select-preset")) $("select-preset").value = "";
-    showToast("This preset does not match the confirmed guideline profile and format.", "error");
-    return;
+    clearActiveGuideline({ clearStored: false, markDirty: false });
+    showToast(
+      "Tạm ngưng guideline khác profile để chạy dữ liệu mẫu. Guideline đã lưu vẫn được giữ cho lượt QC sau.",
+      "info"
+    );
   }
   const profileSel = $("select-profile");
   if (profileSel && preset.profile) {
