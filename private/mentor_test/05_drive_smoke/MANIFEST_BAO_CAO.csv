@@ -1,0 +1,28 @@
+﻿anh,doi_tuong,loai_ca,ma_loi_ky_vong,muc_do,mo_ta_tieng_viet
+S01.jpg,"car (300, 360, 520, 470)",Ca âm khó,KHONG_BAO_LOI,PASS,"Box xe con bình thường, nằm trong ảnh"
+S02.jpg,"truck (760, 330, 1000, 520)",Ca âm khó,KHONG_BAO_LOI,PASS,"Box xe tải bình thường, hợp lệ"
+S03.jpg,"car (1080, 380, 1315, 530)",Ca dương,BBOX_OUT_OF_BOUNDS,ERROR,Box tràn mép phải ảnh 35 px (> tolerance 1.0 px)
+S04.jpg,"pedestrian (-20, 390, 120, 560)",Ca dương,BBOX_OUT_OF_BOUNDS,ERROR,Box tràn mép trái ảnh 20 px
+S05.jpg,"car (400, 370, 610, 370)",Ca dương,BBOX_INVALID_COORDS,ERROR,Box có chiều cao bằng 0 (ybr = ytl)
+S06.jpg,"truck (200, 330, 'abc', 520)",Ca dương,BBOX_INVALID_COORDS,ERROR,Tọa độ xbr không phải số (NaN)
+S07.jpg,"car (420, 370, 610, 500)",Ca dương,BBOX_DUPLICATE_SAME_CLASS,ERROR,"Hai box cùng class gần trùng nhau (IoU ~1), không occluded"
+S07.jpg,"car (422, 371, 609, 499)",Ca dương,BBOX_DUPLICATE_SAME_CLASS,ERROR,Box nhân đôi bản sao của S07
+S08.jpg,"van (300, 360, 480, 470)",Ca dương,INVALID_CLASS_NAME,ERROR,Tên class van không nằm trong taxonomy của Profile A
+S09.jpg,"pedestrian (760, 390, 762, 391.5)",Ca dương,BBOX_TOO_SMALL,ERROR,"Nhiễu click chuột 2 x 1.5 px, dưới hard_noise_px 2.0"
+S10.jpg,"car (500, 300, 506, 306)",Ca dương,BBOX_TOO_SMALL,WARNING,"Box 6 x 6 px, dưới ngưỡng tối thiểu 8 x 8 / area 64"
+S11.jpg,"truck (200, 330, 430, 520)",Ca dương,MISSING_REQUIRED_ATTRIBUTE,ERROR,Thiếu thuộc tính bắt buộc occluded và truncated
+S12.jpg,"bus (0, 280, 240, 540)",Ca dương,TRUNCATED_BOUNDARY_MISMATCH,WARNING,Box chạm mép trái nhưng truncated=false
+S13.jpg,"area/alternative 280,410;560,610;560,410;280,610",Ca dương,POLYGON_SELF_INTERSECTION,ERROR,Polygon hình nơ tự cắt tại tâm
+S14.jpg,"area/direct 180,520;180,520;520,520;520,620;180,620",Ca dương,POLYGON_REPEATED_VERTICES,WARNING,"Polygon có 2 đỉnh lặp lại liên tiếp tại (180,520)"
+S15.jpg,"car 700,380;840,380;840,490;700,490",Ca dương,INVALID_SHAPE_FOR_CLASS,ERROR,Class car vẽ bằng polygon thay vì bbox
+S16.jpg,"lane/single white 100,500;1270,520",Ca dương,POLYLINE_INVALID,WARNING,Đoạn polyline nhảy dài vượt 0.60 * chiều rộng ảnh
+S17.jpg,"train (200, 380, 430, 540)",Ca âm khó,KHONG_BAO_LOI,PASS,"Box tàu hỏa bình thường, hợp lệ"
+S18.jpg,"traffic light (920, 110, 925, 117)",Ca âm khó,KHONG_BAO_LOI,PASS,"Đèn giao thông nhỏ nhưng đạt ngưỡng riêng theo class (4x6, area 24)"
+S19.jpg,"car (420, 370, 610, 500)",Ca dương,BBOX_DUPLICATE_SAME_CLASS,WARNING,"Box nhân đôi, một box occluded=True nên hạ mức WARNING"
+S19.jpg,"car (424, 372, 607, 498)",Ca dương,BBOX_DUPLICATE_SAME_CLASS,WARNING,Box nhân đôi occluded=True
+S20.jpg,"area/direct 180,520;520,520;520,620;180,620",Ca âm khó,KHONG_BAO_LOI,PASS,"Polygon vùng đường hợp lệ, không tự cắt"
+S21.jpg,"lane/double yellow 600,500;625,600;660,700",Ca âm khó,KHONG_BAO_LOI,PASS,"Polyline làn đường hợp lệ, đoạn nối bình thường"
+S22.jpg,"motorcycle (560, 400, 650, 520)",Ca âm khó,KHONG_BAO_LOI,PASS,"Box xe máy bình thường, hợp lệ"
+S23.jpg,"bicycle (1100, 400, 1280.5, 540)",Ca dương,BBOX_OUT_OF_BOUNDS,WARNING,Box tràn mép phải 0.5 px (≤ tolerance 1.0 px)
+S24.jpg,"area/alternative 200,300;400,500",Ca dương,POLYGON_TOO_FEW_VERTICES,ERROR,"Polygon chỉ có 2 đỉnh phân biệt, cần tối thiểu 3"
+S25.jpg,"traffic sign (300, 120, 306, 126)",Ca âm khó,KHONG_BAO_LOI,PASS,"Biển báo 6 x 6 px, đạt ngưỡng riêng theo class (5x5, area 25)"

@@ -1,0 +1,239 @@
+[
+  {
+    "name": "C01.jpg",
+    "attributes": {
+      "weather": "clear",
+      "scene": "city street",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "car",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 480.0,
+          "y1": 360.0,
+          "x2": 660.0,
+          "y2": 480.0
+        }
+      },
+      {
+        "id": 2,
+        "category": "traffic light",
+        "attributes": {
+          "occluded": false,
+          "truncated": false,
+          "trafficLightColor": "green"
+        },
+        "box2d": {
+          "x1": 910.0,
+          "y1": 120.0,
+          "x2": 924.0,
+          "y2": 148.0
+        }
+      },
+      {
+        "id": 3,
+        "category": "drivable area",
+        "attributes": {
+          "areaType": "direct"
+        },
+        "poly2d": [
+          {
+            "vertices": [
+              [
+                200,
+                520
+              ],
+              [
+                420,
+                470
+              ],
+              [
+                640,
+                470
+              ],
+              [
+                860,
+                520
+              ],
+              [
+                860,
+                680
+              ],
+              [
+                200,
+                680
+              ]
+            ],
+            "types": "LCCCLL",
+            "closed": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "C02.jpg",
+    "attributes": {
+      "weather": "stormy",
+      "scene": "highway",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "car",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 500.0,
+          "y1": 350.0,
+          "x2": 680.0,
+          "y2": 470.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "C03.jpg",
+    "attributes": {
+      "weather": "overcast",
+      "scene": "residential",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "traffic light",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 840.0,
+          "y1": 140.0,
+          "x2": 854.0,
+          "y2": 168.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "C04.jpg",
+    "attributes": {
+      "weather": "clear",
+      "scene": "city street",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "car",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 500.0,
+          "y1": 350.0,
+          "x2": 680.0,
+          "y2": 470.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "C05.jpg",
+    "attributes": {
+      "weather": "clear",
+      "scene": "residential",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "person",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 300.0,
+          "y1": 380.0,
+          "x2": 320.0,
+          "y2": 400.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "C06.jpg",
+    "attributes": {
+      "weather": "foggy",
+      "scene": "highway",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "truck",
+        "attributes": {
+          "occluded": false,
+          "truncated": false
+        },
+        "box2d": {
+          "x1": 700.0,
+          "y1": 280.0,
+          "x2": 900.0,
+          "y2": 480.0
+        }
+      }
+    ]
+  },
+  {
+    "name": "C07.jpg",
+    "attributes": {
+      "weather": "partly cloudy",
+      "scene": "city street",
+      "timeofday": "daytime"
+    },
+    "labels": [
+      {
+        "id": 1,
+        "category": "drivable area",
+        "attributes": {},
+        "poly2d": [
+          {
+            "vertices": [
+              [
+                200,
+                520
+              ],
+              [
+                860,
+                520
+              ],
+              [
+                860,
+                680
+              ],
+              [
+                200,
+                680
+              ]
+            ],
+            "types": "LLLL",
+            "closed": true
+          }
+        ]
+      }
+    ]
+  }
+]
