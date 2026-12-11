@@ -229,38 +229,70 @@ Sharp, engineered metrology geometry: `2px` (`rounded.xs`) corners on buttons, i
 - **Drawer Accordions:** Group 1 (`Bộ dữ liệu & Presets`, open by default) provides Sample/Upload toggle, WCAG 3.2.2 compliant `#select-preset` with inline `#preset-preview-meta` preview and explicit `#btn-run-preset` trigger; footer CTA stays `.btn-outline` (`Đóng`) until threshold sliders are modified (promoting to `.btn-primary` `Áp dụng & Chạy lại`).
 
 ### Navigation
-- **Desktop:** Full-height vertical Left Command Rail with brand compass mark, role switcher, 3 vertical pages (`Overview`, `Inspect`, `Sign-off & Cases`) with active Glow-Amber wash + border, monumental italic Gate readout, and bottom utility strip (`VI/EN`, `?`, Theme, Settings, `Run QC`).
-- **Mobile (`≤ 1024px`):** Collapses into a compact horizontal top bar; Inspect maintains a tight 2-row header with `0px` horizontal overflow.
+- **Desktop:** Full-height vertical Left Command Rail with brand compass mark, role switcher, 3 vertical pages (`Overview`, `Inspect`, `Sign-off & Cases` on `/?role=QC`; role-scoped tabs on `/?role=Lead` and `/?role=Annotation`) with active Glow-Amber wash + border, monumental italic status readout (`REWORK`/`HOLD`/`RELEASE` on QC, `Adjudicate` on Lead, `Fix Queue` on Annotation), and bottom utility strip (`VI/EN`, `?`, Theme, Settings, `Run QC` on QC; `VI/EN` + Theme on Lead/Annotation).
+- **Mobile (`≤ 1024px`):** Collapses into a compact horizontal top bar; Inspect and Role Desk stack cleanly with `0px` horizontal overflow.
+
+### Dedicated Lead & Annotation Observatory Desk (`#view-role-desk`, `app/web/role-workspaces.js`)
+Role-scoped workspaces rendered when `body[data-role="Lead"]` or `body[data-role="Annotation"]` is active (lazy-imported via dynamic `import("/static/role-workspaces.js?v=1")` so `/?role=QC` and `/` incur zero extra payload). Both share the Observatory Coordinate Atlas shell, flush hairline partitions, 4-column machined KPI band (`#role-kpi-band`), `0` raw hex colors, and full Night Sky / Daylight Vellum + VI/EN parity.
+
+#### Lead Observatory Desk (`/?role=Lead`) — Element Reference & Usage
+| Region / Element | DOM ID / Selector | API / Data Binding | Definition & Usage |
+| :--- | :--- | :--- | :--- |
+| **Left Rail Role Nav (3 Tabs)** | `#role-rail-nav` (`[data-role-tab]`) | Live counts from `GET /api/cases`, `GET /api/precedents` | Switches between **Hộp thư phán quyết** (`inbox`), **Sổ tiền lệ** (`precedents`), and **Guideline & Chỉ số** (`guidelines`) with live open/precedent badge pills. |
+| **Left Rail Telemetry Module** | `#role-rail-summary` (`#role-rail-word`, `#role-rail-sub`, `#role-rail-kv`) | Computed from cases + `/api/process-metrics` | Monumental italic `Adjudicate` status word (`gate-hold` when open > 0, `gate-release` when clear) + Open, Ruled, and Self-Fix % readouts. |
+| **Role Masthead** | `#role-masthead-title`, `#role-masthead-stamp`, `#btn-role-seed`, `#btn-role-refresh` | `POST /api/cases`, `POST /api/cases/{id}/ruling`, `GET /api/cases` | Shows workspace title, live `N OPEN` / `ALL CLEAR` stamp, 1-click **`Tải ca mẫu demo`** (seeds 3 realistic open cases + 1 settled precedent for instant testing), and manual **`Làm mới`**. |
+| **4-Column Machined KPI Band** | `#role-kpi-band` (`.mini-stat` + `.kpi-spark`) | `GET /api/cases`, `GET /api/process-metrics` | Displays **Ca đang mở** (`N LEAD · M MOD`), **Đã chốt phán quyết** (`%`), **Tỷ lệ tự sửa** (`SELF_FIX %`), and **Guideline áp dụng** (`v1.0` or uploaded filename). |
+| **Master Queue Pane (Tab 1)** | `#role-case-search`, `#role-filter-pills`, `#role-case-queue` (`.role-case-row`) | `GET /api/cases` | Left `356px` scrollable queue (`content-visibility: auto`) with live search (`case_id`, `frame_id`, `error_type`, `class_name`), 4 filter pills (`Tất cả`, `Mở`, `Chốt`, `Lead`), and `↑`/`↓` keyboard navigation. |
+| **Case Detail Header (Tab 1)** | `#role-case-title`, `#role-case-lane-pill`, `#role-case-status-pill`, `#role-case-coords`, `#btn-role-copy-cvat` | Selected case record | Shows `case_id · error_type`, routing lane (`ASK_LEAD` / `ASK_MODELING` / `SELF_FIX`), live status (`OPEN` / `RULED (DECISION)`), exact coordinates (`frame_id`, `annotation_id`, `class_name`, `actor`), and 1-click **Copy CVAT Issue**. |
+| **Conversation Thread & Composer** | `#role-case-question`, `#role-thread-list`, `#role-reply-form` | `GET /api/cases/{id}/messages`, `POST /api/cases/{id}/messages` | Displays the original escalation question, chronological messages (Lead replies highlighted with Glow-Amber tint), and reply composer posting as `role: "Lead"`. |
+| **Inline Precedents Panel** | `#role-prec-inline-list`, `#role-prec-inline-count` | `GET /api/precedents?error_type=&class_name=&limit=3` | Automatically fetches up to 3 prior Lead rulings matching the selected case's rule and class so the Lead rules consistently without leaving the case. |
+| **Lead Ruling Panel** | `#role-lead-ruling-panel`, `#role-ruling-form` (`[data-role-dec]`), `#role-ruling-answer`, `#btn-role-submit-ruling`, `#role-ruled-banner` | `POST /api/cases/{id}/ruling` (`role: "Lead"`) | 3-way decision selector (`VALID`, `INVALID`, `NEEDS_CHANGE`) + required guideline rationale textarea. Submitting records the ruling, transitions status to `ANSWERED`/`RULED`, replaces the form with `#role-ruled-banner`, and adds the ruling to Precedents. |
+| **Precedents Rulebook (Tab 2)** | `#role-tab-precedents`, `#role-rulebook-search`, `[data-rb-dec]`, `#role-rulebook-list` | `GET /api/precedents?limit=100` + ruled cases | Searchable, decision-filtered (`Tất cả`, `VALID`, `INVALID`, `NEEDS_CHANGE`) card grid of all settled rulings for team reference. |
+| **Guidelines & Metrics (Tab 3)** | `#role-tab-guidelines`, `#role-metrics-detail`, `#btn-role-dl-tpl`, `#role-guideline-file`, `#role-guideline-preview` | `GET /api/process-metrics`, `GET /api/guideline/template`, `POST /api/guideline/preview` | Left plate lists 5 live process metrics (Total, Open, Ruled, Self-Fix %, Stored Precedents); right plate lets Lead download the Vietnamese DOCX template or upload a `.docx`/`.pdf`/`.md` guideline to inspect parsed thresholds. |
+
+#### Annotation Fix & Feedback Workbench (`/?role=Annotation`) — Element Reference & Usage
+| Region / Element | DOM ID / Selector | API / Data Binding | Definition & Usage |
+| :--- | :--- | :--- | :--- |
+| **Left Rail Role Nav (2 Tabs)** | `#role-rail-nav` (`[data-role-tab]`) | `GET /api/cases`, `/api/cvat/test` state | Focused 2-tab rail: **Ca cần sửa & Phản hồi** (`inbox`) and **Kết nối CVAT** (`cvat`). Keeps QC batch execution strictly on `/?role=QC`. |
+| **Left Rail Telemetry Module** | `#role-rail-summary` (`#role-rail-word`, `#role-rail-kv`) | Computed from `GET /api/cases` | Monumental italic `Fix Queue` word + `READ-ONLY` caption with My Open Fixes (`SELF_FIX`), Waiting on Lead/Model, and Ruled counts. |
+| **4-Column Fix KPI Band** | `#role-kpi-band` | `GET /api/cases`, CVAT probe state | Displays **Lỗi tự sửa (`SELF_FIX`)**, **Chờ Lead / Model**, **Đã chốt / Sẵn sàng**, and **Máy chủ CVAT** (`IDLE` / `ONLINE` / `OFFLINE`). |
+| **Fix Queue & Conversation (Tab 1)** | `#role-case-queue`, `#role-filter-pills` (`Fix`), `#role-thread-list`, `#role-reply-form` | `GET /api/cases`, `GET/POST /api/cases/{id}/messages` | Same Master–Detail queue tailored with a `Fix` (`SELF_FIX`) filter pill; Annotators reply as `role: "Annotator"` to confirm fixes or ask follow-up questions. |
+| **Inline Precedents & CVAT Jump Card** | `#role-prec-inline-list`, `#role-ann-action-panel`, `#role-ann-coords-card`, `#btn-role-ann-copy`, `#btn-role-ann-open-cvat` | Selected case + `GET /api/precedents` | Replaces Lead ruling controls (hidden on Annotation) with a Read-Only **Tọa độ sửa nhanh trên CVAT** card (`frame_id`, `annotation_id`, `class_name`, `error_type`, plus Lead ruling when settled), 1-click **Sao chép CVAT Issue Payload**, and shortcut to the CVAT Connection tab. |
+| **CVAT Connection & Cohort 5A Guide (Tab 2)** | `#role-tab-cvat`, `#role-cvat-form`, `#role-cvat-url`, `#role-cvat-token`, `#btn-role-cvat-test`, `#role-cvat-badge` | `POST /api/cvat/test` | Verifies local CVAT server reachability (`ONLINE` / `OFFLINE` badge + version readout) beside the 4-step **Read-Only Cohort 5A (Rule #6)** fix procedure. |
 
 ## Flows of Operation
 
 ```mermaid
 flowchart LR
-  A["Landing / Role Picker (?role=QC)"] --> B["Overview IDLE (Primary CTA: Datasets & Presets)"]
-  B --> C["Open Drawer (#sidebar) -> Pick Preset or Upload"]
-  C --> D["Click Tải Preset -> Live Scan Bar (#scan-progress-bar) + Cancel"]
-  D --> E["Overview Populated: Chronometer Dial + Analysis + Frame QC Strip"]
-  E --> F["Click Frame Chip -> Floating Quick-Peek Modal (Filter / Sort / Highlight)"]
-  F -->|"Mở trong Soi lỗi"| G["Inspect Workbench (Overlay + Filters + Copy CVAT Issue)"]
-  E -->|"Click Rule / Class / Legend / Fix CTA"| G
-  E -->|"Sign-off & Cases"| H["Warning Sign-off & Escalation Cases"]
-  G --> I["Fix Manually in CVAT -> Re-scan -> RELEASE -> Export CSV/JSON"]
-  H --> I
+  A["Landing / Role Picker (/)"] -->|"/?role=QC"| B["QC Overview IDLE -> Load Preset / Upload"]
+  B --> C["Live Scan Bar (#scan-progress-bar) -> Chronometer + Frame Strip"]
+  C --> D["Frame Quick-Peek / Inspect Workbench (Overlay + Copy CVAT Issue)"]
+  D -->|"Normal ERROR"| E["Fix Manually in CVAT -> Re-scan -> RELEASE"]
+  D -->|"Edge Case / Escalation"| F["Sign-off & Cases -> POST /api/cases"]
+  F -->|"SELF_FIX / Feedback"| G["Annotation Desk (/?role=Annotation): Read Coords + Copy CVAT Issue + Reply"]
+  F -->|"ASK_LEAD / ASK_MODELING"| H["Lead Desk (/?role=Lead): Check Precedents + POST /ruling"]
+  H -->|"Ruled -> Precedents Rulebook"| G
+  G --> E
 ```
 
-1. **Entry & Mode Gating (`/` vs `/?role=QC`):** Opening `/` loads the Observatory Split-Stage Landing Page and optional 7-step Flow Guide (`onboarding.js`). Direct role links (`/?role=QC`, `Annotation`, `Lead`) skip fetching `landing.js` / `landing-overdrive.js` (~100 KB saved) and enter the workspace immediately.
-2. **Dataset / Preset Load Flow (`IDLE → Drawer → Live Scan → Populated`):**
-   - On empty `IDLE`, `#btn-open-datasets` (`Bộ dữ liệu & Presets`) is promoted as primary CTA and `Soi lỗi` is disabled.
-   - Clicking `#btn-open-datasets` opens `#sidebar` with focus on `#select-preset`. Changing `#select-preset` previews `profile · format · task_type` inline (`#preset-preview-meta`) and enables `#btn-run-preset` without closing the drawer (WCAG 3.2.2).
-   - Clicking `#btn-run-preset` (or pressing `Enter`) closes the drawer, restores focus to `#btn-open-datasets`, sets `aria-busy="true"` on `#main-workspace`, reveals `#scan-progress-bar` with live elapsed timer + reachable **`Hủy`** (`#btn-cancel-qc-inline`), and polls `/api/run-jobs/{job_id}` with progressive backoff (`350ms → 600ms → 900ms → 1200ms`).
-3. **Overview Triage & Frame Quick-Peek Flow:**
-   - Upon completion, the Chronometer Dial, 4 KPI chambers, By Rule / By Class queues, Consistency table, Frame QC Strip, and Warning Hold Threshold hydrate simultaneously.
-   - Clicking any frame chip in `#frame-qc-strip` opens `#frame-peek-dialog` for instant visual preview, status filtering, 5-mode sorting, and finding-level overlay highlighting without losing Overview context.
-   - Clicking a By Rule bar, By Class bar, Chronometer Legend pill, Masthead Primary CTA, or Quick-Peek **`Mở trong Soi lỗi`** transitions directly into **Inspect Workbench** pre-filtered to that exact frame, rule, class, or finding.
-4. **Inspect, Sign-off & Read-Only Closure:**
-   - In **Inspect**, reviewers inspect `1280×720` overlays (`show_all`, `zoom_crop`, `show_repair`), pan/zoom, and copy structured CVAT issue payloads (`C`).
-   - In **Sign-off & Cases**, reviewers filter and acknowledge valid `WARNING` items (persisted separately in `reports/reviewed_warnings.json`) or escalate edge cases.
-   - Annotators fix blocking `ERROR` defects manually in CVAT and re-scan until Gate reaches **`RELEASE`**, then export `errors.csv` / `errors.json`.
+### End-to-End Basic Flow (Start to Finish)
+
+1. **Entry & Role Selection (`/`):**
+   - Opening `http://127.0.0.1:8000/` loads the Observatory Split-Stage Landing Page (`landing.js`) with role entry cards for **QC (`/?role=QC`)**, **Annotation (`/?role=Annotation`)**, and **Lead (`/?role=Lead`)**. Direct role URLs skip loading landing assets (~100 KB saved).
+2. **QC Pre-Submission Scan (`/?role=QC`):**
+   - In empty `IDLE`, click **`Bộ dữ liệu & Presets`** (`#btn-open-datasets`) to open `#sidebar`. Choose a preset in `#select-preset` (metadata previews inline in `#preset-preview-meta` without auto-closing, WCAG 3.2.2) or upload CVAT XML / BDD100K files, then click **`Tải Preset`** (`#btn-run-preset`).
+   - `#scan-progress-bar` tracks live elapsed time with an inline **`Hủy`** (`#btn-cancel-qc-inline`) button while polling `/api/run-jobs/{job_id}` (`350ms → 600ms → 900ms → 1200ms`).
+   - On completion, Overview hydrates the **Chronometer Dial**, 4 KPI chambers, **By Rule / By Class** queues, **Consistency** table, **Frame QC Strip**, and **Warning Hold Threshold**.
+3. **Frame Quick-Peek, Inspect & Sign-off (`/?role=QC`):**
+   - Click any frame in `#frame-qc-strip` to open `#frame-peek-dialog` (filter by status, sort across 5 modes, highlight findings on live `/api/overlay/{session_id}`), or click **`Mở trong Soi lỗi`** / any Rule or Class bar to jump directly to **Inspect Workbench** (`1280×720` overlay, pan/zoom, `Copy Issue (C)`).
+   - In **Sign-off & Cases**, acknowledge valid `WARNING` items (saved to `reports/reviewed_warnings.json`) or escalate ambiguous cases (`POST /api/cases`) into `SELF_FIX`, `ASK_LEAD`, or `ASK_MODELING` lanes.
+4. **Lead Adjudication & Precedent Accumulation (`/?role=Lead`):**
+   - Lead opens `/?role=Lead` (or clicks **`Tải ca mẫu demo`** when testing on an empty database) and reviews the 4-column KPI band and Master–Detail **Adjudication Inbox**.
+   - Selecting a case loads its conversation thread and matching **Inline Precedents** (`/api/precedents`). Lead posts clarifications (`POST /api/cases/{id}/messages`), picks `VALID` / `INVALID` / `NEEDS_CHANGE`, enters a guideline rationale, and clicks **`Chốt phán quyết`** (`POST /api/cases/{id}/ruling`).
+   - The case transitions immediately to `RULED`, updates KPIs, and is indexed in **Tab 2: Precedents Rulebook**; Lead can also monitor process metrics and preview `.docx`/`.pdf`/`.md` guidelines in **Tab 3: Guidelines & Metrics**.
+5. **Annotation Fix & Read-Only Closure (`/?role=Annotation` → CVAT → `/?role=QC`):**
+   - Annotator opens `/?role=Annotation`, filters by `Fix` (`SELF_FIX`) or `Chốt` (`RULED`), reads exact CVAT coordinates (`frame_id`, `annotation_id`, `class_name`, `error_type`) and Lead's ruling on the **CVAT Fix Coordinates** card, and clicks **`Sao chép CVAT Issue Payload`**.
+   - Annotator verifies local CVAT reachability on **Tab 2: Kết nối CVAT** if needed, fixes annotations manually in CVAT (strict Read-Only — Auto-QC never modifies source labels or pushes back to CVAT), replies on the case thread, and QC re-scans until Gate reaches **`RELEASE`** (exit code `0`) and exports `errors.csv` / `errors.json`.
 
 ## Do's and Don'ts
 

@@ -8,8 +8,10 @@ web
 
 ## Users
 
-- **Primary user (Người dùng chính):** **Annotator** làm việc trên **CVAT (`cohort-5a`)** ngay thời điểm trước khi bấm *Finish the job*, cần một bước **pre-submission check** chạy nhanh tại máy để tự phát hiện và sửa các lỗi cấu trúc, hình học, taxonomy và attribute ngay trên CVAT trước khi gửi sang bước review.
-- **Secondary users (Người dùng phụ):** **Reviewer** và **Mentor** độc lập thực hiện kiểm chứng chất lượng batch, rà soát các cảnh báo `WARNING` và chạy kiểm thử nghiệm thu (**UAT presets** tại `private/mentor_test/`).
+- **Primary users (Người dùng chính):**
+  - **QC Reviewer (`/?role=QC`):** Chạy quét Auto-QC cho batch (CVAT XML / BDD100K / UAT presets), soi lỗi chi tiết trên overlay `1280 × 720`, duyệt `WARNING` hợp lệ và chuyển các ca khó (`ASK_LEAD` / `ASK_MODELING` / `SELF_FIX`) lên hộp thư ca khó.
+  - **Annotator (`/?role=Annotation`):** Làm việc trên **CVAT (`cohort-5a`)**, theo dõi các lỗi được gán sửa và phán quyết từ Lead trong **Fix & Feedback Workbench**, lấy tọa độ lỗi + CVAT Issue payload để sửa tay trên CVAT và kiểm tra kết nối máy chủ CVAT cục bộ trước khi bấm *Finish the job*.
+- **Secondary users (Người dùng phụ):** **Team Lead / Modeling (`/?role=Lead`)** và **Mentor** thực hiện chốt phán quyết (`VALID` / `INVALID` / `NEEDS_CHANGE`) cho các ca khó dựa trên tiền lệ (**Precedents Rulebook**), theo dõi chỉ số quy trình (`Self-Fix Rate`, `Open/Ruled`), quản lý tài liệu QC Guideline (`.docx`/`.pdf`/`.md`) và chạy nghiệm thu **UAT presets** tại `private/mentor_test/`.
 
 ## Product Purpose
 
@@ -24,12 +26,16 @@ Tiêu chí thành công: Annotator có thể quét cả batch trong vài giây, 
 ## Operating Context
 
 - **Môi trường vận hành:** Web app **desktop-first** (`http://127.0.0.1:8000`, khởi chạy bằng 1 lệnh `python scripts/run_demo.py`), mở song song với CVAT trên màn hình desktop để soi ảnh đường phố độ phân giải `1280 × 720` có mật độ dày đặc BBox, polygon, polyline và mask.
-- **Workflow chuẩn:** Mở `Bộ dữ liệu & Presets` trong ngăn kéo Cấu hình (`#sidebar`) để tải file CVAT XML/BDD100K/ZIP hoặc chọn **BDD100K Pilot / Mentor Preset** (xem trước profile & định dạng trước khi bấm `Tải Preset`) → theo dõi thanh tiến trình trực tiếp có nút **`Hủy`** (`#scan-progress-bar`) đối chiếu `configs/qc_config.yaml` → xem quyết định **Release Gate** (`REWORK` / `HOLD` / `RELEASE`), **Chronometer Health Band** (vòng tròn tỷ lệ đạt + 4 chỉ số KPI) và bảng phân loại theo Rule / Class → bấm vào bất kỳ frame nào trong **Frame QC Strip** để mở cửa sổ nổi **Frame Quick-Peek** (lọc trạng thái, sắp xếp theo mức lỗi, xem ảnh overlay trực tiếp, soi từng phát hiện) → nhảy thẳng vào **Inspect Workbench** kiểm tra overlay `1280 × 720`, zoom/`Fit`, **repair preview** và bấm **Copy** CVAT Issue payload → chuyển sang **Sign-off & Cases** để **Acknowledge** các `WARNING` hợp lệ (lưu tách biệt tại `reports/reviewed_warnings.json`) → xuất CSV/JSON, sửa tay trên CVAT và quét lại cho đến khi đạt `RELEASE`.
+- **Workflow chuẩn 3 vai trò (Start-to-Finish):**
+  1. **Landing & Chọn vai trò (`/`):** Mở trang giới thiệu Split-Stage để vào đúng bàn làm việc (`/?role=QC`, `/?role=Annotation`, hoặc `/?role=Lead`).
+  2. **Quét & Soi lỗi (`/?role=QC`):** Mở `Bộ dữ liệu & Presets` trong ngăn kéo Cấu hình (`#sidebar`) để tải file CVAT XML/BDD100K/ZIP hoặc chọn **BDD100K Pilot / Mentor Preset** (xem trước profile & định dạng trước khi bấm `Tải Preset`) → theo dõi thanh tiến trình trực tiếp có nút **`Hủy`** (`#scan-progress-bar`) → xem quyết định **Release Gate** (`REWORK` / `HOLD` / `RELEASE`), **Chronometer Health Band** và bảng phân loại Rule / Class → bấm frame trong **Frame QC Strip** để mở cửa sổ nổi **Frame Quick-Peek** (lọc, sắp xếp 5 chế độ, xem ảnh overlay) → nhảy vào **Inspect Workbench** (`1280 × 720`, zoom/`Fit`, **repair preview**, **Copy** CVAT Issue payload) → chuyển sang **Sign-off & Cases** để **Acknowledge** `WARNING` hợp lệ (`reports/reviewed_warnings.json`) hoặc chuyển ca khó (`POST /api/cases`).
+  3. **Phán quyết & Tích lũy Tiền lệ (`/?role=Lead`):** Lead mở **Adjudication Inbox** (hỗ trợ nút **`Tải ca mẫu demo`** khi hộp thư trống), đối chiếu **Tiền lệ tương tự** (`/api/precedents`), trao đổi trực tiếp trên luồng tin nhắn và chốt phán quyết `VALID` / `INVALID` / `NEEDS_CHANGE` (`POST /api/cases/{id}/ruling`). Mọi phán quyết tự động lưu vào **Precedents Rulebook**; Lead đồng thời theo dõi **Process Metrics** và tải/xem trước **QC Guideline** (`.docx`/`.pdf`/`.md`).
+  4. **Sửa nhãn & Đóng vòng Read-Only (`/?role=Annotation` → CVAT → `/?role=QC`):** Annotator xem danh sách `SELF_FIX` & ca đã chốt từ Lead trong **Fix & Feedback Inbox**, đọc tọa độ trên **CVAT Fix Coordinates**, bấm **Sao chép CVAT Issue Payload**, kiểm tra kết nối CVAT (`/api/cvat/test`), sửa tay trên CVAT và phản hồi để QC quét lại cho đến khi đạt **`RELEASE`** rồi xuất CSV/JSON.
 - **Ngôn ngữ giao diện:** Hỗ trợ song ngữ Tiếng Việt / Tiếng Anh kỹ thuật (giữ nguyên các thuật ngữ QC/CVAT chuẩn như `error_type`, `severity`, `Gate`, `frame_id`, `annotation_id`).
 
 ## Capabilities and Constraints
 
-- **Giao diện web chính thức:** `app/web/` (`index.html`, `app.js`, `styles.css`) kết nối FastAPI backend (`app/orca_server.py`) và lõi `src/qc_engine/`.
+- **Giao diện web chính thức:** `app/web/` (`index.html`, `app.js`, `role-workspaces.js`, `styles.css`, `landing.*`) kết nối FastAPI backend (`app/orca_server.py`) và lõi `src/qc_engine/`. Module `role-workspaces.js` chỉ tải theo yêu cầu ở `/?role=Lead` và `/?role=Annotation`.
 - **Bất biến dữ liệu gốc (Strict Read-Only):** Tuyệt đối không chỉnh sửa ảnh hay file nhãn đầu vào, và không bao giờ upload ngược annotation lên CVAT (**Quy tắc #6 của `cohort-5a`**). Mọi thao tác duyệt `WARNING` được lưu riêng trong `reports/reviewed_warnings.json`.
 - **Release Gate 3 trạng thái:**
   - `REWORK` (exit code `20`): còn `>= 1 ERROR` chặn nộp.

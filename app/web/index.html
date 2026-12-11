@@ -409,6 +409,14 @@
         </div>
       </div>
 
+      <!-- Dedicated Role Navigation & Summary (Lead / Annotation only; hidden on QC) -->
+      <nav class="role-rail-nav" id="role-rail-nav" aria-label="Role pages"></nav>
+      <div class="rail-gate-module role-rail-summary" id="role-rail-summary" aria-label="Role telemetry">
+        <div id="role-rail-word" class="gate-badge gate-hold">Adjudicate</div>
+        <div id="role-rail-sub" class="rail-gate-sub mono">0 OPEN · 0 PRECEDENTS</div>
+        <div class="rail-tele-list" id="role-rail-kv"></div>
+      </div>
+
       <div class="survey-nav-right">
         <div class="rail-utility-strip">
           <button type="button" id="btn-lang-toggle" class="btn-nav-lang mono" title="Chuyển ngôn ngữ VI / EN"
@@ -959,6 +967,201 @@
         </div>
       </section>
 
+      <!-- PAGE 4: DEDICATED LEAD & ANNOTATION OBSERVATORY WORKSPACE (Role-Scoped) -->
+      <section id="view-role-desk" class="workspace-view role-desk-view" aria-label="Role workspace">
+        <div class="survey-container role-desk-container">
+          <!-- Flush Role Masthead -->
+          <section class="gate-plate atlas-masthead role-masthead" aria-label="Role workspace header">
+            <div class="gate-plate-top">
+              <div class="gate-plate-identity">
+                <div class="gate-title-line">
+                  <h1 class="page-title" id="role-masthead-title">Lead Adjudication Inbox</h1>
+                  <span id="role-masthead-stamp" class="gate-stamp gate-hold">0 OPEN</span>
+                </div>
+                <p class="gate-rationale" id="role-masthead-sub">Rà soát ca khó chuyển từ QC, đối chiếu tiền lệ và chốt phán quyết theo guideline.</p>
+              </div>
+              <div class="gate-plate-actions">
+                <button type="button" id="btn-role-seed" class="btn-outline">Tải ca mẫu demo</button>
+                <button type="button" id="btn-role-refresh" class="btn-primary">Làm mới</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Full-Width 4-Column Machined KPI Band -->
+          <section class="role-kpi-band" id="role-kpi-band" aria-label="Role telemetry"></section>
+
+          <!-- TAB 1: MASTER-DETAIL ADJUDICATION / FIX INBOX -->
+          <section id="role-tab-inbox" class="role-tab-panel is-active" aria-label="Case inbox">
+            <aside class="role-queue-pane" aria-label="Case queue">
+              <div class="role-queue-controls">
+                <input type="search" id="role-case-search" class="survey-input mono"
+                  placeholder="Tìm case, frame_id, rule..." aria-label="Tìm ca khó" autocomplete="off" />
+                <div class="role-filter-pills" id="role-filter-pills" role="group" aria-label="Lọc danh sách ca"></div>
+              </div>
+              <div id="role-case-queue" class="role-case-queue" role="listbox" aria-label="Danh sách ca"></div>
+            </aside>
+
+            <div class="role-detail-pane" id="role-detail-pane">
+              <div id="role-detail-empty" class="role-empty-stage">
+                <h2 class="section-title" id="role-empty-title">Chưa có ca nào trong hộp thư</h2>
+                <p class="gate-rationale" id="role-empty-sub">Khi QC chuyển ca khó lên, danh sách sẽ xuất hiện tại đây. Bạn có thể nạp 4 ca mẫu để kiểm thử ngay.</p>
+                <button type="button" id="btn-role-seed-empty" class="btn-primary">Tải ca mẫu demo</button>
+              </div>
+
+              <div id="role-detail-active" class="role-detail-active is-hidden">
+                <div class="role-detail-head">
+                  <div class="role-detail-id">
+                    <div class="role-detail-title-row">
+                      <h2 id="role-case-title" class="section-title">--</h2>
+                      <span id="role-case-lane-pill" class="sev-pill mono">--</span>
+                      <span id="role-case-status-pill" class="sev-pill mono">--</span>
+                    </div>
+                    <div id="role-case-coords" class="role-case-coords mono">--</div>
+                  </div>
+                  <button type="button" id="btn-role-copy-cvat" class="btn-outline btn-sm mono">Copy CVAT Issue</button>
+                </div>
+
+                <div class="role-detail-split">
+                  <!-- Left Column: Conversation Thread + Reply Composer -->
+                  <div class="role-thread-col">
+                    <div class="role-subhead">
+                      <span id="role-thread-heading">Trao đổi ca khó</span>
+                      <span id="role-thread-count" class="mono">0</span>
+                    </div>
+                    <div id="role-case-question" class="role-case-question"></div>
+                    <div id="role-thread-list" class="role-thread-list" aria-live="polite"></div>
+                    <form id="role-reply-form" class="role-composer">
+                      <input type="text" id="role-reply-input" class="survey-input"
+                        placeholder="Nhập phản hồi cho nhóm trên ca này..." aria-label="Nhập phản hồi" autocomplete="off" />
+                      <button type="submit" id="btn-role-reply-send" class="btn-outline">Gửi</button>
+                    </form>
+                  </div>
+
+                  <!-- Right Column: Inline Precedents + Role Action (Lead Ruling / Annotation CVAT Card) -->
+                  <div class="role-action-col">
+                    <div class="role-subhead">
+                      <span id="role-prec-inline-heading">Tiền lệ tương tự (/api/precedents)</span>
+                      <span id="role-prec-inline-count" class="mono">0</span>
+                    </div>
+                    <div id="role-prec-inline-list" class="role-prec-inline-list"></div>
+
+                    <div class="role-subhead">
+                      <span id="role-action-heading">Chốt phán quyết Lead</span>
+                      <span id="role-action-tag" class="mono">POST /ruling</span>
+                    </div>
+
+                    <!-- Lead Ruling Controls -->
+                    <div id="role-lead-ruling-panel" class="role-ruling-panel">
+                      <div id="role-ruled-banner" class="role-ruled-banner is-hidden"></div>
+                      <form id="role-ruling-form" class="role-ruling-form">
+                        <div class="role-decision-row" role="radiogroup" aria-label="Ruling decision">
+                          <button type="button" class="role-dec-btn" data-role-dec="VALID" aria-pressed="false">VALID</button>
+                          <button type="button" class="role-dec-btn" data-role-dec="INVALID" aria-pressed="false">INVALID</button>
+                          <button type="button" class="role-dec-btn is-active" data-role-dec="NEEDS_CHANGE" aria-pressed="true">NEEDS_CHANGE</button>
+                        </div>
+                        <label for="role-ruling-answer" class="sr-only">Giải thích phán quyết theo guideline</label>
+                        <textarea id="role-ruling-answer" class="survey-input survey-textarea"
+                          placeholder="Giải thích phán quyết theo guideline để lưu làm tiền lệ cho nhóm..."></textarea>
+                        <button type="submit" id="btn-role-submit-ruling" class="btn-primary">Chốt phán quyết (NEEDS_CHANGE)</button>
+                      </form>
+                    </div>
+
+                    <!-- Annotation CVAT Jump Card -->
+                    <div id="role-ann-action-panel" class="role-ruling-panel is-hidden">
+                      <div id="role-ann-coords-card" class="role-coord-card mono"></div>
+                      <button type="button" id="btn-role-ann-copy" class="btn-primary">Sao chép CVAT Issue Payload</button>
+                      <button type="button" id="btn-role-ann-open-cvat" class="btn-outline">Kiểm tra kết nối CVAT</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2 (LEAD): PRECEDENTS RULEBOOK -->
+          <section id="role-tab-precedents" class="role-tab-panel" aria-label="Precedents rulebook">
+            <div class="role-subview-bar">
+              <input type="search" id="role-rulebook-search" class="survey-input mono"
+                placeholder="Tìm tiền lệ theo rule, class hoặc nội dung phán quyết..." aria-label="Tìm tiền lệ" />
+              <div class="role-rulebook-filters" id="role-rulebook-filters" role="group" aria-label="Lọc theo phán quyết">
+                <button type="button" class="filter-pill is-active" data-rb-dec="ALL">Tất cả</button>
+                <button type="button" class="filter-pill" data-rb-dec="VALID">VALID</button>
+                <button type="button" class="filter-pill" data-rb-dec="INVALID">INVALID</button>
+                <button type="button" class="filter-pill" data-rb-dec="NEEDS_CHANGE">NEEDS_CHANGE</button>
+              </div>
+            </div>
+            <div id="role-rulebook-list" class="role-rulebook-grid"></div>
+          </section>
+
+          <!-- TAB 3 (LEAD): GUIDELINES & PROCESS METRICS -->
+          <section id="role-tab-guidelines" class="role-tab-panel" aria-label="Guidelines and process metrics">
+            <div class="role-two-col-stage">
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-metrics-heading">Chỉ số quy trình xử lý ca khó (/api/process-metrics)</span>
+                  <span class="mono">LIVE</span>
+                </div>
+                <div id="role-metrics-detail" class="role-metrics-detail"></div>
+              </div>
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-guideline-heading">Quản lý QC Guideline (/api/guideline)</span>
+                  <span class="mono">DOCX / PDF / MD</span>
+                </div>
+                <div class="role-guideline-box">
+                  <p class="field-hint" id="role-guideline-hint">Tải mẫu form guideline tiếng Việt chuẩn hoặc tải lên file guideline đã điền để kiểm tra cấu hình ngưỡng YAML.</p>
+                  <div class="role-guideline-actions">
+                    <a href="/api/guideline/template" download class="btn-outline" id="btn-role-dl-tpl">Tải form guideline DOCX</a>
+                    <label class="btn-primary role-file-trigger" for="role-guideline-file">Tải lên &amp; Xem trước Guideline</label>
+                    <input type="file" id="role-guideline-file" accept=".pdf,.docx,.md" class="is-hidden" />
+                  </div>
+                  <div id="role-guideline-status" class="source-caption mono" role="status" aria-live="polite">Chưa chọn tệp guideline.</div>
+                  <div id="role-guideline-preview" class="role-guideline-preview is-hidden"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4 (ANNOTATION): CVAT CONNECTION PANEL -->
+          <section id="role-tab-cvat" class="role-tab-panel" aria-label="CVAT connection">
+            <div class="role-two-col-stage">
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span>Kết nối máy chủ CVAT (/api/cvat/test)</span>
+                  <span id="role-cvat-badge" class="sev-pill pill-warn mono">CHƯA KIỂM TRA</span>
+                </div>
+                <form id="role-cvat-form" class="role-cvat-form">
+                  <div class="field">
+                    <label for="role-cvat-url">CVAT Server URL</label>
+                    <input id="role-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
+                  </div>
+                  <div class="field">
+                    <label for="role-cvat-token">API Token (tùy chọn)</label>
+                    <input id="role-cvat-token" type="password" class="survey-input mono" autocomplete="off" placeholder="Token nếu CVAT yêu cầu đăng nhập" />
+                  </div>
+                  <button type="submit" id="btn-role-cvat-test" class="btn-primary">Kiểm tra kết nối CVAT</button>
+                  <div id="role-cvat-status" class="source-caption mono" role="status" aria-live="polite">Chưa kiểm tra kết nối.</div>
+                </form>
+              </div>
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span>Quy trình sửa nhãn Read-Only (Cohort 5A)</span>
+                  <span class="mono">RULE #6</span>
+                </div>
+                <div class="role-guideline-box">
+                  <ul class="dialog-list">
+                    <li>Mở ca được gán trong <strong>Fix &amp; Feedback Inbox</strong> và đọc tọa độ <code>frame_id</code>, <code>annotation_id</code>, <code>error_type</code>.</li>
+                    <li>Bấm <strong>Copy CVAT Issue</strong> để dán ghi chú trực tiếp sang CVAT hoặc đối chiếu tiền lệ đã chốt từ Lead.</li>
+                    <li>Sửa nhãn trực tiếp trên CVAT; Auto-QC không bao giờ ghi đè file nhãn gốc hay đẩy ngược dữ liệu lên CVAT.</li>
+                    <li>Phản hồi xác nhận trên luồng trao đổi để QC quét lại cho đến khi đạt cổng <strong>RELEASE</strong>.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
     </main>
 
     <!-- Slide-Over QC Configuration Drawer -->
@@ -1476,6 +1679,8 @@
     if (isLanding) {
       import("/static/landing.js?v=od3");
       import("/static/landing-overdrive.js?v=od2");
+    } else if (role === "Lead" || role === "Annotation") {
+      import("/static/role-workspaces.js?v=1");
     }
   </script>
   <script type="module" src="/static/onboarding.js?v=1"></script>
