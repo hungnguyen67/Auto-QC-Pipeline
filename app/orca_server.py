@@ -214,6 +214,11 @@ app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 
 @app.on_event("startup")
 def _on_startup() -> None:
+    pilot_bundle = ROOT / "deploy_assets" / "bdd100k_pilot_300.tar.gz"
+    if pilot_bundle.is_file():
+        from scripts.prepare_render_pilot import main as prepare_render_pilot
+
+        prepare_render_pilot()
     _ensure_postgres_schema()
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
