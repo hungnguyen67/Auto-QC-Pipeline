@@ -3266,7 +3266,21 @@ async function boot() {
     } else if (!restored && state.presets.length > 0) {
       const firstPreset = state.presets[0];
       if ($("select-preset")) $("select-preset").value = firstPreset.id;
-      await runSelectedPreset();
+      const profileSel = $("select-profile");
+      if (profileSel && firstPreset.profile) profileSel.value = firstPreset.profile;
+      const formatSel = $("select-format");
+      if (formatSel && firstPreset.dataset_format) formatSel.value = firstPreset.dataset_format;
+      const taskTypeSel = $("select-task-type");
+      if (taskTypeSel) taskTypeSel.value = firstPreset.task_type || "combined";
+      state.activePresetId = firstPreset.id;
+      state.profile = firstPreset.profile || "";
+      state.datasetFormat = firstPreset.dataset_format || "";
+      state.useDemo = false;
+      setDatasetSourceMode("sample");
+      setActiveSourceDisplay(firstPreset.label);
+      syncInsSegVisibility();
+      syncQcModeVisibility();
+      updateGateAndTelemetry();
     }
   } catch (err) {
     showToast(`Boot error: ${err?.message || err}`, "error");
