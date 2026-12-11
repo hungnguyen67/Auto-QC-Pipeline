@@ -36,7 +36,9 @@
     const standalone = location.pathname === "/landing";
     const mode = standalone || (requested === null && location.hash !== "#app")
       ? "landing" : role ? "app" : "roles";
+    const guideOpen = document.body.classList.contains("qc-guide-open");
     document.body.className = "mode-" + mode;
+    if (guideOpen) document.body.classList.add("qc-guide-open");
     document.body.dataset.role = mode === "app" ? role : "";
     const css = document.getElementById("css-landing");
     if (css) css.media = mode === "landing" ? "all" : "print";
