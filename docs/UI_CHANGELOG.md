@@ -11,6 +11,8 @@ Tài liệu này ghi nhận toàn bộ quá trình tiến hóa và các thay đ�
 | **v1** | `ebde6fd` → `529749c` | **ORCA Web IDE**: Giao diện IDE nền tối OLED, pan/zoom viewport, Problems pane, 1-click Demo Preset, sửa lỗi khóa cuộn CSS Grid (`minmax(0, 1fr)`). | `app/web/`, `app/orca_server.py` |
 | **v2** | `ac3317f` → `4abe249` | **Apple-inspired Redesign**: Thiết kế lại sang giao diện sáng tối giản (`--apple-*`), gộp Analysis & Decision thành một view xếp chồng, sửa layout 2 dòng của Findings & Inspector dock. | `app/web/` (`433` HTML / `1.355` CSS / `1.208` JS) |
 | **v3** | `c6c4172`, `76f302f` | **Cartographic Survey Plate Redesign**: Đại tu toàn diện hệ thống thiết kế, thêm đa ngôn ngữ (VN/EN), Spatial Map, Frame Loupe, Bulk Sign-off, Clickable Drilldown và tài liệu hóa `DESIGN.md` & `PRODUCT.md`. | `app/web/` (`646` HTML / `2.934` CSS / `2.875` JS), `DESIGN.md`, `PRODUCT.md` |
+| **v4** | `d22efac` (PR #5) | **Observatory Coordinate Atlas & Split-Stage Landing**: Chuyển sang hệ thẩm mỹ Night Sky `#0A1021` + Daylight Observatory Vellum (`[data-theme="light"]`), thanh Left Command Rail cố định với phán quyết Gate in nghiêng `EB Garamond`, và Landing Page tương tác Split-Stage. | `app/web/landing.*`, `app/web/index.html`, `app/web/styles.css`, `DESIGN.md` |
+| **v5** | `khaimq` (2026-12-11) | **Chronometer Health Band, Frame Quick-Peek Modal & Hardened QC Flow**: Tái cấu trúc QC Overview (Chronometer Dial 360° + 4 KPI có spark meter trên đầu, Frame QC Strip dạng màn hình cuộn gọn kèm ngưỡng Hold, gom Bộ dữ liệu & Presets lên nhóm đầu ngăn kéo), thêm cửa sổ nổi **Frame Quick-Peek** (lọc + sắp xếp 5 chế độ + soi ảnh overlay từng phát hiện), gia cố toàn bộ luồng Load Preset (WCAG 3.2.2, thanh quét trực tiếp có nút Hủy, sửa độ tương phản Light Mode) — đạt **19/20** trên cả Overview và Load Preset Flow Audit. | `app/web/index.html`, `app/web/styles.css`, `app/web/app.js`, `DESIGN.md`, `PRODUCT.md` |
 
 ---
 
@@ -53,3 +55,24 @@ Tài liệu này ghi nhận toàn bộ quá trình tiến hóa và các thay đ�
 ### 2.4 Tài liệu hóa sản phẩm & thiết kế (`PRODUCT.md`, `DESIGN.md`)
 - **`PRODUCT.md`:** Chốt đối tượng người dùng chính (Annotator trước *Finish the job*), bối cảnh desktop-first `1280 × 720`, nguyên tắc bất biến **Read-Only 100%** và cơ chế 3 trạng thái Gate.
 - **`DESIGN.md`:** Ghi nhận đầy đủ bảng token màu, thang chữ, quy tắc layout, hình khối (`4px`/`6px`), độ nổi (*Flat-Plate Rule*) và trạng thái component làm nguồn chuẩn cho các lần chỉnh sửa sau.
+
+---
+
+## 3. Chi tiết nâng cấp v5 — Chronometer Health Band, Frame Quick-Peek & Gia cố Luồng QC (`khaimq`, 2026-12-11)
+
+### 3.1 Tái cấu trúc QC Overview & Biểu đồ Chronometer Dial
+- **Full-Width Chronometer Health Band (`.atlas-health-band`):** Đưa biểu đồ tròn sức khỏe lô ảnh và 4 chỉ số thống kê lên dải ngang toàn chiều rộng ngay dưới Masthead và phía trên `Analysis & Diagnostics` + `Frame QC Strip`.
+  - Nâng cấp Donut lên **Observatory Chronometer Dial (`104×104`, `r=40`, `C=251.33`)** với vòng chia độ 360° màu đồng/hổ phách, vạch 4 hướng chính, lòng đồng hồ lõm Obsidian và viên chú giải bấm lọc trực tiếp.
+  - Nâng cấp 4 ô KPI (`Tổng Frame`, `Tổng Nhãn`, `Lỗi chặn`, `Cảnh báo mở`) với chỉ số phụ trực tiếp (`% ĐẠT`, `nhãn/FR`, `% FR`) và thanh spark meter chia vạch 20% chuyển động bằng `scaleX(...)`.
+- **Recessed Frame QC Screen (`.frame-strip-screen`) & Ngưỡng Hold:** Đóng khung `#frame-qc-strip` trong màn hình cuộn có chiều cao thích ứng (`max-height: clamp(200px, calc(100vh - 465px), 390px)`) giữ nguyên cả danh sách frame lẫn thanh **Warning Hold Threshold** trong một khung nhìn; dùng viền đồng nhất 1px + icon SVG (xóa cảnh báo `side-tab` trên 300 frame) và roving `tabindex` điều hướng bằng phím mũi tên.
+- **Bộ dữ liệu & Presets trong Ngăn kéo Cấu hình (`#sidebar`):** Gỡ nút trùng khỏi thanh Rail trái, giữ nút **`Bộ dữ liệu & Presets`** nổi bật trên Masthead, đặt `#dataset-source-accordion` mở sẵn ở nhóm đầu của `#sidebar` và cho phép bấm ra ngoài backdrop để đóng ngăn kéo.
+
+### 3.2 Cửa sổ nổi xem nhanh Frame (**Floating Frame Quick-Peek Modal**, `#frame-peek-dialog`)
+- Bấm vào bất kỳ frame nào trong `#frame-qc-strip` mở cửa sổ nổi `<dialog>` 2 cột thay vì chuyển thẳng sang Inspect:
+  - **Cột trái (Danh sách Frame):** Ô tìm kiếm tức thì, 4 bộ lọc trạng thái kèm số đếm (`Tất cả`, `Lỗi`, `Cảnh báo`, `Đạt`), bộ **Sắp xếp 5 chế độ** (`Thứ tự gốc`, `Nhiều lỗi chặn nhất`, `Nhiều phát hiện nhất`, `Nhiều cảnh báo mở nhất`, `Tên frame A → Z`) và danh sách cuộn tối ưu `content-visibility: auto`.
+  - **Cột phải (Xem trước & Thống kê chi tiết):** Ảnh overlay trực tiếp `/api/overlay/{session_id}` có nút bật/tắt `Tất cả nhãn` & `Phóng vùng lỗi`, 4 KPI riêng của frame, bảng `Quy tắc & Nhóm nhãn` và danh sách `Phát hiện trong frame` (bấm 1 phát hiện để làm nổi bật ngay trên ảnh; bấm **`Mở trong Soi lỗi`** hoặc nhấn `Enter` để nhảy thẳng vào Inspect; `Esc` hoặc bấm nền ngoài để đóng).
+
+### 3.3 Gia cố Luồng Load Preset & Kiểm toán Toàn diện QC (19/20)
+- **Luồng vận hành Load Preset chuẩn WCAG 3.2.2:** Gỡ tự động chạy khi đổi `<select id="select-preset">`, hiển thị xem trước metadata (`#preset-preview-meta`), khóa `#btn-run-preset` khi chưa chọn hoặc đang chạy, và phân tách rõ nút chính `Tải Preset` với nút phụ `Đóng` / `Áp dụng & Chạy lại` ở chân ngăn kéo.
+- **Trạng thái quét trực tiếp & Hủy quét:** Thêm thanh `#scan-progress-bar` ngay dưới Masthead (`aria-busy="true"` trên `#main-workspace`, đồng hồ đếm giây và nút **`Hủy`** `#btn-cancel-qc-inline` luôn hiển thị), kèm polling backoff lũy tiến (`350ms → 600ms → 900ms → 1200ms`) và khôi phục focus chuẩn về `#btn-open-datasets`.
+- **Hiệu năng & Token hóa 100%:** Lazy-import `landing.js` & `landing-overdrive.js` chỉ khi ở trang landing (tiết kiệm ~100 KB trên `/?role=QC`), loại bỏ `will-change` tĩnh, chuyển toàn bộ 33 mã màu hex rời rạc vào `:root` / `[data-theme="light"]`, khắc phục hoàn toàn độ tương phản Light Mode trên `.dataset-mode-switch` (`1.0:1 → ≥ 7:1`), placeholder `#input-search` và `.gate-context-note`.

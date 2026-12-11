@@ -116,8 +116,6 @@ if (guide) {
     if (event.key === "ArrowLeft" && index > 0) { index -= 1; render(); }
   });
 
-  const params = new URLSearchParams(location.search);
-  let seen = false;
-  try { seen = localStorage.getItem("t022-qc-guide-v1") === "done"; } catch (_) {}
-  if (location.pathname === "/" && !params.has("role") && !seen) openGuide();
+  // Keep landing page as the immediate first screen on `/`;
+  // users can launch the walkthrough on demand via [data-open-qc-guide].
 }

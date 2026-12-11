@@ -61,6 +61,17 @@ const state = {
   panStartY: 0,
   overlaySeq: 0,
   cvatContext: null,
+  peek: {
+    frameId: null,
+    errorIndex: null,
+    filter: "all",
+    sort: "default",
+    query: "",
+    showAll: true,
+    zoomCrop: false,
+    seq: 0,
+    returnEl: null,
+  },
 };
 
 function openUploadDatabase() {
@@ -410,6 +421,8 @@ function applyLanguage(lang) {
   populateCategoryFilter();
   renderProblemsList();
   renderInspector();
+  setSettingsDirty(state.settingsDirty);
+  syncPresetControls();
 }
 
 function initLanguage() {
@@ -506,9 +519,20 @@ function setSettingsDirty(dirty) {
   const dot = $("settings-dirty-dot");
   const note = $("drawer-dirty-note");
   const runBtn = $("btn-run-qc");
+  const drawerBtn = $("btn-drawer-run-qc");
   if (dot) dot.classList.toggle("is-hidden", !state.settingsDirty);
   if (note) note.classList.toggle("is-hidden", !state.settingsDirty);
   if (runBtn) runBtn.classList.toggle("is-dirty", state.settingsDirty);
+  if (drawerBtn) {
+    drawerBtn.className = state.settingsDirty ? "btn-primary" : "btn-outline";
+    drawerBtn.textContent = state.settingsDirty
+      ? state.lang === "vi"
+        ? "Áp dụng & Chạy lại"
+        : "Apply & Re-run"
+      : state.lang === "vi"
+      ? "Đóng"
+      : "Close";
+  }
 }
 
 function applyTheme(theme) {
@@ -572,9 +596,10 @@ function updateGateAndTelemetry() {
 
   const strip = $("telemetry-strip");
   if (strip) {
+    const fmtInt = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString("en-US") : String(n));
     const setTele = (key, val) => {
       const el = strip.querySelector(`[data-tele="${key}"]`);
-      if (el) el.textContent = String(val);
+      if (el) el.textContent = fmtInt(val);
     };
     setTele("frames", totalFrames);
     setTele("annotations", totalAnnotations);
@@ -633,6 +658,12 @@ function updateGateAndTelemetry() {
     }
   }
 
+  const noDataset = !state.sessionId && !state.activePresetId && !state.uploadedFile;
+  const openDatasetsBtn = $("btn-open-datasets");
+  if (openDatasetsBtn) {
+    openDatasetsBtn.classList.toggle("is-primary-cta", decision === "IDLE" && noDataset);
+  }
+
   if (ovPrimary) {
     if (decision === "REWORK") {
       ovPrimary.textContent =
@@ -641,6 +672,7 @@ function updateGateAndTelemetry() {
           : `Fix ${errCount} Blocking Error${errCount === 1 ? "" : "s"}`;
       ovPrimary.dataset.gateAction = "inspect-errors";
       ovPrimary.className = "btn-primary";
+      ovPrimary.disabled = false;
     } else if (decision === "HOLD") {
       ovPrimary.textContent =
         state.lang === "vi"
@@ -648,14 +680,17 @@ function updateGateAndTelemetry() {
           : `Review ${unreviewedWarnCount} Warning${unreviewedWarnCount === 1 ? "" : "s"}`;
       ovPrimary.dataset.gateAction = "scroll-warnings";
       ovPrimary.className = "btn-primary";
+      ovPrimary.disabled = false;
     } else if (decision === "RELEASE") {
       ovPrimary.textContent = t("btn_inspect");
       ovPrimary.dataset.gateAction = "open-inspect";
       ovPrimary.className = "btn-outline";
+      ovPrimary.disabled = false;
     } else {
       ovPrimary.textContent = t("btn_inspect");
       ovPrimary.dataset.gateAction = "open-inspect";
-      ovPrimary.className = "btn-primary";
+      ovPrimary.className = noDataset ? "btn-outline" : "btn-primary";
+      ovPrimary.disabled = noDataset;
     }
   }
 
@@ -749,33 +784,83 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
 
   const denom = Math.max(1, frames.length);
   const cleanPct = frames.length ? Math.round((cleanFrames / denom) * 100) : 0;
+  const errFramePct = frames.length ? Math.round((errorFrames / denom) * 100) : 0;
+  const warnFramePct = frames.length ? Math.round((warnFrames / denom) * 100) : 0;
+  const totalAnnotations = state.summary?.total_annotations ?? 0;
 
   const pctEl = $("donut-pct");
   if (pctEl) pctEl.textContent = `${cleanPct}%`;
   const legErr = $("legend-error-val");
-  if (legErr) legErr.textContent = String(errorFrames);
+  if (legErr) legErr.textContent = errorFrames.toLocaleString("en-US");
   const legWarn = $("legend-warn-val");
-  if (legWarn) legWarn.textContent = String(warnFrames);
+  if (legWarn) legWarn.textContent = warnFrames.toLocaleString("en-US");
   const legClean = $("legend-clean-val");
-  if (legClean) legClean.textContent = String(cleanFrames);
+  if (legClean) legClean.textContent = cleanFrames.toLocaleString("en-US");
 
-  // Animate SVG Batch Health Donut (circumference = 2 * pi * 38 = 238.76)
-  const C = 238.76;
-  const passLen = frames.length ? (cleanFrames / denom) * C : 0;
-  const warnLen = frames.length ? (warnFrames / denom) * C : 0;
-  const errLen = frames.length ? (errorFrames / denom) * C : 0;
+  // Update Chronometer KPI sub-readouts & machined spark meters
+  const metaFrames = $("tele-meta-frames");
+  if (metaFrames) {
+    metaFrames.textContent = frames.length
+      ? state.lang === "vi"
+        ? `${cleanPct}% ĐẠT`
+        : `${cleanPct}% OK`
+      : "--";
+  }
+  const metaAnn = $("tele-meta-annotations");
+  if (metaAnn) {
+    metaAnn.textContent = frames.length
+      ? `${(totalAnnotations / denom).toFixed(1)} / FR`
+      : "--";
+  }
+  const metaErr = $("tele-meta-errors");
+  if (metaErr) {
+    metaErr.textContent = frames.length ? `${errFramePct}% FR` : "--";
+  }
+  const metaWarn = $("tele-meta-warnings");
+  if (metaWarn) {
+    metaWarn.textContent = frames.length ? `${warnFramePct}% FR` : "--";
+  }
 
-  const setArc = (id, len, offset) => {
+  const setSpark = (id, ratio) => {
     const el = $(id);
     if (!el) return;
-    el.style.strokeDasharray = `${len.toFixed(2)} ${(C - len).toFixed(2)}`;
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+    el.style.transform = `scaleX(${clamped.toFixed(4)})`;
+  };
+  const annDensityRatio =
+    frames.length && totalAnnotations > 0
+      ? Math.max(0.08, Math.min(1, (totalAnnotations / denom) / 35))
+      : 0;
+
+  // Animate Observatory Chronometer Donut (r = 40, C = 2 * pi * 40 = 251.33)
+  const C = 251.33;
+  const passRaw = frames.length ? (cleanFrames / denom) * C : 0;
+  const warnRaw = frames.length ? (warnFrames / denom) * C : 0;
+  const errRaw = frames.length ? (errorFrames / denom) * C : 0;
+  const activeSegments = [passRaw, warnRaw, errRaw].filter((v) => v > 0.5).length;
+  const segGap = activeSegments > 1 ? 1.8 : 0;
+
+  const setArc = (id, rawLen, offset) => {
+    const el = $(id);
+    if (!el) return;
+    if (rawLen <= 0.1) {
+      el.style.strokeDasharray = `0 ${C.toFixed(2)}`;
+      el.style.strokeDashoffset = "0";
+      return;
+    }
+    const drawLen = Math.max(1.2, rawLen - segGap);
+    el.style.strokeDasharray = `${drawLen.toFixed(2)} ${(C - drawLen).toFixed(2)}`;
     el.style.strokeDashoffset = `${(-offset).toFixed(2)}`;
   };
 
   window.requestAnimationFrame(() => {
-    setArc("donut-arc-pass", passLen, 0);
-    setArc("donut-arc-warn", warnLen, passLen);
-    setArc("donut-arc-error", errLen, passLen + warnLen);
+    setArc("donut-arc-pass", passRaw, 0);
+    setArc("donut-arc-warn", warnRaw, passRaw);
+    setArc("donut-arc-error", errRaw, passRaw + warnRaw);
+    setSpark("tele-spark-frames", frames.length ? cleanFrames / denom : 0);
+    setSpark("tele-spark-annotations", annDensityRatio);
+    setSpark("tele-spark-errors", frames.length ? errorFrames / denom : 0);
+    setSpark("tele-spark-warnings", frames.length ? warnFrames / denom : 0);
   });
 
   // Render clickable Frame QC Strip Map with WCAG 1.4.1 SVG status marks
@@ -833,7 +918,7 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
             const delay = Math.min(idx * 35, 240);
             const statusLabel = st === "error" ? t("status_error") : st === "warn" ? t("status_warn") : t("status_clean");
             return (
-              `<button type="button" class="frame-tile-btn" data-strip-frame="${escapeHtml(f.frame_id)}" title="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}" aria-label="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}">` +
+              `<button type="button" class="frame-tile-btn" tabindex="${idx === 0 ? "0" : "-1"}" data-strip-idx="${idx}" data-strip-frame="${escapeHtml(f.frame_id)}" title="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}" aria-label="${escapeHtml(f.frame_id)} — ${escapeHtml(statusLabel)}">` +
               `<span class="frame-tile-bar tile-${st} is-entering" style="--stagger:${delay}ms;">${tileIconSvg(st)}</span>` +
               `<span class="frame-tile-tick mono">${escapeHtml(shortName)}</span>` +
               `</button>`
@@ -841,35 +926,37 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
           })
           .join("");
 
-        stripEl.querySelectorAll("[data-strip-frame]").forEach((btn) => {
+        const stripButtons = Array.from(stripEl.querySelectorAll("[data-strip-frame]"));
+        const focusStripIndex = (targetIdx) => {
+          const clamped = Math.max(0, Math.min(stripButtons.length - 1, targetIdx));
+          stripButtons.forEach((b, i) => b.setAttribute("tabindex", i === clamped ? "0" : "-1"));
+          stripButtons[clamped]?.focus();
+        };
+
+        stripButtons.forEach((btn, idx) => {
           btn.addEventListener("mouseenter", () => scheduleFrameLoupe(btn));
-          btn.addEventListener("focus", () => showFrameLoupe(btn));
+          btn.addEventListener("focus", () => {
+            stripButtons.forEach((b, i) => b.setAttribute("tabindex", i === idx ? "0" : "-1"));
+            showFrameLoupe(btn);
+          });
           btn.addEventListener("mouseleave", hideFrameLoupe);
           btn.addEventListener("blur", hideFrameLoupe);
+          btn.addEventListener("keydown", (ev) => {
+            if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(ev.key)) return;
+            ev.preventDefault();
+            const cols = Math.max(1, Math.round(stripEl.clientWidth / Math.max(1, btn.offsetWidth + 6)));
+            if (ev.key === "ArrowRight") focusStripIndex(idx + 1);
+            else if (ev.key === "ArrowLeft") focusStripIndex(idx - 1);
+            else if (ev.key === "ArrowDown") focusStripIndex(idx + cols);
+            else if (ev.key === "ArrowUp") focusStripIndex(idx - cols);
+            else if (ev.key === "Home") focusStripIndex(0);
+            else if (ev.key === "End") focusStripIndex(stripButtons.length - 1);
+          });
           btn.addEventListener("click", () => {
             const fid = btn.getAttribute("data-strip-frame");
             if (!fid) return;
-            const loupeImg = $("loupe-img");
-            const morphEl = loupeImg && !loupeImg.classList.contains("is-hidden") ? loupeImg : null;
             hideFrameLoupe();
-            state.filterExactRule = "";
-            state.filterExactClass = "";
-            withViewTransition(
-              () => {
-                switchView("workbench", { animate: false });
-                const matchIdx = state.errors.findIndex((e) => e.frame_id === fid);
-                if (matchIdx >= 0) {
-                  if ($("filter-severity")) $("filter-severity").value = "ALL";
-                  if ($("filter-category")) $("filter-category").value = "ALL";
-                  if ($("input-search")) $("input-search").value = "";
-                  applyFiltersAndRender();
-                  selectError(matchIdx, { scrollIntoView: true });
-                } else {
-                  selectCleanFrame(fid);
-                }
-              },
-              { morphSourceEl: morphEl }
-            );
+            openFramePeek(fid, btn);
           });
         });
       }
@@ -909,6 +996,625 @@ function renderVisualTelemetry(totalFrames, errCount, unreviewedWarnCount) {
       fillEl.style.transform = `scaleX(${ratio.toFixed(3)})`;
     });
   }
+}
+
+/* ==========================================================================
+   FLOATING OBSERVATORY FRAME QUICK-PEEK MODAL
+   ========================================================================== */
+
+function peekStatusIconSvg(st) {
+  if (st === "error") {
+    return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"/></svg>';
+  }
+  if (st === "warn") {
+    return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2.5v4.2"/><circle cx="6" cy="9.4" r="0.8" fill="currentColor" stroke="none"/></svg>';
+  }
+  return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 6.3l2.2 2.2L9.5 3.5"/></svg>';
+}
+
+function buildPeekFrameIndex() {
+  const frames = state.frameList.length ? state.frameList : [];
+  const findingsByFrame = new Map();
+  state.errors.forEach((err, origIdx) => {
+    const list = findingsByFrame.get(err.frame_id) || [];
+    list.push({ err, origIdx });
+    findingsByFrame.set(err.frame_id, list);
+  });
+
+  return frames.map((f) => {
+    const entries = findingsByFrame.get(f.frame_id) || [];
+    let errCount = 0;
+    let openWarnCount = 0;
+    let ackedWarnCount = 0;
+    for (const { err } of entries) {
+      if (err.severity === "ERROR") errCount += 1;
+      else if (err.severity === "WARNING") {
+        if (state.reviewedWarnings[warningKey(err)]) ackedWarnCount += 1;
+        else openWarnCount += 1;
+      }
+    }
+    const status = errCount > 0 ? "error" : openWarnCount > 0 ? "warn" : "pass";
+    return {
+      frame: f,
+      frameId: f.frame_id,
+      status,
+      errCount,
+      openWarnCount,
+      ackedWarnCount,
+      entries,
+    };
+  });
+}
+
+function getFilteredPeekFrames(index) {
+  const q = state.peek.query.trim().toLowerCase();
+  const filt = state.peek.filter;
+  const sort = state.peek.sort || "default";
+  const list = index.filter((item) => {
+    if (filt !== "all" && item.status !== filt) return false;
+    if (q && !String(item.frameId).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (sort === "errors_desc") {
+    list.sort((a, b) =>
+      (b.errCount - a.errCount) ||
+      (b.openWarnCount - a.openWarnCount) ||
+      (b.entries.length - a.entries.length) ||
+      String(a.frameId).localeCompare(String(b.frameId), undefined, { numeric: true })
+    );
+  } else if (sort === "findings_desc") {
+    list.sort((a, b) =>
+      (b.entries.length - a.entries.length) ||
+      (b.errCount - a.errCount) ||
+      String(a.frameId).localeCompare(String(b.frameId), undefined, { numeric: true })
+    );
+  } else if (sort === "warnings_desc") {
+    list.sort((a, b) =>
+      (b.openWarnCount - a.openWarnCount) ||
+      (b.errCount - a.errCount) ||
+      String(a.frameId).localeCompare(String(b.frameId), undefined, { numeric: true })
+    );
+  } else if (sort === "name_asc") {
+    list.sort((a, b) =>
+      String(a.frameId).localeCompare(String(b.frameId), undefined, { numeric: true })
+    );
+  }
+  return list;
+}
+
+function syncPeekCopy() {
+  const vi = state.lang === "vi";
+  if ($("peek-jump-label")) $("peek-jump-label").textContent = vi ? "Mở trong Soi lỗi" : "Jump to Inspect";
+  if ($("peek-f-all-label")) $("peek-f-all-label").textContent = vi ? "Tất cả" : "All";
+  if ($("peek-sort-label")) $("peek-sort-label").textContent = vi ? "Sắp xếp" : "Sort";
+  const sortEl = $("peek-frame-sort");
+  if (sortEl) {
+    const labels = vi
+      ? {
+          default: "Thứ tự gốc",
+          errors_desc: "Nhiều lỗi chặn nhất",
+          findings_desc: "Nhiều phát hiện nhất",
+          warnings_desc: "Nhiều cảnh báo mở nhất",
+          name_asc: "Tên frame (A → Z)",
+        }
+      : {
+          default: "Original order",
+          errors_desc: "Most blocking errors",
+          findings_desc: "Most total findings",
+          warnings_desc: "Most open warnings",
+          name_asc: "Frame name (A → Z)",
+        };
+    Array.from(sortEl.options).forEach((opt) => {
+      if (labels[opt.value]) opt.textContent = labels[opt.value];
+    });
+  }
+  if ($("peek-frame-search")) {
+    $("peek-frame-search").placeholder = vi ? "Tìm frame..." : "Filter frames...";
+    $("peek-frame-search").setAttribute("aria-label", vi ? "Tìm frame trong danh sách" : "Filter frames");
+  }
+  if ($("peek-toggle-all-label")) $("peek-toggle-all-label").textContent = vi ? "Tất cả nhãn" : "All annotations";
+  if ($("peek-toggle-crop-label")) $("peek-toggle-crop-label").textContent = vi ? "Phóng vùng lỗi" : "Zoom crop";
+  if ($("btn-peek-reset-focus")) $("btn-peek-reset-focus").textContent = vi ? "Toàn cảnh" : "Full frame";
+  if ($("peek-k-ann-label")) $("peek-k-ann-label").textContent = vi ? "Nhãn (Annotations)" : "Annotations";
+  if ($("peek-k-err-label")) $("peek-k-err-label").textContent = vi ? "Lỗi chặn (ERROR)" : "Blocking Errors";
+  if ($("peek-k-warn-label")) $("peek-k-warn-label").textContent = vi ? "Cảnh báo mở" : "Open Warnings";
+  if ($("peek-k-total-label")) $("peek-k-total-label").textContent = vi ? "Tổng phát hiện" : "Total Findings";
+  if ($("peek-rules-heading")) $("peek-rules-heading").textContent = vi ? "Quy tắc & Nhóm nhãn" : "Rules & Classes";
+  if ($("peek-findings-heading")) $("peek-findings-heading").textContent = vi ? "Phát hiện trong frame" : "Frame Findings";
+  if ($("peek-findings-hint")) $("peek-findings-hint").textContent = vi ? "Bấm để soi trên ảnh" : "Click to highlight";
+  if ($("btn-peek-prev")) $("btn-peek-prev").title = vi ? "Frame trước (↑)" : "Previous frame (↑)";
+  if ($("btn-peek-next")) $("btn-peek-next").title = vi ? "Frame kế tiếp (↓)" : "Next frame (↓)";
+  if ($("btn-peek-close")) $("btn-peek-close").title = vi ? "Đóng (Esc)" : "Close (Esc)";
+}
+
+function openFramePeek(frameId, returnEl = null) {
+  const dlg = $("frame-peek-dialog");
+  if (!dlg || !state.frameList.length) return;
+  state.peek.returnEl = returnEl;
+  state.peek.filter = "all";
+  state.peek.sort = "default";
+  state.peek.query = "";
+  state.peek.errorIndex = null;
+  state.peek.zoomCrop = false;
+  state.peek.showAll = true;
+
+  if ($("peek-frame-search")) $("peek-frame-search").value = "";
+  if ($("peek-frame-sort")) $("peek-frame-sort").value = "default";
+  if ($("peek-toggle-all")) $("peek-toggle-all").checked = true;
+  if ($("peek-toggle-crop")) $("peek-toggle-crop").checked = false;
+  document.querySelectorAll("[data-peek-filter]").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.getAttribute("data-peek-filter") === "all");
+  });
+
+  syncPeekCopy();
+  if (!dlg.open && typeof dlg.showModal === "function") {
+    dlg.showModal();
+  }
+  selectPeekFrame(frameId, { scrollList: true });
+}
+
+function closeFramePeek() {
+  const dlg = $("frame-peek-dialog");
+  if (dlg && dlg.open) {
+    dlg.close();
+  }
+}
+
+function selectPeekFrame(frameId, { scrollList = false } = {}) {
+  const index = buildPeekFrameIndex();
+  const target = index.find((item) => item.frameId === frameId) || index[0];
+  if (!target) return;
+
+  state.peek.frameId = target.frameId;
+  state.peek.errorIndex = null;
+  state.peek.zoomCrop = false;
+  if ($("peek-toggle-crop")) $("peek-toggle-crop").checked = false;
+
+  renderPeekList(index, { scrollActive: scrollList });
+  renderPeekDetail(target, index);
+  loadPeekOverlay(target.frameId, null);
+}
+
+function stepPeekFrame(delta) {
+  const index = buildPeekFrameIndex();
+  const filtered = getFilteredPeekFrames(index);
+  if (!filtered.length) return;
+  const curIdx = filtered.findIndex((item) => item.frameId === state.peek.frameId);
+  const nextIdx =
+    curIdx < 0
+      ? 0
+      : Math.max(0, Math.min(filtered.length - 1, curIdx + delta));
+  selectPeekFrame(filtered[nextIdx].frameId, { scrollList: true });
+}
+
+function renderPeekList(index = buildPeekFrameIndex(), { scrollActive = false } = {}) {
+  const listEl = $("peek-frame-list");
+  if (!listEl) return;
+
+  const total = index.length;
+  const errFrames = index.filter((x) => x.status === "error").length;
+  const warnFrames = index.filter((x) => x.status === "warn").length;
+  const passFrames = index.filter((x) => x.status === "pass").length;
+
+  if ($("peek-f-all-count")) $("peek-f-all-count").textContent = String(total);
+  if ($("peek-f-err-count")) $("peek-f-err-count").textContent = String(errFrames);
+  if ($("peek-f-warn-count")) $("peek-f-warn-count").textContent = String(warnFrames);
+  if ($("peek-f-pass-count")) $("peek-f-pass-count").textContent = String(passFrames);
+
+  const filtered = getFilteredPeekFrames(index);
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="peek-list-empty">${
+      state.lang === "vi" ? "Không có frame khớp bộ lọc." : "No frames match this filter."
+    }</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((item) => {
+      const active = item.frameId === state.peek.frameId;
+      const shortName = String(item.frameId).replace(/\.[^.]+$/, "");
+      const badges = [];
+      if (item.errCount > 0) badges.push(`<span class="peek-cnt-err">${item.errCount}E</span>`);
+      if (item.openWarnCount > 0) badges.push(`<span class="peek-cnt-warn">${item.openWarnCount}W</span>`);
+      if (!badges.length) badges.push(`<span class="peek-cnt-pass">OK</span>`);
+      return (
+        `<button type="button" class="peek-list-item${active ? " is-active" : ""}" role="option" aria-selected="${active ? "true" : "false"}" data-peek-fid="${escapeHtml(item.frameId)}">` +
+        `<span class="frame-tile-bar tile-${item.status}">${peekStatusIconSvg(item.status)}</span>` +
+        `<span class="peek-list-name mono">${escapeHtml(shortName)}</span>` +
+        `<span class="peek-list-counts mono">${badges.join("")}</span>` +
+        `</button>`
+      );
+    })
+    .join("");
+
+  listEl.querySelectorAll("[data-peek-fid]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const fid = btn.getAttribute("data-peek-fid");
+      if (fid) selectPeekFrame(fid, { scrollList: false });
+    });
+  });
+
+  if (scrollActive) {
+    const activeBtn = listEl.querySelector(".peek-list-item.is-active");
+    if (activeBtn && typeof activeBtn.scrollIntoView === "function") {
+      activeBtn.scrollIntoView({ block: "nearest" });
+    }
+  }
+}
+
+function renderPeekDetail(item, index) {
+  const vi = state.lang === "vi";
+  const filtered = getFilteredPeekFrames(index);
+  const posIdx = filtered.findIndex((x) => x.frameId === item.frameId);
+  const posText = posIdx >= 0 ? `${posIdx + 1} / ${filtered.length}` : `${index.findIndex((x) => x.frameId === item.frameId) + 1} / ${index.length}`;
+
+  if ($("peek-frame-title")) $("peek-frame-title").textContent = item.frameId;
+  if ($("peek-pos-badge")) $("peek-pos-badge").textContent = posText;
+  if ($("peek-res-badge")) {
+    const w = item.frame?.width;
+    const h = item.frame?.height;
+    $("peek-res-badge").textContent = w && h ? `${w} × ${h} px` : "--";
+  }
+
+  const stamp = $("peek-status-stamp");
+  if (stamp) {
+    if (item.status === "error") {
+      stamp.textContent = vi ? "LỖI CHẶN" : "BLOCKING";
+      stamp.className = "gate-stamp gate-rework";
+    } else if (item.status === "warn") {
+      stamp.textContent = vi ? "CẢNH BÁO" : "WARNING";
+      stamp.className = "gate-stamp gate-hold";
+    } else {
+      stamp.textContent = vi ? "ĐẠT CHUẨN" : "CLEAN";
+      stamp.className = "gate-stamp gate-release";
+    }
+  }
+
+  const prevBtn = $("btn-peek-prev");
+  const nextBtn = $("btn-peek-next");
+  if (prevBtn) prevBtn.disabled = posIdx <= 0;
+  if (nextBtn) nextBtn.disabled = posIdx < 0 || posIdx >= filtered.length - 1;
+
+  // Per-frame KPIs
+  const annCount = Number(item.frame?.annotation_count ?? 0);
+  const totalFindings = item.entries.length;
+  const distinctRules = new Set(item.entries.map((e) => e.err.error_type)).size;
+
+  if ($("peek-k-ann-val")) $("peek-k-ann-val").textContent = annCount.toLocaleString("en-US");
+  if ($("peek-k-ann-meta")) {
+    const w = item.frame?.width;
+    const h = item.frame?.height;
+    $("peek-k-ann-meta").textContent = w && h ? `${w}×${h}` : "--";
+  }
+
+  if ($("peek-k-err-val")) $("peek-k-err-val").textContent = item.errCount.toLocaleString("en-US");
+  if ($("peek-k-err-meta")) {
+    $("peek-k-err-meta").textContent = item.errCount > 0 ? (vi ? "CHẶN NỘP" : "BLOCK") : "0%";
+  }
+
+  if ($("peek-k-warn-val")) $("peek-k-warn-val").textContent = item.openWarnCount.toLocaleString("en-US");
+  if ($("peek-k-warn-meta")) {
+    $("peek-k-warn-meta").textContent =
+      item.ackedWarnCount > 0
+        ? vi
+          ? `+${item.ackedWarnCount} đã duyệt`
+          : `+${item.ackedWarnCount} ack`
+        : item.openWarnCount > 0
+        ? vi
+          ? "CHỜ DUYỆT"
+          : "OPEN"
+        : "0";
+  }
+
+  if ($("peek-k-total-val")) $("peek-k-total-val").textContent = totalFindings.toLocaleString("en-US");
+  if ($("peek-k-total-meta")) {
+    $("peek-k-total-meta").textContent =
+      distinctRules > 0
+        ? vi
+          ? `${distinctRules} quy tắc`
+          : `${distinctRules} rule${distinctRules === 1 ? "" : "s"}`
+        : vi
+        ? "SẠCH LỖI"
+        : "CLEAR";
+  }
+
+  const cropInput = $("peek-toggle-crop");
+  if (cropInput) {
+    cropInput.disabled = totalFindings === 0;
+    if (totalFindings === 0) cropInput.checked = false;
+  }
+
+  updatePeekFocusHud(item);
+
+  // Left breakdown: Rules + Affected Classes
+  const rulesBody = $("peek-rules-body");
+  if ($("peek-rules-count")) {
+    $("peek-rules-count").textContent = distinctRules > 0 ? `${distinctRules}` : "0";
+  }
+  if (rulesBody) {
+    if (!totalFindings) {
+      rulesBody.innerHTML = `<div class="peek-clean-card">${
+        vi
+          ? "Không phát hiện lỗi chặn hay cảnh báo mở trên frame này. Dữ liệu nhãn đạt chuẩn nộp CVAT."
+          : "No blocking errors or open warnings on this frame. Annotations pass pre-submission checks."
+      }</div>`;
+    } else {
+      const ruleCounts = new Map();
+      const ruleSeverity = new Map();
+      const classCounts = new Map();
+      for (const { err } of item.entries) {
+        ruleCounts.set(err.error_type, (ruleCounts.get(err.error_type) || 0) + 1);
+        if (err.severity === "ERROR" || !ruleSeverity.has(err.error_type)) {
+          ruleSeverity.set(err.error_type, err.severity);
+        }
+        const cls = err.class_name || "unknown";
+        classCounts.set(cls, (classCounts.get(cls) || 0) + 1);
+      }
+      const sortedRules = Array.from(ruleCounts.entries()).sort((a, b) => b[1] - a[1]);
+      const maxRule = Math.max(1, sortedRules[0][1]);
+      const rulesHtml = sortedRules
+        .map(([rule, cnt]) => {
+          const sev = ruleSeverity.get(rule) === "ERROR" ? "fill-error" : "fill-warn";
+          const pct = Math.max(6, Math.round((cnt / maxRule) * 100));
+          return (
+            `<div class="peek-rule-row">` +
+            `<div class="peek-rule-top"><span class="peek-rule-name mono">${escapeHtml(rule)}</span><span class="peek-rule-count mono">${cnt}</span></div>` +
+            `<div class="bar-track"><div class="bar-fill ${sev}" style="width:${pct}%"></div></div>` +
+            `</div>`
+          );
+        })
+        .join("");
+
+      const sortedClasses = Array.from(classCounts.entries()).sort((a, b) => b[1] - a[1]);
+      const classesHtml = sortedClasses
+        .map(([cls, cnt]) => `<span class="peek-class-chip mono">${escapeHtml(cls)} <strong>${cnt}</strong></span>`)
+        .join("");
+
+      rulesBody.innerHTML = `${rulesHtml}<div class="peek-class-chips">${classesHtml}</div>`;
+    }
+  }
+
+  // Right breakdown: Interactive Findings List
+  const findingsList = $("peek-findings-list");
+  if (findingsList) {
+    if (!totalFindings) {
+      findingsList.innerHTML = `<div class="peek-list-empty">${
+        vi ? "Không có lỗi nào cần xử lý trên frame này." : "No findings recorded for this frame."
+      }</div>`;
+    } else {
+      findingsList.innerHTML = item.entries
+        .map(({ err, origIdx }) => {
+          const isActive = state.peek.errorIndex === origIdx;
+          const isErr = err.severity === "ERROR";
+          const isAck = !isErr && Boolean(state.reviewedWarnings[warningKey(err)]);
+          const sevClass = isErr ? "pill-error" : isAck ? "pill-pass" : "pill-warn";
+          const sevLabel = isErr ? "ERROR" : isAck ? (vi ? "ĐÃ DUYỆT" : "ACK") : "WARN";
+          return (
+            `<button type="button" class="peek-finding-row${isActive ? " is-active" : ""}" data-peek-err-idx="${origIdx}">` +
+            `<div class="peek-finding-head">` +
+            `<span class="peek-finding-rule mono">${escapeHtml(err.error_type)}</span>` +
+            `<span class="sev-pill ${sevClass} mono">${sevLabel}</span>` +
+            `</div>` +
+            `<div class="peek-finding-msg">${escapeHtml(err.class_name ? `${err.class_name} — ` : "")}${escapeHtml(err.message || "")}</div>` +
+            `</button>`
+          );
+        })
+        .join("");
+
+      findingsList.querySelectorAll("[data-peek-err-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const origIdx = Number(btn.getAttribute("data-peek-err-idx"));
+          if (!Number.isFinite(origIdx)) return;
+          state.peek.errorIndex = state.peek.errorIndex === origIdx ? null : origIdx;
+          findingsList.querySelectorAll(".peek-finding-row").forEach((r) => {
+            r.classList.toggle("is-active", Number(r.getAttribute("data-peek-err-idx")) === state.peek.errorIndex);
+          });
+          updatePeekFocusHud(item);
+          loadPeekOverlay(item.frameId, state.peek.errorIndex);
+        });
+        btn.addEventListener("dblclick", () => {
+          const origIdx = Number(btn.getAttribute("data-peek-err-idx"));
+          if (Number.isFinite(origIdx)) state.peek.errorIndex = origIdx;
+          jumpFromPeekToInspect();
+        });
+      });
+    }
+  }
+}
+
+function updatePeekFocusHud(item) {
+  const vi = state.lang === "vi";
+  const cap = $("peek-focus-caption");
+  const resetBtn = $("btn-peek-reset-focus");
+  if (!cap) return;
+  if (state.peek.errorIndex !== null && state.errors[state.peek.errorIndex]) {
+    const err = state.errors[state.peek.errorIndex];
+    cap.textContent = `${err.severity} · ${err.error_type}${err.class_name ? ` (${err.class_name})` : ""}`;
+    resetBtn?.classList.remove("is-hidden");
+  } else {
+    cap.textContent = vi
+      ? `Toàn cảnh frame (${item.entries.length} phát hiện)`
+      : `Full frame (${item.entries.length} findings)`;
+    resetBtn?.classList.add("is-hidden");
+  }
+}
+
+function loadPeekOverlay(frameId, errorIndex = null) {
+  const img = $("peek-preview-img");
+  const loading = $("peek-stage-loading");
+  const empty = $("peek-stage-empty");
+  if (!img || !state.sessionId) return;
+
+  const targetErrIdx =
+    errorIndex !== null && errorIndex !== undefined
+      ? errorIndex
+      : state.peek.zoomCrop
+      ? state.errors.findIndex((e) => e.frame_id === frameId)
+      : null;
+
+  const params = new URLSearchParams({
+    show_all: String(Boolean(state.peek.showAll)),
+    zoom_crop: String(Boolean(state.peek.zoomCrop && targetErrIdx !== null && targetErrIdx >= 0)),
+    show_repair: "false",
+  });
+  if (targetErrIdx !== null && targetErrIdx >= 0) {
+    params.set("error_index", String(targetErrIdx));
+  } else {
+    params.set("frame_id", String(frameId));
+  }
+
+  const seq = ++state.peek.seq;
+  loading?.classList.remove("is-hidden");
+  empty?.classList.add("is-hidden");
+  img.classList.add("is-loading");
+
+  const url = `/api/overlay/${encodeURIComponent(state.sessionId)}?${params.toString()}`;
+  img.onload = () => {
+    if (seq !== state.peek.seq) return;
+    loading?.classList.add("is-hidden");
+    empty?.classList.add("is-hidden");
+    img.classList.remove("is-hidden", "is-loading");
+  };
+  img.onerror = () => {
+    if (seq !== state.peek.seq) return;
+    loading?.classList.add("is-hidden");
+    img.classList.add("is-hidden");
+    img.classList.remove("is-loading");
+    if (empty) {
+      const vi = state.lang === "vi";
+      if ($("peek-empty-title")) {
+        $("peek-empty-title").textContent = vi ? "Không thể tải ảnh xem trước" : "Preview image unavailable";
+      }
+      if ($("peek-empty-sub")) {
+        $("peek-empty-sub").textContent = vi
+          ? "Bạn vẫn có thể xem đầy đủ thống kê bên dưới hoặc mở trong Soi lỗi."
+          : "Frame statistics remain available below, or open in Inspect.";
+      }
+      empty.classList.remove("is-hidden");
+    }
+  };
+  img.src = url;
+}
+
+function jumpFromPeekToInspect() {
+  const fid = state.peek.frameId;
+  const focusedErrIdx = state.peek.errorIndex;
+  if (!fid) return;
+
+  closeFramePeek();
+  state.filterExactRule = "";
+  state.filterExactClass = "";
+  switchView("workbench", { animate: false });
+
+  const matchIdx =
+    focusedErrIdx !== null && state.errors[focusedErrIdx]?.frame_id === fid
+      ? focusedErrIdx
+      : state.errors.findIndex((e) => e.frame_id === fid);
+
+  if (matchIdx >= 0) {
+    if ($("filter-severity")) $("filter-severity").value = "ALL";
+    if ($("filter-category")) $("filter-category").value = "ALL";
+    if ($("input-search")) $("input-search").value = "";
+    applyFiltersAndRender();
+    selectError(matchIdx, { scrollIntoView: true });
+  } else {
+    selectCleanFrame(fid);
+  }
+}
+
+function bindFramePeekModal() {
+  const dlg = $("frame-peek-dialog");
+  if (!dlg) return;
+
+  $("btn-peek-close")?.addEventListener("click", closeFramePeek);
+  $("btn-peek-jump")?.addEventListener("click", jumpFromPeekToInspect);
+  $("btn-peek-prev")?.addEventListener("click", () => stepPeekFrame(-1));
+  $("btn-peek-next")?.addEventListener("click", () => stepPeekFrame(1));
+
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg) closeFramePeek();
+  });
+
+  dlg.addEventListener("close", () => {
+    const ret = state.peek.returnEl;
+    state.peek.returnEl = null;
+    if (ret && typeof ret.focus === "function" && document.contains(ret)) {
+      ret.focus();
+    }
+  });
+
+  dlg.addEventListener("keydown", (e) => {
+    const active = document.activeElement;
+    const inSearch = active === $("peek-frame-search");
+    const inSelect = active?.tagName === "SELECT";
+    if (inSelect) return;
+    if (e.key === "ArrowDown" || (!inSearch && e.key === "ArrowRight")) {
+      e.preventDefault();
+      stepPeekFrame(1);
+    } else if (e.key === "ArrowUp" || (!inSearch && e.key === "ArrowLeft")) {
+      e.preventDefault();
+      stepPeekFrame(-1);
+    } else if (e.key === "Enter" && !inSearch && active?.tagName !== "BUTTON" && active?.tagName !== "INPUT") {
+      e.preventDefault();
+      jumpFromPeekToInspect();
+    }
+  });
+
+  $("peek-frame-search")?.addEventListener("input", (e) => {
+    state.peek.query = e.target.value || "";
+    const index = buildPeekFrameIndex();
+    renderPeekList(index, { scrollActive: false });
+  });
+
+  $("peek-frame-sort")?.addEventListener("change", (e) => {
+    state.peek.sort = e.target.value || "default";
+    const index = buildPeekFrameIndex();
+    renderPeekList(index, { scrollActive: true });
+    const cur = index.find((x) => x.frameId === state.peek.frameId);
+    if (cur) renderPeekDetail(cur, index);
+  });
+
+  document.querySelectorAll("[data-peek-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const next = btn.getAttribute("data-peek-filter") || "all";
+      state.peek.filter = next;
+      document.querySelectorAll("[data-peek-filter]").forEach((b) => {
+        b.classList.toggle("is-active", b === btn);
+      });
+      const index = buildPeekFrameIndex();
+      const filtered = getFilteredPeekFrames(index);
+      if (filtered.length && !filtered.some((x) => x.frameId === state.peek.frameId)) {
+        selectPeekFrame(filtered[0].frameId, { scrollList: true });
+      } else {
+        renderPeekList(index, { scrollActive: true });
+        const cur = index.find((x) => x.frameId === state.peek.frameId);
+        if (cur) renderPeekDetail(cur, index);
+      }
+    });
+  });
+
+  $("peek-toggle-all")?.addEventListener("change", (e) => {
+    state.peek.showAll = Boolean(e.target.checked);
+    if (state.peek.frameId) loadPeekOverlay(state.peek.frameId, state.peek.errorIndex);
+  });
+
+  $("peek-toggle-crop")?.addEventListener("change", (e) => {
+    state.peek.zoomCrop = Boolean(e.target.checked);
+    if (state.peek.frameId) loadPeekOverlay(state.peek.frameId, state.peek.errorIndex);
+  });
+
+  $("btn-peek-reset-focus")?.addEventListener("click", () => {
+    state.peek.errorIndex = null;
+    state.peek.zoomCrop = false;
+    if ($("peek-toggle-crop")) $("peek-toggle-crop").checked = false;
+    const index = buildPeekFrameIndex();
+    const cur = index.find((x) => x.frameId === state.peek.frameId);
+    if (cur) {
+      renderPeekDetail(cur, index);
+      loadPeekOverlay(cur.frameId, null);
+    }
+  });
 }
 
 
@@ -1621,20 +2327,63 @@ function renderConsistency() {
 }
 
 let spinnerDelayTimer = null;
+let scanElapsedTimer = null;
+let scanStartedAt = 0;
 
-function setRunningUi(running) {
+function syncPresetControls() {
+  const presetSel = $("select-preset");
+  const runPresetBtn = $("btn-run-preset");
+  const previewEl = $("preset-preview-meta");
+  const isRunning = Boolean(state.runController);
+  const selectedId = presetSel?.value || "";
+  const preset = state.presets.find((p) => p.id === selectedId) || null;
+
+  if (presetSel) presetSel.disabled = isRunning;
+  if (runPresetBtn) {
+    runPresetBtn.disabled = isRunning || !preset;
+  }
+  if (previewEl) {
+    if (!preset) {
+      previewEl.classList.add("is-hidden");
+      previewEl.innerHTML = "";
+    } else {
+      const profileName = humanProfile(preset.profile || "");
+      const fmt = preset.dataset_format || "cvat_xml";
+      const task = preset.task_type || "combined";
+      previewEl.innerHTML =
+        `<span><strong>${escapeHtml(profileName)}</strong> · ${escapeHtml(fmt)} · ${escapeHtml(task)}</span>`;
+      previewEl.classList.remove("is-hidden");
+    }
+  }
+}
+
+function setRunningUi(running, targetLabel = "") {
   const btn = $("btn-run-qc");
   const drawerBtn = $("btn-drawer-run-qc");
   const cancelBtn = $("btn-cancel-qc");
   const spinner = $("run-qc-spinner");
   const label = $("run-qc-label");
+  const mainWs = $("main-workspace");
+  const scanBar = $("scan-progress-bar");
+  const scanText = $("scan-progress-text");
+  const scanElapsed = $("scan-progress-elapsed");
+  const ovStamp = $("ov-gate-stamp");
+  const ovTitle = $("ov-batch-title");
+
   if (spinnerDelayTimer) {
     window.clearTimeout(spinnerDelayTimer);
     spinnerDelayTimer = null;
   }
+  if (scanElapsedTimer) {
+    window.clearInterval(scanElapsedTimer);
+    scanElapsedTimer = null;
+  }
   if (btn) {
     btn.disabled = running;
     btn.setAttribute("aria-busy", running ? "true" : "false");
+  }
+  if (mainWs) {
+    mainWs.setAttribute("aria-busy", running ? "true" : "false");
   }
   if (drawerBtn) drawerBtn.disabled = running;
   if (cancelBtn) cancelBtn.classList.toggle("is-hidden", !running);
@@ -1648,6 +2397,46 @@ function setRunningUi(running) {
     }
   }
   if (label) label.textContent = running ? t("nav_running") : t("nav_run_qc");
+
+  if (scanBar) {
+    if (running) {
+      const activeName =
+        targetLabel ||
+        state.presets.find((p) => p.id === state.activePresetId)?.label ||
+        state.uploadedFile?.name ||
+        (state.lang === "vi" ? "bộ dữ liệu" : "dataset");
+      if (scanText) {
+        scanText.textContent =
+          state.lang === "vi"
+            ? `Đang quét QC: ${activeName}...`
+            : `Scanning QC: ${activeName}...`;
+      }
+      if (ovTitle && activeName) ovTitle.textContent = activeName;
+      const ovRationale = $("ov-gate-rationale");
+      if (ovRationale) {
+        ovRationale.textContent =
+          state.lang === "vi"
+            ? "Đang kiểm tra nhãn và đánh giá cổng phát hành (REWORK / HOLD / RELEASE)..."
+            : "Validating annotations and evaluating release gate (REWORK / HOLD / RELEASE)...";
+      }
+      if (ovStamp) {
+        ovStamp.textContent = state.lang === "vi" ? "ĐANG QUÉT" : "SCANNING";
+        ovStamp.className = "gate-stamp gate-hold";
+      }
+      scanStartedAt = performance.now();
+      if (scanElapsed) scanElapsed.textContent = "0.0s";
+      scanElapsedTimer = window.setInterval(() => {
+        if (scanElapsed) {
+          scanElapsed.textContent = `${((performance.now() - scanStartedAt) / 1000).toFixed(1)}s`;
+        }
+      }, 100);
+      scanBar.classList.remove("is-hidden");
+    } else {
+      scanBar.classList.add("is-hidden");
+    }
+  }
+
+  syncPresetControls();
 }
 
 async function hydrateInspectSelection() {
@@ -1892,8 +2681,12 @@ async function runQC({ silent = false } = {}) {
     let resultPayload = await resp.json();
     if (resultPayload?.job_id) {
       const jobUrl = `/api/run-jobs/${encodeURIComponent(resultPayload.job_id)}`;
+      const pollDelays = [350, 600, 900, 1200];
+      let pollStep = 0;
       while (resultPayload.status === "running") {
-        await new Promise((resolve) => window.setTimeout(resolve, 1200));
+        const delayMs = pollDelays[Math.min(pollStep, pollDelays.length - 1)];
+        pollStep += 1;
+        await new Promise((resolve) => window.setTimeout(resolve, delayMs));
         const jobResp = await fetch(jobUrl, { signal: controller.signal });
         if (!jobResp.ok) {
           throw new Error(`QC job status failed: HTTP ${jobResp.status}`);
@@ -1912,9 +2705,11 @@ async function runQC({ silent = false } = {}) {
     renderQCResult(resultPayload, tDone - t0, { silent });
   } catch (err) {
     if (err?.name === "AbortError") {
-      showToast("QC run cancelled.", "info");
+      showToast(state.lang === "vi" ? "Đã hủy lượt quét QC." : "QC run cancelled.", "info");
+      updateGateAndTelemetry();
     } else {
       showToast(`Run QC error: ${err?.message || err}`, "error");
+      updateGateAndTelemetry();
     }
   } finally {
     if (state.runController === controller) {
@@ -2370,15 +3165,21 @@ function switchView(view, { animate = true } = {}) {
   }
 }
 
-function setSidebarOpen(open) {
+function setSidebarOpen(open, { triggerEl = null } = {}) {
   const shell = $("orca-shell");
   const sidebar = $("sidebar");
+  const backdrop = $("drawer-backdrop");
   const toggleBtn = $("btn-toggle-sidebar");
+  const datasetsBtn = $("btn-open-datasets");
   if (!shell || !sidebar) return;
 
   shell.classList.toggle("sidebar-collapsed", !open);
   sidebar.classList.toggle("is-collapsed", !open);
   sidebar.setAttribute("aria-hidden", open ? "false" : "true");
+  if (backdrop) {
+    backdrop.classList.toggle("is-open", open);
+    backdrop.setAttribute("aria-hidden", open ? "false" : "true");
+  }
 
   // Focus trap via inert on background landmarks when Settings dialog is open
   const bgLandmarks = [
@@ -2393,16 +3194,31 @@ function setSidebarOpen(open) {
   }
 
   if (open) {
-    state.lastDrawerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : toggleBtn;
+    const active = document.activeElement;
+    const validActive =
+      active instanceof HTMLElement && active !== document.body && !sidebar.contains(active)
+        ? active
+        : null;
+    state.lastDrawerTrigger = triggerEl || validActive || datasetsBtn || toggleBtn;
     sidebar.removeAttribute("inert");
     $("btn-close-sidebar")?.focus();
   } else {
     sidebar.setAttribute("inert", "");
-    const restoreEl = state.lastDrawerTrigger || toggleBtn;
+    const candidate = state.lastDrawerTrigger;
+    const restoreEl =
+      candidate instanceof HTMLElement &&
+      candidate !== document.body &&
+      !sidebar.contains(candidate) &&
+      document.contains(candidate)
+        ? candidate
+        : datasetsBtn || toggleBtn;
     if (restoreEl && typeof restoreEl.focus === "function") restoreEl.focus();
   }
   if (toggleBtn) {
     toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  if (datasetsBtn) {
+    datasetsBtn.setAttribute("aria-expanded", open ? "true" : "false");
   }
 }
 
@@ -2492,15 +3308,32 @@ function bindNavigationAndActions() {
     }
   });
 
+  const openDatasetsDrawer = () => {
+    const acc = $("dataset-source-accordion");
+    if (acc) acc.open = true;
+    syncPresetControls();
+    setSidebarOpen(true, { triggerEl: $("btn-open-datasets") });
+    window.requestAnimationFrame(() => {
+      $("select-preset")?.focus();
+    });
+  };
+  $("btn-open-datasets")?.addEventListener("click", openDatasetsDrawer);
+
   $("btn-toggle-sidebar")?.addEventListener("click", () => {
     const isCollapsed = $("sidebar")?.classList.contains("is-collapsed");
-    setSidebarOpen(Boolean(isCollapsed));
+    setSidebarOpen(Boolean(isCollapsed), { triggerEl: $("btn-toggle-sidebar") });
   });
   $("btn-close-sidebar")?.addEventListener("click", () => setSidebarOpen(false));
   $("drawer-backdrop")?.addEventListener("click", () => setSidebarOpen(false));
 
   $("btn-drawer-run-qc")?.addEventListener("click", () => {
+    const shouldRun = state.settingsDirty && (state.activePresetId || state.uploadedFile || state.useDemo);
     setSidebarOpen(false);
+    if (shouldRun) runQC();
+  });
+
+  $("btn-cancel-qc-inline")?.addEventListener("click", () => {
+    if (state.runController) state.runController.abort();
   });
 
   $("btn-cvat-test")?.addEventListener("click", async () => {
@@ -2537,7 +3370,18 @@ function bindNavigationAndActions() {
 
   $("btn-lang-toggle")?.addEventListener("click", () => {
     applyLanguage(state.lang === "vi" ? "en" : "vi");
+    if ($("frame-peek-dialog")?.open && state.peek.frameId) {
+      syncPeekCopy();
+      const index = buildPeekFrameIndex();
+      const cur = index.find((x) => x.frameId === state.peek.frameId);
+      if (cur) {
+        renderPeekList(index, { scrollActive: false });
+        renderPeekDetail(cur, index);
+      }
+    }
   });
+
+  bindFramePeekModal();
 
   $("btn-reset-thresholds")?.addEventListener("click", () => {
     const defs = state.activeGuideline?.defaults || state.config?.defaults || {
@@ -2673,7 +3517,13 @@ function bindNavigationAndActions() {
 
   $("select-preset")?.addEventListener("change", () => {
     setDatasetSourceMode("sample");
-    runSelectedPreset();
+    syncPresetControls();
+  });
+  $("select-preset")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && $("select-preset")?.value && !state.runController) {
+      e.preventDefault();
+      runSelectedPreset();
+    }
   });
   $("select-task-type")?.addEventListener("change", () => {
     if (state.sessionId) setSettingsDirty(true);
@@ -2748,6 +3598,9 @@ function bindNavigationAndActions() {
 
 function bindKeyboardShortcuts() {
   document.addEventListener("keydown", (e) => {
+    if ($("frame-peek-dialog")?.open) {
+      return;
+    }
     if (e.key === "Escape") {
       hideFrameLoupe();
       if (!$("sidebar")?.classList.contains("is-collapsed")) {
@@ -2851,6 +3704,7 @@ async function loadPresets() {
       const selectedPreset = presets.find((preset) => preset.id === state.activePresetId);
       if (selectedPreset) presetSel.value = selectedPreset.id;
     }
+    syncPresetControls();
 
   } catch (err) {
     showToast(`Failed to load presets: ${err?.message || err}`, "error");
@@ -2858,8 +3712,12 @@ async function loadPresets() {
 }
 
 async function runSelectedPreset() {
+  if (state.runController) return;
   const presetId = $("select-preset")?.value || "";
-  if (!presetId) return;
+  if (!presetId) {
+    showToast(state.lang === "vi" ? "Hãy chọn một Preset trước." : "Select a preset first.", "info");
+    return;
+  }
   const preset = state.presets.find((p) => p.id === presetId);
   if (!preset) {
     showToast("Select a preset first.", "info");
@@ -2902,6 +3760,7 @@ async function runSelectedPreset() {
   const fileInput = $("input-file");
   if (fileInput) fileInput.value = "";
   setActiveSourceDisplay(preset.label);
+  setSidebarOpen(false);
 
   await runQC();
 }
