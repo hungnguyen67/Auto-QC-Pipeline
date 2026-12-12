@@ -183,6 +183,7 @@ rules:
     enabled: true
     bezier_samples_per_segment: 8
     bounds_tolerance_px: 1.0
+    bounds_ignore_px: 0.0           # Bỏ qua tràn biên sub-pixel <= giá trị này (mặc định 0.0; BDD100K guideline có thể đặt 1.0)
     min_polygon_area_px2: 16.0      # Chỉ kiểm tra SAU bước make_valid!
     flag_repeated_consecutive_vertices: true
     compute_repair_preview: true    # shapely.make_valid(method="structure", keep_collapsed=False)
