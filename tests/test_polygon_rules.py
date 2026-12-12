@@ -356,3 +356,55 @@ def test_valid_curved_polyline_passes(qc_config: QCConfig) -> None:
     )
     ann = _make_poly_ann("lane_1", "lane/single white", "polyline", [lane])
     assert PolygonRule().evaluate(_make_frame([ann]), qc_config, PROFILE_A) == []
+
+
+def test_bounds_ignore_px_suppresses_subpixel_overshoot_for_polygon_and_polyline(
+    qc_config: QCConfig,
+) -> None:
+    import copy
+    from dataclasses import replace
+
+    rules = copy.deepcopy(qc_config.rules)
+    rules["polygon_validity"]["bounds_ignore_px"] = 1.0
+    rules["polygon_validity"]["bounds_tolerance_px"] = 2.0
+    cfg = replace(qc_config, rules=rules)
+
+    # Sub-pixel overshoots (<= 1.0 px) must be ignored
+    subpx_poly = PolygonGeometry(
+        exterior=[(10.0, 10.0), (1280.81, 10.0), (100.0, 720.52), (10.0, 100.0)]
+    )
+    subpx_line = PolygonGeometry(exterior=[(1200.0, 10.0), (1280.64, 50.0)], closed=False)
+
+    # Overshoot in (1.0, 2.0] -> WARNING
+    warn_poly = PolygonGeometry(
+        exterior=[(10.0, 10.0), (1281.5, 10.0), (100.0, 100.0), (10.0, 100.0)]
+    )
+    warn_line = PolygonGeometry(exterior=[(10.0, -1.5), (50.0, 10.0)], closed=False)
+
+    # Overshoot > 2.0 -> ERROR
+    err_poly = PolygonGeometry(
+        exterior=[(-3.0, 10.0), (100.0, 10.0), (100.0, 100.0), (10.0, 100.0)]
+    )
+    err_line = PolygonGeometry(exterior=[(1200.0, 10.0), (1285.0, 50.0)], closed=False)
+
+    frame = _make_frame([
+        _make_poly_ann("p_subpx", "area/direct", "polygon", [subpx_poly]),
+        _make_poly_ann("l_subpx", "lane/single white", "polyline", [subpx_line]),
+        _make_poly_ann("p_warn", "area/direct", "polygon", [warn_poly]),
+        _make_poly_ann("l_warn", "lane/single white", "polyline", [warn_line]),
+        _make_poly_ann("p_err", "area/direct", "polygon", [err_poly]),
+        _make_poly_ann("l_err", "lane/single white", "polyline", [err_line]),
+    ])
+    errors = PolygonRule().evaluate(frame, cfg, PROFILE_A)
+    by_id = {e.annotation_id: e for e in errors}
+
+    assert "p_subpx" not in by_id
+    assert "l_subpx" not in by_id
+    assert by_id["p_warn"].error_type == "GEOMETRY_OUT_OF_BOUNDS"
+    assert by_id["p_warn"].severity == "WARNING"
+    assert by_id["l_warn"].error_type == "GEOMETRY_OUT_OF_BOUNDS"
+    assert by_id["l_warn"].severity == "WARNING"
+    assert by_id["p_err"].error_type == "GEOMETRY_OUT_OF_BOUNDS"
+    assert by_id["p_err"].severity == "ERROR"
+    assert by_id["l_err"].error_type == "GEOMETRY_OUT_OF_BOUNDS"
+    assert by_id["l_err"].severity == "ERROR"

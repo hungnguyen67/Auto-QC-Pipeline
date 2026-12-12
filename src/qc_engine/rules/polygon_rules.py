@@ -99,13 +99,15 @@ def _check_bounds(
     location: dict[str, Any],
     guideline_ref: str,
     errors: list[ErrorRecord],
+    *,
+    ignore_px: float = 0.0,
 ) -> None:
     overshoot = 0.0
     for ring in rings:
         for x, y in ring:
             overshoot = max(overshoot, -x, -y, x - frame.width, y - frame.height)
 
-    if overshoot <= 0.0:
+    if overshoot <= max(0.0, ignore_px):
         return
 
     if overshoot > tolerance_px:
@@ -153,7 +155,8 @@ class PolygonRule(BaseRule):
                 self._evaluate_polygon_ann(frame, ann, poly_cfg, errors)
             elif ann.shape_type == "polyline" and line_cfg.get("enabled") is True:
                 bounds_tol = float(poly_cfg.get("bounds_tolerance_px", 1.0))
-                self._evaluate_polyline_ann(frame, ann, line_cfg, bounds_tol, errors)
+                bounds_ignore = float(poly_cfg.get("bounds_ignore_px", 0.0))
+                self._evaluate_polyline_ann(frame, ann, line_cfg, bounds_tol, bounds_ignore, errors)
 
         return errors
 
@@ -165,6 +168,7 @@ class PolygonRule(BaseRule):
         errors: list[ErrorRecord],
     ) -> None:
         bounds_tol = float(poly_cfg["bounds_tolerance_px"])
+        bounds_ignore = float(poly_cfg.get("bounds_ignore_px", 0.0))
         min_area_px2 = float(poly_cfg["min_polygon_area_px2"])
         flag_repeated = bool(poly_cfg.get("flag_repeated_consecutive_vertices", True))
 
@@ -224,7 +228,14 @@ class PolygonRule(BaseRule):
                 continue
 
             _check_bounds(
-                frame, ann, all_rings, bounds_tol, loc, "Polygon Bounds", errors
+                frame,
+                ann,
+                all_rings,
+                bounds_tol,
+                loc,
+                "Polygon Bounds",
+                errors,
+                ignore_px=bounds_ignore,
             )
 
             valid_holes: list[list[tuple[float, float]]] = []
@@ -287,6 +298,7 @@ class PolygonRule(BaseRule):
         ann: AnnotationRecord,
         line_cfg: dict[str, Any],
         bounds_tol: float,
+        bounds_ignore: float,
         errors: list[ErrorRecord],
     ) -> None:
         min_length_px = float(line_cfg["min_length_px"])
@@ -313,7 +325,14 @@ class PolygonRule(BaseRule):
                 continue
 
             _check_bounds(
-                frame, ann, [poly.exterior], bounds_tol, loc, "Polyline Bounds", errors
+                frame,
+                ann,
+                [poly.exterior],
+                bounds_tol,
+                loc,
+                "Polyline Bounds",
+                errors,
+                ignore_px=bounds_ignore,
             )
 
             if poly.closed:
