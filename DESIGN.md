@@ -226,7 +226,7 @@ Sharp, engineered metrology geometry: `2px` (`rounded.xs`) corners on buttons, i
 ### Inputs, Selects & Datasets/Config Drawer (`#sidebar`)
 - **Style:** Theme-aware `--survey-*` tokens across all inputs, selects, `.dataset-mode-switch`, and `.dataset-current` (`0` `--orca-*` Light Mode contrast leaks); explicit `::placeholder` color (`var(--survey-ink-dim)`) guaranteeing `≥ 4.5:1` contrast in both themes.
 - **Focus:** Border shifts cleanly to `#FFB36B` (`#8A4A0B` in Daylight Vellum Light Mode) with `2px solid` `:focus-visible` outline (`2px` offset).
-- **Drawer Accordions:** Group 1 (`Bộ dữ liệu & Presets`, open by default) provides Sample/Upload toggle, WCAG 3.2.2 compliant `#select-preset` with inline `#preset-preview-meta` preview and explicit `#btn-run-preset` trigger; footer CTA stays `.btn-outline` (`Đóng`) until threshold sliders are modified (promoting to `.btn-primary` `Áp dụng & Chạy lại`).
+- **Drawer Accordions:** Group 1 (`Bộ dữ liệu & Presets`, open by default) provides Sample/Upload toggle, WCAG 3.2.2 compliant `#select-preset` with inline `#preset-preview-meta` preview and explicit `#btn-run-preset` trigger; **Per-Run QC Guideline** preview constrains `.guideline-threshold-list` inside a bounded scrollable frame (`max-height: clamp(140px, 28vh, 220px)`, `overflow-wrap: anywhere`) so `Xác nhận dùng guideline` always stays visible; footer CTA stays `.btn-outline` (`Đóng`) until threshold sliders are modified (promoting to `.btn-primary` `Áp dụng & Chạy lại`).
 
 ### Navigation
 - **Desktop:** Full-height vertical Left Command Rail with brand compass mark, role switcher, 3 vertical pages (`Overview`, `Inspect`, `Sign-off & Cases` on `/?role=QC`; role-scoped tabs on `/?role=Lead` and `/?role=Annotation`) with active Glow-Amber wash + border, monumental italic status readout (`REWORK`/`HOLD`/`RELEASE` on QC, `Adjudicate` on Lead, `Fix Queue` on Annotation), and bottom utility strip (`VI/EN`, `?`, Theme, Settings, `Run QC` on QC; `VI/EN` + Theme on Lead/Annotation).
@@ -251,7 +251,7 @@ Role-scoped workspaces rendered when `body[data-role="Lead"]` or `body[data-role
 | **Precedents Rulebook (Tab 2)** | `#role-tab-precedents`, `#role-rulebook-search`, `[data-rb-dec]`, `#role-rulebook-list` | `GET /api/precedents?limit=100` + ruled cases | Searchable, decision-filtered (`Tất cả`, `VALID`, `INVALID`, `NEEDS_CHANGE`) card grid of all settled rulings for team reference. |
 | **Guidelines & Metrics (Tab 3)** | `#role-tab-guidelines`, `#role-metrics-detail`, `#btn-role-dl-tpl`, `#role-guideline-file`, `#role-guideline-preview` | `GET /api/process-metrics`, `GET /api/guideline/template`, `POST /api/guideline/preview` | Left plate lists 5 live process metrics (Total, Open, Ruled, Self-Fix %, Stored Precedents); right plate lets Lead download the Vietnamese DOCX template or upload a `.docx`/`.pdf`/`.md` guideline to inspect parsed thresholds. |
 
-#### Annotation Fix & Feedback Workbench (`/?role=Annotation`) — Element Reference & Usage
+#### Annotator Fix & Feedback Workbench (`/?role=Annotation` / `/?role=Annotator`) — Element Reference & Usage
 | Region / Element | DOM ID / Selector | API / Data Binding | Definition & Usage |
 | :--- | :--- | :--- | :--- |
 | **Left Rail Role Nav (2 Tabs)** | `#role-rail-nav` (`[data-role-tab]`) | `GET /api/cases`, `/api/cvat/test` state | Focused 2-tab rail: **Ca cần sửa & Phản hồi** (`inbox`) and **Kết nối CVAT** (`cvat`). Keeps QC batch execution strictly on `/?role=QC`. |

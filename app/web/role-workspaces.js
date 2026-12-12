@@ -215,7 +215,7 @@
     } else {
       const myFixes = openCases.filter((c) => caseLane(c) === "SELF_FIX").length;
       const waitLead = openCases.filter((c) => caseLane(c) !== "SELF_FIX").length;
-      if (titleEl) titleEl.textContent = vi ? "Bàn Sửa Nhãn & Phản Hồi (Annotation)" : "Annotation Fix & Feedback Workbench";
+      if (titleEl) titleEl.textContent = vi ? "Bàn Sửa Nhãn & Phản Hồi (Annotator)" : "Annotator Fix & Feedback Workbench";
       if (stampEl) {
         stampEl.textContent = state.cvatConnected === true ? "CVAT ONLINE" : openCases.length ? `${openCases.length} OPEN` : "READY";
         stampEl.className = `gate-stamp ${state.cvatConnected === true ? "gate-release" : openCases.length ? "gate-rework" : "gate-idle"}`;
@@ -235,7 +235,8 @@
     }
 
     // Footer status update
-    if ($("status-profile")) $("status-profile").textContent = `role: ${role} · cases: ${state.cases.length}`;
+    const roleLabel = role === "Annotation" ? "Annotator" : role;
+    if ($("status-profile")) $("status-profile").textContent = `role: ${roleLabel} · cases: ${state.cases.length}`;
     if ($("status-sha")) $("status-sha").textContent = `open: ${openCases.length} · ruled: ${ruledCases.length}`;
   }
 
@@ -1112,7 +1113,7 @@
 
   // Boot
   $("view-role-desk")?.classList.add("is-active");
-  if ($("workspace-role")) $("workspace-role").textContent = role;
+  if ($("workspace-role")) $("workspace-role").textContent = role === "Annotation" ? "Annotator" : role;
   syncRoleStaticCopy();
   bindEvents();
   loadHermesStatus();

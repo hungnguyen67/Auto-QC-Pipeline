@@ -7,7 +7,7 @@ const steps = [
   {
     label: "Chọn vai trò", kicker: "02 / PHÂN CÔNG", title: "Chọn vai trò bạn đang làm",
     copy: "Mỗi vai trò vào đúng phần việc của mình. QC là luồng chính để tạo và review kết quả Auto-QC.",
-    detail: `<div class="qc-guide-role-grid"><button class="qc-guide-choice" data-role="QC" aria-pressed="true"><strong>QC · Vai trò chính</strong><span>Thiết lập lượt chạy, soi lỗi, duyệt cảnh báo và xuất báo cáo.</span></button><button class="qc-guide-choice" data-role="Annotation" aria-pressed="false"><strong>Annotation</strong><span>Kết nối CVAT, xem feedback và sửa nhãn được trả về.</span></button><button class="qc-guide-choice" data-role="Lead" aria-pressed="false"><strong>Lead</strong><span>Theo dõi ca khó, thống nhất guideline và chốt bất đồng.</span></button></div>`
+    detail: `<div class="qc-guide-role-grid"><button class="qc-guide-choice" data-role="QC" aria-pressed="true"><strong>QC · Vai trò chính</strong><span>Thiết lập lượt chạy, soi lỗi, duyệt cảnh báo và xuất báo cáo.</span></button><button class="qc-guide-choice" data-role="Annotation" aria-pressed="false"><strong>Annotator</strong><span>Kết nối CVAT, xem feedback và sửa nhãn được trả về.</span></button><button class="qc-guide-choice" data-role="Lead" aria-pressed="false"><strong>Lead</strong><span>Theo dõi ca khó, thống nhất guideline và chốt bất đồng.</span></button></div>`
   },
   {
     label: "Chọn loại nhãn", kicker: "03 / PHẠM VI QC", title: "Chọn loại annotation cần kiểm tra",
@@ -16,18 +16,18 @@ const steps = [
   },
   {
     label: "Chọn dữ liệu", kicker: "04 / ĐẦU VÀO", title: "Chọn pilot BDD100K hoặc tải dữ liệu nhóm",
-    copy: "Bắt đầu với bộ BDD100K pilot đã được chuẩn bị trong ứng dụng. Nếu nhóm có bộ riêng, Annotation hoặc QC có thể chọn thư mục ảnh và file annotation tương ứng.",
+    copy: "Bắt đầu với bộ BDD100K pilot đã được chuẩn bị trong ứng dụng. Nếu nhóm có bộ riêng, Annotator hoặc QC có thể chọn thư mục ảnh và file annotation tương ứng.",
     detail: `<ul><li>Kiểm tra định dạng annotation và ánh xạ tên ảnh trước khi chạy.</li><li>Chọn hồ sơ QC đúng với BBox, Segmentation hoặc cả hai.</li><li>Với bộ segmentation, chỉ bật rule bbox nếu bộ dữ liệu có bbox thật đi kèm.</li></ul><div class="qc-guide-callout">Dữ liệu pilot hiện tập trung vào segmentation BDD100K. Profile cũ dùng để smoke test không đại diện cho một bộ bbox BDD100K riêng.</div>`
   },
   {
     label: "Áp dụng guideline", kicker: "05 / QUY TẮC", title: "Thống nhất guideline trước khi quét",
-    copy: "Lead thống nhất tiêu chí xử lý với QC và Annotation. QC chọn các rule phù hợp, ngưỡng và thuộc tính bắt buộc cho lượt làm.",
+    copy: "Lead thống nhất tiêu chí xử lý với QC và Annotator. QC chọn các rule phù hợp, ngưỡng và thuộc tính bắt buộc cho lượt làm.",
     detail: `<ul><li>BBox: ngoài ảnh, kích thước quá nhỏ, box trùng cùng class.</li><li>Segmentation: polygon tự cắt, mask lệch box hoặc mask không hợp lệ.</li><li>Thuộc tính: thiếu trường bắt buộc như occluded hoặc truncated khi guideline yêu cầu.</li></ul><div class="qc-guide-callout">Không áp dụng rule của một loại nhãn lên dữ liệu không có loại nhãn đó.</div>`
   },
   {
     label: "Chạy và review", kicker: "06 / VÒNG QC", title: "Chạy Auto-QC, xác nhận rồi sửa lỗi",
-    copy: "QC chạy kiểm tra trên lô. Mỗi cảnh báo dẫn tới frame và ID cụ thể; QC xác nhận lỗi, loại cảnh báo sai và chuyển feedback cho Annotation.",
-    detail: `<ul><li>QC xem danh sách lỗi và các ca khó cần người quyết định.</li><li>Annotation sửa nhãn trong công cụ gốc rồi gửi lại phiên bản cập nhật.</li><li>QC chạy lại để kiểm tra lỗi đã được xử lý và chốt kết quả.</li></ul><div class="qc-guide-callout">Auto-QC chỉ tạo phát hiện và báo cáo; không tự sửa file nhãn gốc hoặc tải thay đổi lên CVAT.</div>`
+    copy: "QC chạy kiểm tra trên lô. Mỗi cảnh báo dẫn tới frame và ID cụ thể; QC xác nhận lỗi, loại cảnh báo sai và chuyển feedback cho Annotator.",
+    detail: `<ul><li>QC xem danh sách lỗi và các ca khó cần người quyết định.</li><li>Annotator sửa nhãn trong công cụ gốc rồi gửi lại phiên bản cập nhật.</li><li>QC chạy lại để kiểm tra lỗi đã được xử lý và chốt kết quả.</li></ul><div class="qc-guide-callout">Auto-QC chỉ tạo phát hiện và báo cáo; không tự sửa file nhãn gốc hoặc tải thay đổi lên CVAT.</div>`
   },
   {
     label: "Báo cáo kết quả", kicker: "07 / ĐẦU RA", title: "Đóng lượt QC bằng báo cáo có thể truy vết",

@@ -31,7 +31,8 @@
 <body class="mode-landing">
   <script>
     (() => {
-      const req = new URLSearchParams(location.search).get("role");
+      const reqRaw = new URLSearchParams(location.search).get("role");
+      const req = reqRaw === "Annotator" ? "Annotation" : reqRaw;
       const role = ["QC", "Lead", "Annotation"].includes(req) ? req : "";
       const isLanding = location.pathname === "/landing" || (req === null && location.hash !== "#app");
       const mode = isLanding ? "landing" : role ? "app" : "roles";
@@ -336,7 +337,7 @@
     <h1 id="role-heading">Chọn vai trò</h1>
     <div class="role-options">
       <a href="/?role=QC"><strong>QC</strong><span>Kiểm tra lô nhãn, soi lỗi, duyệt cảnh báo và xuất báo cáo.</span></a>
-      <a href="/?role=Annotation"><strong>Annotation</strong><span>Kết nối CVAT, xem phản hồi của QC và trao đổi về nhãn cần sửa.</span></a>
+      <a href="/?role=Annotation"><strong>Annotator</strong><span>Kết nối CVAT, xem phản hồi của QC và trao đổi về nhãn cần sửa.</span></a>
       <a href="/?role=Lead"><strong>Lead</strong><span>Xem ca QC chuyển lên, trao đổi với nhóm và ghi phán quyết.</span></a>
     </div>
   </main>
@@ -1671,7 +1672,8 @@
   </section>
 
   <script type="module">
-    const req = new URLSearchParams(location.search).get("role");
+    const reqRaw = new URLSearchParams(location.search).get("role");
+    const req = reqRaw === "Annotator" ? "Annotation" : reqRaw;
     const role = ["QC", "Lead", "Annotation"].includes(req) ? req : "";
     const isLanding = location.pathname === "/landing" || (req === null && location.hash !== "#app");
     const mode = isLanding ? "landing" : role ? "app" : "roles";

@@ -4079,7 +4079,7 @@ function bindEscalationControls() {
 async function boot() {
   const workspace = document.body.dataset.role;
   if (!workspace) return;
-  $("workspace-role").textContent = workspace;
+  $("workspace-role").textContent = workspace === "Annotation" ? "Annotator" : workspace;
   initTheme();
   initLanguage();
   bindNavigationAndActions();
