@@ -2797,7 +2797,13 @@ button.legend-stat:active {
   gap: 5px 8px;
   align-items: center;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
   transition: background var(--t-fast);
+}
+
+.problems-list.is-frame-scoped .problem-row {
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .problem-row:hover {
@@ -5384,6 +5390,10 @@ kbd {
   gap: 2px;
 }
 
+.role-rulebook-filters .filter-pill {
+  min-height: 26px;
+}
+
 .role-rulebook-grid {
   padding: 20px 24px;
   display: grid;
@@ -5487,8 +5497,158 @@ kbd {
   overflow-y: auto;
 }
 
+.findings-scope-pills {
+  margin-left: auto;
+}
+
+.findings-scope-pills .filter-pill {
+  padding: 4px 8px;
+  min-height: 24px;
+  font-size: 11.5px;
+}
+
+@media (pointer: coarse) {
+  .findings-scope-pills .filter-pill {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 768px) {
+  #view-workbench .triage-list-wrap {
+    min-height: 220px;
+  }
+
+  #view-workbench .problems-body {
+    min-height: 132px;
+  }
+}
+
 .role-guideline-box .dialog-list li {
   text-wrap: pretty;
+}
+
+/* Local CVAT Jobs Hub (Read-Only) */
+.role-cvat-top-stage {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--survey-border);
+}
+
+.role-cvat-jobs-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  background: var(--survey-plate);
+}
+
+.role-cvat-jobs-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--survey-ink);
+}
+
+.role-cvat-jobs-list {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 24px 18px;
+  gap: 10px;
+  max-height: clamp(220px, calc(100vh - 490px), 440px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--survey-plate);
+}
+
+.role-cvat-job-card {
+  border: 1px solid var(--survey-border);
+  border-radius: var(--radius-xs);
+  background: var(--survey-recessed);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
+.role-cvat-job-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.role-cvat-job-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.role-cvat-job-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--survey-ink);
+}
+
+.role-cvat-job-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--survey-ink-2);
+}
+
+.role-cvat-job-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.role-cvat-preflight-result {
+  border-top: 1px solid var(--atlas-hairline);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.role-cvat-preflight-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--survey-ink);
+}
+
+.role-cvat-preflight-errors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.role-cvat-preflight-err-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--atlas-hairline);
+  border-radius: var(--radius-xs);
+  background: var(--survey-plate);
+  font-size: 12px;
+  color: var(--survey-ink-2);
+  flex-wrap: wrap;
 }
 
 /* Responsive Breakpoints for Lead & Annotation Desk */

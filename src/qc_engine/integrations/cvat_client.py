@@ -16,6 +16,9 @@ import httpx
 DEFAULT_ALLOWED_HOSTS: frozenset[str] = frozenset(
     {"127.0.0.1", "localhost", "host.docker.internal"}
 )
+DEFAULT_ALLOWED_HTTPS_HOSTS: frozenset[str] = frozenset(
+    {"cvat.edufun.ai"}
+)
 _ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
 _CVAT_EXPORT_FORMAT = "CVAT for images 1.1"
 
@@ -135,7 +138,12 @@ def validate_cvat_base_url(
         and os.environ.get("CVAT_ALLOW_PUBLIC_HTTPS", "").strip() == "1"
     )
     if not _host_matches_allowlist(hostname, allowed):
-        if not (allow_public_https and scheme == "https" and _is_safe_public_https_host(hostname)):
+        default_https_ok = (
+            allowed_hosts is None
+            and scheme == "https"
+            and _host_matches_allowlist(hostname, set(DEFAULT_ALLOWED_HTTPS_HOSTS))
+        )
+        if not (default_https_ok or (allow_public_https and scheme == "https" and _is_safe_public_https_host(hostname))):
             raise CVATForbiddenHostError(
                 f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
             )
@@ -283,6 +291,54 @@ class CVATLocalClient:
             "name": str(payload.get("name", "CVAT")),
             "version": str(payload.get("version", "")),
         }
+
+    def list_jobs(self, page_size: int = 50) -> list[dict[str, Any]]:
+        """List accessible CVAT jobs (read-only) via GET /api/jobs."""
+        resp = self._get("/api/jobs", params={"page_size": max(1, min(100, int(page_size)))})
+        if resp.status_code != 200:
+            raise CVATClientError(f"Unexpected status {resp.status_code} from /api/jobs.")
+        try:
+            payload = resp.json()
+        except ValueError as exc:
+            raise CVATClientError("Invalid JSON from /api/jobs.") from exc
+
+        results = payload.get("results") if isinstance(payload, dict) else payload
+        if not isinstance(results, list):
+            return []
+
+        jobs: list[dict[str, Any]] = []
+        for item in results:
+            if not isinstance(item, dict) or item.get("id") is None:
+                continue
+            job_id = int(item["id"])
+            task_id = int(item.get("task_id") or 0)
+            start_frame = int(item.get("start_frame") or 0)
+            stop_frame = int(item.get("stop_frame") or start_frame)
+            assignee_obj = item.get("assignee")
+            assignee = (
+                str(assignee_obj.get("username") or assignee_obj.get("email") or "")
+                if isinstance(assignee_obj, dict)
+                else str(assignee_obj or "")
+            )
+            jobs.append(
+                {
+                    "job_id": job_id,
+                    "task_id": task_id,
+                    "task_name": str(item.get("task_name") or f"Task #{task_id}"),
+                    "stage": str(item.get("stage") or "annotation"),
+                    "state": str(item.get("state") or "new"),
+                    "start_frame": start_frame,
+                    "stop_frame": stop_frame,
+                    "frame_count": max(0, stop_frame - start_frame + 1),
+                    "assignee": assignee,
+                    "cvat_url": (
+                        f"{self.base_url}/tasks/{task_id}/jobs/{job_id}"
+                        if task_id
+                        else f"{self.base_url}/jobs/{job_id}"
+                    ),
+                }
+            )
+        return jobs
 
     def fetch_job_meta(self, job_id: int) -> CVATJobMeta:
         """Fetch job metadata and build a filename-to-global-frame-index map."""

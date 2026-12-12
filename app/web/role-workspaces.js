@@ -32,6 +32,10 @@
     rulebookFilter: "ALL",
     rulebookQuery: "",
     cvatConnected: null,
+    cvatJobs: [],
+    cvatJobQuery: "",
+    cvatJobStateFilter: "ALL",
+    cvatPreflightResults: new Map(),
     activeGuidelineName: null,
     messagesCache: new Map(),
   };
@@ -880,7 +884,7 @@
       }
     });
 
-    // Annotation CVAT Test
+    // Annotation CVAT Test + Auto-Load Local CVAT Jobs
     $("role-cvat-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const baseUrl = ($("role-cvat-url")?.value || "").trim();
@@ -888,6 +892,13 @@
       const status = $("role-cvat-status");
       const badge = $("role-cvat-badge");
       if (!baseUrl) return;
+      try {
+        localStorage.setItem("t022_cvat_url", baseUrl);
+        const prof = $("role-cvat-profile")?.value;
+        if (prof) localStorage.setItem("t022_cvat_profile", prof);
+      } catch (_) {
+        // storage optional
+      }
       if (status) status.textContent = isVi() ? "Đang kiểm tra kết nối CVAT..." : "Testing CVAT connection...";
       try {
         const headers = { "Content-Type": "application/json" };
@@ -905,7 +916,9 @@
         } else {
           state.cvatConnected = true;
           if (badge) { badge.textContent = "ONLINE"; badge.className = "sev-pill pill-pass mono"; }
-          if (status) status.textContent = isVi() ? `Kết nối thành công tới ${baseUrl}` : `Connected to ${baseUrl}`;
+          const ver = data.cvat_version ? ` (v${data.cvat_version})` : "";
+          if (status) status.textContent = isVi() ? `Kết nối thành công tới ${baseUrl}${ver}` : `Connected to ${baseUrl}${ver}`;
+          await loadCvatJobs();
         }
         renderRailNav();
         renderMastheadAndKpis();
@@ -916,6 +929,30 @@
         renderRailNav();
         renderMastheadAndKpis();
       }
+    });
+
+    $("btn-role-cvat-reload-jobs")?.addEventListener("click", loadCvatJobs);
+    $("role-cvat-jobs-search")?.addEventListener("input", (e) => {
+      state.cvatJobQuery = e.target.value || "";
+      renderCvatJobs();
+    });
+    $("role-cvat-profile")?.addEventListener("change", (e) => {
+      try {
+        localStorage.setItem("t022_cvat_profile", e.target.value || "cvat_bbox_polygon_polyline");
+      } catch (_) {
+        // storage optional
+      }
+    });
+    document.querySelectorAll("[data-cvat-state]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.cvatJobStateFilter = btn.getAttribute("data-cvat-state") || "ALL";
+        document.querySelectorAll("[data-cvat-state]").forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        renderCvatJobs();
+      });
     });
 
     // Sync language toggle
@@ -1000,11 +1037,221 @@
     setTxt("role-cvat-heading", "Kết nối máy chủ CVAT (/api/cvat/test)", "CVAT Server Connection (/api/cvat/test)");
     setTxt("role-cvat-token-label", "API Token (tùy chọn)", "API Token (optional)");
     setPh("role-cvat-token", "Token nếu CVAT yêu cầu đăng nhập", "Token if CVAT requires authentication");
-    setTxt("btn-role-cvat-test", "Kiểm tra kết nối CVAT", "Test CVAT Connection");
+    setTxt("role-cvat-profile-label", "Profile quét thử Auto-QC", "Pre-Flight Auto-QC Profile");
+    setTxt("btn-role-cvat-test", "Kết nối & Tải danh sách Jobs CVAT", "Connect & Load CVAT Jobs");
     setTxt("role-cvat-guide-heading", "Quy trình sửa nhãn Read-Only (Cohort 5A)", "Read-Only Fix Procedure (Cohort 5A)");
+    setTxt("role-cvat-jobs-heading", "DANH SÁCH CVAT JOBS (/API/CVAT/JOBS)", "CVAT JOBS LIST (/API/CVAT/JOBS)");
+    setPh("role-cvat-jobs-search", "Tìm theo Job ID, Task, Assignee...", "Search by Job ID, Task, Assignee...");
+    setTxt("btn-role-cvat-reload-jobs", "Tải lại Jobs", "Reload Jobs");
+    const cvatAll = document.querySelector('[data-cvat-state="ALL"]');
+    if (cvatAll) cvatAll.textContent = vi ? "Tất cả" : "All";
+    const guideList = $("role-cvat-guide-list");
+    if (guideList) {
+      guideList.innerHTML = vi
+        ? `<li>Kết nối CVAT cục bộ (<code>http://127.0.0.1:8080</code>) để tải danh sách <strong>Jobs</strong> đang phụ trách.</li>` +
+          `<li>Bấm <strong>Quét thử Auto-QC</strong> ngay trên dòng Job để kiểm tra cổng <strong>RELEASE / HOLD / REWORK</strong> trước khi bấm <em>Finish the job</em>.</li>` +
+          `<li>Bấm <strong>Mở trên CVAT</strong> hoặc <strong>Mở frame</strong> để nhảy thẳng tới đúng frame lỗi và sửa tay trực tiếp trên CVAT.</li>` +
+          `<li>Auto-QC hoạt động <strong>Read-Only tuyệt đối</strong> — không bao giờ ghi đè nhãn gốc hay đẩy ngược dữ liệu lên CVAT.</li>`
+        : `<li>Connect to local CVAT (<code>http://127.0.0.1:8080</code>) to list your assigned <strong>Jobs</strong>.</li>` +
+          `<li>Click <strong>Pre-Flight QC</strong> on any job row to check <strong>RELEASE / HOLD / REWORK</strong> before clicking <em>Finish the job</em>.</li>` +
+          `<li>Click <strong>Open in CVAT</strong> or <strong>Open frame</strong> to jump straight to the flagged frame and fix labels manually in CVAT.</li>` +
+          `<li>Auto-QC is strictly <strong>Read-Only</strong> — it never overwrites source labels or uploads annotations back to CVAT.</li>`;
+    }
+    if (!state.cvatJobs.length) {
+      setTxt(
+        "role-cvat-jobs-empty",
+        'Bấm "Kết nối & Tải danh sách Jobs CVAT" ở trên để liệt kê các Job từ CVAT cục bộ.',
+        'Click "Connect & Load CVAT Jobs" above to list jobs from local CVAT.'
+      );
+    }
     if (state.cvatConnected === null) {
       setTxt("role-cvat-badge", "CHƯA KIỂM TRA", "UNTESTED");
       setTxt("role-cvat-status", "Chưa kiểm tra kết nối.", "Connection not tested yet.");
+    }
+    if (state.activeTab === "cvat" && state.cvatJobs.length) renderCvatJobs();
+  }
+
+  /* ---------- Local CVAT Jobs Hub (Read-Only) ---------- */
+  async function loadCvatJobs() {
+    const baseUrl = ($("role-cvat-url")?.value || "").trim();
+    const token = ($("role-cvat-token")?.value || "").trim();
+    const host = $("role-cvat-jobs-list");
+    const countEl = $("role-cvat-jobs-count");
+    if (!baseUrl || !host) return;
+    host.innerHTML = `<div class="peek-list-empty">${isVi() ? "Đang tải danh sách Jobs từ CVAT cục bộ..." : "Loading jobs from local CVAT..."}</div>`;
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers["X-CVAT-Token"] = token;
+      const resp = await fetch("/api/cvat/jobs", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ base_url: baseUrl }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data.ok === false) {
+        throw new Error(data.detail || `HTTP ${resp.status}`);
+      }
+      state.cvatJobs = Array.isArray(data.jobs) ? data.jobs : [];
+      if (countEl) countEl.textContent = String(state.cvatJobs.length);
+      renderCvatJobs();
+    } catch (err) {
+      state.cvatJobs = [];
+      if (countEl) countEl.textContent = "0";
+      host.innerHTML = `<div class="peek-list-empty">${esc(
+        isVi() ? `Không thể tải danh sách Jobs: ${err?.message || err}` : `Failed to load CVAT jobs: ${err?.message || err}`
+      )}</div>`;
+    }
+  }
+
+  function cvatStateBadgeClass(st) {
+    const s = String(st || "").toLowerCase();
+    if (s === "completed") return "pill-pass";
+    if (s === "in progress") return "pill-warn";
+    return "pill-error";
+  }
+
+  function gatePillClass(gate) {
+    const g = String(gate || "").toUpperCase();
+    if (g === "RELEASE") return "pill-pass";
+    if (g === "HOLD") return "pill-warn";
+    return "pill-error";
+  }
+
+  function renderCvatJobs() {
+    const host = $("role-cvat-jobs-list");
+    const countEl = $("role-cvat-jobs-count");
+    if (!host) return;
+    const vi = isVi();
+    const q = state.cvatJobQuery.trim().toLowerCase();
+    const sf = state.cvatJobStateFilter.toLowerCase();
+
+    const filtered = state.cvatJobs.filter((j) => {
+      if (sf !== "all" && String(j.state || "").toLowerCase() !== sf) return false;
+      if (q) {
+        const hay = `${j.job_id} ${j.task_id} ${j.task_name} ${j.stage} ${j.state} ${j.assignee}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (countEl) countEl.textContent = String(filtered.length);
+    if (!filtered.length) {
+      host.innerHTML = `<div class="peek-list-empty">${
+        state.cvatJobs.length
+          ? vi ? "Không có Job nào khớp bộ lọc." : "No CVAT jobs match this filter."
+          : vi ? "Chưa có Job nào được tải từ CVAT cục bộ." : "No CVAT jobs loaded yet."
+      }</div>`;
+      return;
+    }
+
+    host.innerHTML = filtered
+      .map((j) => {
+        const pf = state.cvatPreflightResults.get(j.job_id);
+        let pfHtml = "";
+        if (pf) {
+          const errs = Array.isArray(pf.errors) ? pf.errors : [];
+          const errCount = pf.summary?.error_count ?? errs.filter((e) => e.severity === "ERROR").length;
+          const warnCount = pf.summary?.warning_count ?? errs.filter((e) => e.severity === "WARNING").length;
+          const totalFr = pf.summary?.total_frames ?? (pf.frame_list?.length || 0);
+          const frameUrls = pf.cvat_context?.frame_urls || {};
+          const topErrs = errs.slice(0, 3);
+          pfHtml =
+            `<div class="role-cvat-preflight-result">` +
+            `<div class="role-cvat-preflight-summary">` +
+            `<span><span class="sev-pill ${gatePillClass(pf.gate_decision)} mono">${esc(pf.gate_decision || "DONE")}</span> ` +
+            `<strong class="mono">${errCount} ERROR</strong> · <span class="mono">${warnCount} WARN</span> · <span class="mono">${totalFr} frames</span></span>` +
+            `<span class="mono">${esc(pf.profile || "")}</span>` +
+            `</div>` +
+            (topErrs.length
+              ? `<div class="role-cvat-preflight-errors">` +
+                topErrs
+                  .map((e) => {
+                    const fUrl = frameUrls[e.frame_id] || j.cvat_url;
+                    return (
+                      `<div class="role-cvat-preflight-err-row">` +
+                      `<span class="mono"><strong>${esc(e.error_type)}</strong> · ${esc(e.frame_id)} (${esc(e.class_name || "--")})</span>` +
+                      `<a href="${esc(fUrl)}" target="_blank" rel="noopener noreferrer" class="btn-micro">${vi ? "Mở frame ↗" : "Open frame ↗"}</a>` +
+                      `</div>`
+                    );
+                  })
+                  .join("") +
+                `</div>`
+              : `<div class="source-caption mono">${vi ? "Không phát hiện lỗi chặn — sẵn sàng nộp trên CVAT." : "No blocking errors — ready to finish job in CVAT."}</div>`) +
+            `</div>`;
+        }
+
+        return (
+          `<article class="role-cvat-job-card">` +
+          `<div class="role-cvat-job-main">` +
+          `<div class="role-cvat-job-info">` +
+          `<div class="role-cvat-job-head">` +
+          `<strong class="mono">Job #${esc(j.job_id)}</strong>` +
+          `<span>${esc(j.task_name || `Task #${j.task_id}`)}</span>` +
+          `<span class="sev-pill ${cvatStateBadgeClass(j.state)} mono">${esc(j.state || "new")}</span>` +
+          `</div>` +
+          `<div class="role-cvat-job-meta mono">` +
+          `<span>task #${esc(j.task_id)}</span>` +
+          `<span>stage: ${esc(j.stage || "annotation")}</span>` +
+          `<span>frames: ${esc(j.frame_count)} (${esc(j.start_frame)}–${esc(j.stop_frame)})</span>` +
+          (j.assignee ? `<span>assignee: ${esc(j.assignee)}</span>` : "") +
+          `</div>` +
+          `</div>` +
+          `<div class="role-cvat-job-actions">` +
+          `<button type="button" class="btn-outline btn-sm" data-cvat-preflight="${esc(j.job_id)}">${vi ? "Quét thử Auto-QC" : "Pre-Flight QC"}</button>` +
+          `<a href="${esc(j.cvat_url)}" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm">${vi ? "Mở trên CVAT ↗" : "Open in CVAT ↗"}</a>` +
+          `</div>` +
+          `</div>` +
+          pfHtml +
+          `</article>`
+        );
+      })
+      .join("");
+
+    host.querySelectorAll("[data-cvat-preflight]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const jid = Number(btn.getAttribute("data-cvat-preflight"));
+        if (Number.isInteger(jid) && jid > 0) runCvatJobPreflight(jid, btn);
+      });
+    });
+  }
+
+  async function runCvatJobPreflight(jobId, btnEl) {
+    const baseUrl = ($("role-cvat-url")?.value || "").trim();
+    const token = ($("role-cvat-token")?.value || "").trim();
+    const profile = $("role-cvat-profile")?.value || "cvat_bbox_polygon_polyline";
+    if (!baseUrl) return;
+    const prevText = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = isVi() ? "Đang quét..." : "Scanning...";
+    }
+    try {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers["X-CVAT-Token"] = token;
+      const resp = await fetch("/api/cvat/pull", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          base_url: baseUrl,
+          job_id: jobId,
+          profile,
+          fetch_images: false,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+      state.cvatPreflightResults.set(jobId, data);
+      showRoleToast(
+        isVi() ? `Job #${jobId}: ${data.gate_decision || "DONE"}` : `Job #${jobId}: ${data.gate_decision || "DONE"}`,
+        "info"
+      );
+      renderCvatJobs();
+    } catch (err) {
+      showRoleToast(`Pre-flight QC failed: ${err?.message || err}`, "error");
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = prevText;
+      }
     }
   }
 
@@ -1112,6 +1359,14 @@
   }
 
   // Boot
+  try {
+    const savedUrl = localStorage.getItem("t022_cvat_url");
+    if (savedUrl && $("role-cvat-url")) $("role-cvat-url").value = savedUrl;
+    const savedProf = localStorage.getItem("t022_cvat_profile");
+    if (savedProf && $("role-cvat-profile")) $("role-cvat-profile").value = savedProf;
+  } catch (_) {
+    // storage optional
+  }
   $("view-role-desk")?.classList.add("is-active");
   if ($("workspace-role")) $("workspace-role").textContent = role === "Annotation" ? "Annotator" : role;
   syncRoleStaticCopy();

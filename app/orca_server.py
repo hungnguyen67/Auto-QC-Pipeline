@@ -1473,6 +1473,44 @@ def post_cvat_test(
     }
 
 
+@app.post("/api/cvat/jobs")
+def post_cvat_jobs(
+    body: CVATConnectionRequest,
+    x_cvat_token: Optional[str] = Header(default=None, alias="X-CVAT-Token"),
+) -> dict[str, Any]:
+    """List jobs from a local CVAT server (strictly read-only)."""
+    _ensure_cvat_enabled()
+    token = _resolve_cvat_token(x_cvat_token)
+    try:
+        with CVATLocalClient(base_url=body.base_url, token=token) as cvat_client:
+            jobs = cvat_client.list_jobs(page_size=50)
+            normalized_url = cvat_client.base_url
+    except CVATForbiddenHostError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except CVATAuthError as exc:
+        raise HTTPException(
+            status_code=401,
+            detail="CVAT authentication failed. Verify X-CVAT-Token or CVAT_LOCAL_TOKEN.",
+        ) from exc
+    except (
+        httpx.ConnectError,
+        httpx.TimeoutException,
+        httpx.RequestError,
+        CVATExportTimeoutError,
+        CVATClientError,
+    ) as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"CVAT server error: {type(exc).__name__}",
+        ) from exc
+
+    return {
+        "ok": True,
+        "base_url": normalized_url,
+        "jobs": jobs,
+    }
+
+
 @app.post("/api/cvat/pull")
 def post_cvat_pull(
     body: CVATPullRunRequest,

@@ -14,9 +14,30 @@ export function createInspectView(ctx) {
     syncInspectorCaseForError,
   } = ctx;
 
+let _tabsDelegated = false;
+let _listDelegated = false;
+let _lastListSignature = "";
+
 function renderViewportTabs() {
   const container = $("viewport-tabs");
   if (!container) return;
+  if (!_tabsDelegated) {
+    _tabsDelegated = true;
+    container.addEventListener("click", (e) => {
+      const btn = e.target.closest(".viewport-tab");
+      if (!btn || !container.contains(btn)) return;
+      const frameId = btn.getAttribute("data-frame-id");
+      if (!frameId) return;
+      const matchingErrorIdx = state.errors.findIndex(
+        (err) => err && err.frame_id === frameId
+      );
+      if (matchingErrorIdx >= 0) {
+        selectError(matchingErrorIdx);
+      } else {
+        selectCleanFrame(frameId);
+      }
+    });
+  }
   if (!state.frameList.length) {
     container.innerHTML = `<span class="tab-placeholder">${t("no_frames")}</span>`;
     return;
@@ -28,21 +49,6 @@ function renderViewportTabs() {
       return `<button type="button" class="viewport-tab${isActive ? " is-active" : ""}" role="tab" aria-selected="${isActive ? "true" : "false"}" data-frame-id="${escapeHtml(f.frame_id)}">${escapeHtml(f.frame_id)}</button>`;
     })
     .join("");
-
-  container.querySelectorAll(".viewport-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const frameId = btn.getAttribute("data-frame-id");
-      if (!frameId) return;
-      const matchingErrorIdx = state.filteredIndices.find(
-        (idx) => state.errors[idx] && state.errors[idx].frame_id === frameId
-      );
-      if (matchingErrorIdx !== undefined) {
-        selectError(matchingErrorIdx);
-      } else {
-        selectCleanFrame(frameId);
-      }
-    });
-  });
 }
 
 
@@ -52,24 +58,83 @@ function renderProblemsList() {
   const countEl = $("problems-count");
   if (!list || !empty) return;
 
+  if (!_listDelegated) {
+    _listDelegated = true;
+    list.addEventListener("click", (e) => {
+      const row = e.target.closest(".problem-row");
+      if (!row || !list.contains(row)) return;
+      const idx = Number(row.getAttribute("data-error-index"));
+      if (Number.isInteger(idx)) selectError(idx, { scrollIntoView: false });
+    });
+    list.addEventListener("keydown", (e) => {
+      const row = e.target.closest(".problem-row");
+      if (!row || !list.contains(row)) return;
+      const rows = Array.from(list.querySelectorAll(".problem-row"));
+      const curPos = rows.indexOf(row);
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const idx = Number(row.getAttribute("data-error-index"));
+        if (Number.isInteger(idx)) selectError(idx, { scrollIntoView: false });
+      } else if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) && rows.length) {
+        e.preventDefault();
+        let nextPos = curPos;
+        if (e.key === "ArrowDown") nextPos = Math.min(rows.length - 1, curPos + 1);
+        else if (e.key === "ArrowUp") nextPos = Math.max(0, curPos - 1);
+        else if (e.key === "Home") nextPos = 0;
+        else if (e.key === "End") nextPos = rows.length - 1;
+        const target = rows[nextPos];
+        if (target) {
+          target.focus();
+          const idx = Number(target.getAttribute("data-error-index"));
+          if (Number.isInteger(idx)) selectError(idx, { scrollIntoView: true });
+        }
+      }
+    });
+  }
+
   if (countEl) {
     countEl.textContent = String(state.filteredIndices.length);
   }
 
+  const isFrameScoped = state.findingsScope === "frame";
+  list.classList.toggle("is-frame-scoped", isFrameScoped);
+
   if (state.filteredIndices.length === 0) {
+    _lastListSignature = "";
     list.innerHTML = "";
+    list.removeAttribute("aria-activedescendant");
     empty.classList.remove("is-hidden");
     const sub = empty.querySelector(".empty-sub");
     if (sub) {
       sub.textContent =
         state.errors.length === 0
-          ? "0 QC findings (RELEASE). Clean frames are ready for inspection."
-          : "No QC findings match the current filter.";
+          ? t("empty_release_findings")
+          : t("empty_filtered_findings");
     }
     return;
   }
 
   empty.classList.add("is-hidden");
+  const ackSig = Object.keys(state.reviewedWarnings).length;
+  const sig = `${isFrameScoped ? "F" : "A"}|${ackSig}|${state.filteredIndices.join(",")}`;
+
+  // In-place selection update when list items haven't changed (preserves focus + avoids DOM churn)
+  if (sig === _lastListSignature && list.children.length === state.filteredIndices.length) {
+    list.querySelectorAll(".problem-row").forEach((row) => {
+      const idx = Number(row.getAttribute("data-error-index"));
+      const sel = idx === state.selectedErrorIndex;
+      row.classList.toggle("is-selected", sel);
+      row.setAttribute("aria-selected", sel ? "true" : "false");
+    });
+    if (state.selectedErrorIndex !== null) {
+      list.setAttribute("aria-activedescendant", `problem-opt-${state.selectedErrorIndex}`);
+    } else {
+      list.removeAttribute("aria-activedescendant");
+    }
+    return;
+  }
+
+  _lastListSignature = sig;
   const body = list.closest(".problems-body");
   const savedScrollTop = body ? body.scrollTop : 0;
 
@@ -80,36 +145,31 @@ function renderProblemsList() {
       const isAcked = Boolean(state.reviewedWarnings[warningKey(err)]);
       const sevClass = err.severity === "ERROR" ? "sev-error" : isAcked ? "sev-ack" : "sev-warning";
       const sevText = isAcked ? "ACK" : err.severity === "ERROR" ? "ERR" : "WARN";
+      const frameCell = isFrameScoped
+        ? ""
+        : `<span class="problem-cell mono" title="${escapeHtml(err.frame_id)}">${escapeHtml(err.frame_id)}</span>`;
 
       return (
-        `<div class="problem-row${isSelected ? " is-selected" : ""}" role="option" aria-selected="${isSelected ? "true" : "false"}" tabindex="0" ` +
+        `<div id="problem-opt-${origIdx}" class="problem-row${isSelected ? " is-selected" : ""}" role="option" aria-selected="${isSelected ? "true" : "false"}" tabindex="0" ` +
         `data-error-index="${origIdx}">` +
         `<span class="sev-pill ${sevClass}">${escapeHtml(sevText)}</span>` +
         `<span class="problem-cell mono" title="${escapeHtml(err.error_type)}">${escapeHtml(err.error_type)}</span>` +
-        `<span class="problem-cell mono" title="${escapeHtml(err.frame_id)}">${escapeHtml(err.frame_id)}</span>` +
+        frameCell +
         `<span class="problem-msg" title="${escapeHtml(err.message)}">${escapeHtml(err.class_name)} — ${escapeHtml(err.message)}</span>` +
         `</div>`
       );
     })
     .join("");
 
+  if (state.selectedErrorIndex !== null) {
+    list.setAttribute("aria-activedescendant", `problem-opt-${state.selectedErrorIndex}`);
+  } else {
+    list.removeAttribute("aria-activedescendant");
+  }
+
   if (body) {
     body.scrollTop = savedScrollTop;
   }
-
-  list.querySelectorAll(".problem-row").forEach((row) => {
-    const activate = () => {
-      const idx = Number(row.getAttribute("data-error-index"));
-      if (Number.isInteger(idx)) selectError(idx);
-    };
-    row.addEventListener("click", activate);
-    row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activate();
-      }
-    });
-  });
 }
 
 function formatIssuePayload(err, mode) {
