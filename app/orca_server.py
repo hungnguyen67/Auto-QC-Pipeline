@@ -1400,14 +1400,11 @@ def post_cvat_test(
     body: CVATConnectionRequest,
     x_cvat_token: Optional[str] = Header(default=None, alias="X-CVAT-Token"),
 ) -> dict[str, Any]:
-    """Verify read-only connectivity and authenticate the supplied CVAT token."""
+    """Verify read-only connectivity to a local CVAT server."""
     _ensure_cvat_enabled()
-    token = (x_cvat_token or "").strip()
-    if not token:
-        raise HTTPException(status_code=400, detail="CVAT API Token is required.")
+    token = _resolve_cvat_token(x_cvat_token)
     try:
         with CVATLocalClient(base_url=body.base_url, token=token) as cvat_client:
-            cvat_client.verify_authentication()
             info = cvat_client.check_connection()
             normalized_url = cvat_client.base_url
     except CVATForbiddenHostError as exc:

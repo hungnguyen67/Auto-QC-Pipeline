@@ -2917,25 +2917,8 @@ function setCvatStatus(message, kind = "") {
   if (kind === "error") el.classList.add("cvat-status-error");
 }
 
-function resetCvatConnection() {
-  const link = $("btn-open-cvat-server");
-  link.removeAttribute("href");
-  link.classList.add("is-hidden");
-  setCvatStatus(t("cvat_not_connected"));
-}
-
 async function testCvatConnection() {
-  const urlInput = $("input-cvat-url");
-  const tokenInput = $("input-cvat-token");
-  const baseUrl = urlInput.value.trim();
-  const token = tokenInput.value.trim();
-  resetCvatConnection();
-  if (!baseUrl || !token) {
-    setCvatStatus(t("cvat_credentials_required"), "error");
-    (baseUrl ? tokenInput : urlInput).focus();
-    return;
-  }
-  const credentialsUnchanged = () => urlInput.value.trim() === baseUrl && tokenInput.value.trim() === token;
+  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
   const btn = $("btn-cvat-test");
   if (btn) btn.disabled = true;
   setCvatStatus("Testing CVAT connection...");
@@ -3757,13 +3740,10 @@ async function loadPresets() {
     const resp = await fetch("/api/presets");
     if (!resp.ok) return;
     const data = await resp.json();
+    const presetOrder = ["pilot_cvat_16", "pilot_segment_15"];
     const presets = (Array.isArray(data.presets) ? data.presets : [])
-      .filter((preset) => ["mentor_profile_c", "bdd100k_pilot_300"].includes(preset.id));
-    presets.sort((a, b) => {
-      if (a.id === "bdd100k_pilot_300") return -1;
-      if (b.id === "bdd100k_pilot_300") return 1;
-      return 0;
-    });
+      .filter((preset) => presetOrder.includes(preset.id));
+    presets.sort((a, b) => presetOrder.indexOf(a.id) - presetOrder.indexOf(b.id));
     state.presets = presets;
 
     const presetSel = $("select-preset");
@@ -3798,12 +3778,15 @@ async function runSelectedPreset() {
 
   if (
     state.activeGuideline &&
-    (preset.profile !== state.activeGuideline.config.dataset.profile ||
+    (preset.guideline_name ||
+      preset.profile !== state.activeGuideline.config.dataset.profile ||
       preset.dataset_format !== state.activeGuideline.config.dataset.format)
   ) {
     clearActiveGuideline({ clearStored: false, markDirty: false });
     showToast(
-      "Tạm ngưng guideline khác profile để chạy dữ liệu mẫu. Guideline đã lưu vẫn được giữ cho lượt QC sau.",
+      preset.guideline_name
+        ? "Preset UAT sẽ dùng guideline đi kèm. Guideline bạn đã lưu vẫn được giữ cho lượt QC sau."
+        : "Tạm ngưng guideline khác profile để chạy dữ liệu mẫu. Guideline đã lưu vẫn được giữ cho lượt QC sau.",
       "info"
     );
   }
