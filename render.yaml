@@ -13,6 +13,10 @@ services:
         value: src
       - key: ORCA_UPLOAD_ONLY
         value: "1"
+      - key: T022_MAX_CACHED_SESSIONS
+        value: "3"
+      - key: T022_MAX_PENDING_PILOT_RUNS
+        value: "2"
       - key: ORCA_ALLOW_CVAT
         value: "1"
       - key: CVAT_ALLOW_PUBLIC_HTTPS

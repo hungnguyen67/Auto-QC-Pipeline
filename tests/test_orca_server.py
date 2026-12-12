@@ -77,6 +77,27 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     return TestClient(orca_server.app)
 
 
+def test_pilot_queue_rejects_runs_until_a_slot_is_available(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(orca_server, "_RUN_JOB_CACHE", type(orca_server._RUN_JOB_CACHE)())
+    monkeypatch.setattr(orca_server, "MAX_PENDING_PILOT_RUNS", 2)
+    submitted = []
+    monkeypatch.setattr(orca_server._RUN_JOB_EXECUTOR, "submit", submitted.append)
+
+    payload = {"preset_id": "bdd100k_pilot_300"}
+    first = client.post("/api/run", data=payload)
+    assert first.status_code == 200
+    assert client.post("/api/run", data=payload).status_code == 200
+    assert client.post("/api/run", data=payload).status_code == 429
+    assert len(submitted) == 2
+
+    first_id = first.json()["job_id"]
+    orca_server._RUN_JOB_CACHE[first_id] = {"status": "complete"}
+    assert client.post("/api/run", data=payload).status_code == 200
+    assert len(submitted) == 3
+
+
 def test_get_config_returns_three_profiles_and_defaults(client: TestClient) -> None:
     resp = client.get("/api/config")
     assert resp.status_code == 200

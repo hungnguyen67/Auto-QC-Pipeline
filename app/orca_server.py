@@ -85,7 +85,10 @@ DEMO_DIR = ROOT / "tests" / "fixtures" / "demo_sample"
 REVIEWED_PATH = ROOT / "reports" / "reviewed_warnings.json"
 WEB_DIR = Path(__file__).resolve().parent / "web"
 ALLOWED_DATA_ROOTS = (ROOT / "tests" / "fixtures", ROOT / "private")
-MAX_SESSIONS = 128
+ON_RENDER = os.environ.get("RENDER") == "true"
+MAX_SESSIONS = max(1, int(os.environ.get("T022_MAX_CACHED_SESSIONS", "3" if ON_RENDER else "128")))
+MAX_PENDING_PILOT_RUNS = max(1, int(os.environ.get("T022_MAX_PENDING_PILOT_RUNS", "2" if ON_RENDER else "16")))
+DEPLOY_COMMIT = os.environ.get("RENDER_GIT_COMMIT")
 
 
 @dataclass
@@ -245,6 +248,8 @@ async def _revalidate_html_and_static(request: Request, call_next: Any) -> Respo
     response = await call_next(request)
     if request.url.path == "/" or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
+    if request.url.path == "/api/config" and DEPLOY_COMMIT:
+        response.headers["X-T022-Deploy-Commit"] = DEPLOY_COMMIT
     return response
 
 
@@ -945,6 +950,12 @@ async def post_run(
 
         job_id = uuid.uuid4().hex
         with _RUN_JOB_LOCK:
+            pending_runs = sum(job["status"] == "running" for job in _RUN_JOB_CACHE.values())
+            if pending_runs >= MAX_PENDING_PILOT_RUNS:
+                raise HTTPException(
+                    status_code=429,
+                    detail="The BDD100K pilot queue is full. Try again after a run finishes.",
+                )
             _RUN_JOB_CACHE[job_id] = {"status": "running"}
             while len(_RUN_JOB_CACHE) > 16:
                 completed_id = next(
@@ -977,7 +988,7 @@ async def post_run(
                         guideline_config=guideline_config,
                         guideline_id=guideline_id,
                         guideline_version=guideline_version,
-                        file=file,
+                        file=None,
                         _background_job_id=job_id,
                     )
                 )
