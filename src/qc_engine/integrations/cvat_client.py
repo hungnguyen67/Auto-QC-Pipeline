@@ -16,6 +16,9 @@ import httpx
 DEFAULT_ALLOWED_HOSTS: frozenset[str] = frozenset(
     {"127.0.0.1", "localhost", "host.docker.internal"}
 )
+DEFAULT_ALLOWED_HTTPS_HOSTS: frozenset[str] = frozenset(
+    {"cvat.edufun.ai"}
+)
 _ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
 _CVAT_EXPORT_FORMAT = "CVAT for images 1.1"
 
@@ -135,7 +138,12 @@ def validate_cvat_base_url(
         and os.environ.get("CVAT_ALLOW_PUBLIC_HTTPS", "").strip() == "1"
     )
     if not _host_matches_allowlist(hostname, allowed):
-        if not (allow_public_https and scheme == "https" and _is_safe_public_https_host(hostname)):
+        default_https_ok = (
+            allowed_hosts is None
+            and scheme == "https"
+            and _host_matches_allowlist(hostname, set(DEFAULT_ALLOWED_HTTPS_HOSTS))
+        )
+        if not (default_https_ok or (allow_public_https and scheme == "https" and _is_safe_public_https_host(hostname))):
             raise CVATForbiddenHostError(
                 f"Host '{hostname or '<empty>'}' is not in CVAT_ALLOWED_HOSTS."
             )
