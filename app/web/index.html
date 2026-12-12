@@ -1064,7 +1064,7 @@
                           <button type="button" class="role-dec-btn" data-role-dec="INVALID" aria-pressed="false">INVALID</button>
                           <button type="button" class="role-dec-btn is-active" data-role-dec="NEEDS_CHANGE" aria-pressed="true">NEEDS_CHANGE</button>
                         </div>
-                        <label for="role-ruling-answer" class="sr-only">Giải thích phán quyết theo guideline</label>
+                        <label for="role-ruling-answer" id="role-ruling-answer-label" class="sr-only">Giải thích phán quyết theo guideline</label>
                         <textarea id="role-ruling-answer" class="survey-input survey-textarea"
                           placeholder="Giải thích phán quyết theo guideline để lưu làm tiền lệ cho nhóm..."></textarea>
                         <button type="submit" id="btn-role-submit-ruling" class="btn-primary">Chốt phán quyết (NEEDS_CHANGE)</button>
@@ -1119,7 +1119,7 @@
                   <p class="field-hint" id="role-guideline-hint">Tải mẫu form guideline tiếng Việt chuẩn hoặc tải lên file guideline đã điền để kiểm tra cấu hình ngưỡng YAML.</p>
                   <div class="role-guideline-actions">
                     <a href="/api/guideline/template" download class="btn-outline" id="btn-role-dl-tpl">Tải form guideline DOCX</a>
-                    <label class="btn-primary role-file-trigger" for="role-guideline-file">Tải lên &amp; Xem trước Guideline</label>
+                    <label class="btn-primary role-file-trigger" id="role-guideline-trigger-label" for="role-guideline-file">Tải lên &amp; Xem trước Guideline</label>
                     <input type="file" id="role-guideline-file" accept=".pdf,.docx,.md" class="is-hidden" />
                   </div>
                   <div id="role-guideline-status" class="source-caption mono" role="status" aria-live="polite">Chưa chọn tệp guideline.</div>
@@ -1134,7 +1134,7 @@
             <div class="role-two-col-stage">
               <div class="role-stage-plate">
                 <div class="role-subhead">
-                  <span>Kết nối máy chủ CVAT (/api/cvat/test)</span>
+                  <span id="role-cvat-heading">Kết nối máy chủ CVAT (/api/cvat/test)</span>
                   <span id="role-cvat-badge" class="sev-pill pill-warn mono">CHƯA KIỂM TRA</span>
                 </div>
                 <form id="role-cvat-form" class="role-cvat-form">
@@ -1143,7 +1143,7 @@
                     <input id="role-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
                   </div>
                   <div class="field">
-                    <label for="role-cvat-token">API Token (tùy chọn)</label>
+                    <label for="role-cvat-token" id="role-cvat-token-label">API Token (tùy chọn)</label>
                     <input id="role-cvat-token" type="password" class="survey-input mono" autocomplete="off" placeholder="Token nếu CVAT yêu cầu đăng nhập" />
                   </div>
                   <button type="submit" id="btn-role-cvat-test" class="btn-primary">Kiểm tra kết nối CVAT</button>
@@ -1152,7 +1152,7 @@
               </div>
               <div class="role-stage-plate">
                 <div class="role-subhead">
-                  <span>Quy trình sửa nhãn Read-Only (Cohort 5A)</span>
+                  <span id="role-cvat-guide-heading">Quy trình sửa nhãn Read-Only (Cohort 5A)</span>
                   <span class="mono">RULE #6</span>
                 </div>
                 <div class="role-guideline-box">

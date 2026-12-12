@@ -58,6 +58,10 @@
     return String(c?.lane || "ASK_LEAD").toUpperCase();
   }
 
+  function caseReporter(c) {
+    return c?.opened_by || c?.actor || c?.events?.[0]?.actor || "";
+  }
+
   function statusBadgeClass(c) {
     const st = caseStatus(c);
     if (st === "RULED") return "pill-pass";
@@ -320,6 +324,7 @@
       state.selectedCaseId = filtered[0].case_id;
     }
 
+    host.setAttribute("aria-activedescendant", `role-opt-${state.selectedCaseId}`);
     host.innerHTML = filtered
       .map((c) => {
         const active = c.case_id === state.selectedCaseId;
@@ -327,7 +332,7 @@
         const lane = caseLane(c);
         const tagText = st === "RULED" ? `RULED · ${c.decision || "OK"}` : lane;
         return (
-          `<button type="button" class="role-case-row${active ? " is-active" : ""}" role="option" aria-selected="${active ? "true" : "false"}" data-role-cid="${esc(c.case_id)}">` +
+          `<button type="button" id="role-opt-${esc(c.case_id)}" class="role-case-row${active ? " is-active" : ""}" role="option" aria-selected="${active ? "true" : "false"}" data-role-cid="${esc(c.case_id)}">` +
           `<div class="role-case-top">` +
           `<span class="role-case-id mono">${esc(c.case_id)}</span>` +
           `<span class="sev-pill ${statusBadgeClass(c)} mono">${esc(tagText)}</span>` +
@@ -342,7 +347,7 @@
     host.querySelectorAll("[data-role-cid]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const cid = btn.getAttribute("data-role-cid");
-        if (cid) selectCase(cid);
+        if (cid) selectCase(cid, { focusRow: false });
       });
     });
 
@@ -350,13 +355,28 @@
     if (cur) renderCaseDetail(cur);
   }
 
-  async function selectCase(caseId) {
+  async function selectCase(caseId, opts = {}) {
     state.selectedCaseId = caseId;
     $("role-hermes-draft-note")?.classList.add("is-hidden");
     $("role-hermes-coach-box")?.classList.add("is-hidden");
-    renderQueue();
+    const host = $("role-case-queue");
+    if (host) {
+      host.setAttribute("aria-activedescendant", `role-opt-${caseId}`);
+      let targetBtn = null;
+      host.querySelectorAll("[data-role-cid]").forEach((btn) => {
+        const active = btn.getAttribute("data-role-cid") === caseId;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+        if (active) targetBtn = btn;
+      });
+      if (opts.focusRow && targetBtn) {
+        targetBtn.focus({ preventScroll: false });
+        targetBtn.scrollIntoView({ block: "nearest" });
+      }
+    }
     const cur = state.cases.find((c) => c.case_id === caseId);
     if (!cur) return;
+    renderCaseDetail(cur);
     await Promise.all([loadCaseMessages(caseId), loadInlinePrecedents(cur)]);
   }
 
@@ -378,12 +398,13 @@
       stPill.textContent = st === "RULED" ? `${st} (${c.decision || ""})` : st;
       stPill.className = `sev-pill ${st === "RULED" ? decisionBadgeClass(c.decision) : "pill-error"} mono`;
     }
+    const reporter = caseReporter(c);
     if ($("role-case-coords")) {
-      $("role-case-coords").textContent = `frame: ${c.frame_id || "--"} · ann_id: ${c.annotation_id || "--"} · class: ${c.class_name || "--"} · actor: ${c.opened_by || c.actor || "--"}`;
+      $("role-case-coords").textContent = `frame: ${c.frame_id || "--"} · ann_id: ${c.annotation_id || "--"} · class: ${c.class_name || "--"} · actor: ${reporter || "--"}`;
     }
     if ($("role-case-question")) {
       $("role-case-question").innerHTML =
-        `<div class="role-msg-head"><strong>${esc(c.opened_by || (vi ? "Người mở ca" : "Reporter"))}</strong><span class="mono">${esc(lane)}</span></div>` +
+        `<div class="role-msg-head"><strong>${esc(reporter || (vi ? "Người mở ca" : "Reporter"))}</strong><span class="mono">${esc(lane)}</span></div>` +
         `<div>${esc(c.question || (vi ? "Không có mô tả chi tiết." : "No question description."))}</div>`;
     }
 
@@ -568,12 +589,15 @@
     if (!host) return;
     const vi = isVi();
     const m = state.metrics || {};
+    const openCount = state.cases.filter((c) => caseStatus(c) !== "RULED").length;
+    const ruledCount = state.cases.filter((c) => caseStatus(c) === "RULED").length;
+    const precCount = Math.max(state.precedents.length, ruledCount);
     const rows = [
       { k: vi ? "Tổng số ca ghi nhận" : "Total Cases", v: m.total_cases ?? state.cases.length },
-      { k: vi ? "Ca đang mở (OPEN)" : "Open Cases", v: m.open_cases ?? state.cases.filter((c) => caseStatus(c) !== "RULED").length },
-      { k: vi ? "Ca đã chốt (RULED)" : "Ruled Cases", v: m.ruled_cases ?? state.cases.filter((c) => caseStatus(c) === "RULED").length },
+      { k: vi ? "Ca đang mở (OPEN)" : "Open Cases", v: m.open_cases ?? openCount },
+      { k: vi ? "Ca đã chốt (RULED)" : "Ruled Cases", v: m.ruled_cases ?? ruledCount },
       { k: vi ? "Tỷ lệ tự sửa (SELF_FIX)" : "Self-Fix Lane", v: `${computeSelfFixPct()}%` },
-      { k: vi ? "Tiền lệ đã tích lũy" : "Stored Precedents", v: state.precedents.length },
+      { k: vi ? "Tiền lệ đã tích lũy" : "Stored Precedents", v: precCount },
     ];
     host.innerHTML = rows
       .map(
@@ -865,10 +889,12 @@
       if (!baseUrl) return;
       if (status) status.textContent = isVi() ? "Đang kiểm tra kết nối CVAT..." : "Testing CVAT connection...";
       try {
+        const headers = { "Content-Type": "application/json" };
+        if (token) headers["X-CVAT-Token"] = token;
         const resp = await fetch("/api/cvat/test", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ base_url: baseUrl, token }),
+          headers,
+          body: JSON.stringify({ base_url: baseUrl }),
         });
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok || data.ok === false) {
@@ -894,6 +920,7 @@
     // Sync language toggle
     $("btn-lang-toggle")?.addEventListener("click", () => {
       window.setTimeout(() => {
+        syncRoleStaticCopy();
         renderRailNav();
         renderMastheadAndKpis();
         renderFilterPills();
@@ -908,14 +935,76 @@
       if (state.activeTab !== "inbox") return;
       const active = document.activeElement;
       if (active && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName)) return;
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
       const list = getFilteredCases();
       if (!list.length) return;
       e.preventDefault();
       const idx = list.findIndex((c) => c.case_id === state.selectedCaseId);
-      const next = e.key === "ArrowDown" ? Math.min(list.length - 1, idx + 1) : Math.max(0, idx - 1);
-      if (list[next]) selectCase(list[next].case_id);
+      let next = idx;
+      if (e.key === "ArrowDown") next = Math.min(list.length - 1, idx + 1);
+      else if (e.key === "ArrowUp") next = Math.max(0, idx - 1);
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = list.length - 1;
+      if (list[next]) selectCase(list[next].case_id, { focusRow: true });
     });
+  }
+
+  function syncRoleStaticCopy() {
+    const vi = isVi();
+    const setTxt = (id, viText, enText) => {
+      const el = $(id);
+      if (el) el.textContent = vi ? viText : enText;
+    };
+    const setPh = (id, viPh, enPh) => {
+      const el = $(id);
+      if (el) el.setAttribute("placeholder", vi ? viPh : enPh);
+    };
+    setPh("role-case-search", "Tìm case, frame_id, rule...", "Search case, frame_id, rule...");
+    setTxt("role-empty-title", "Chưa có ca nào trong hộp thư", "No cases in inbox yet");
+    setTxt(
+      "role-empty-sub",
+      "Khi QC chuyển ca khó lên, danh sách sẽ xuất hiện tại đây. Bạn có thể nạp 4 ca mẫu để kiểm thử ngay.",
+      "Escalated cases from QC appear here. Click Load Demo Cases to populate 4 sample cases."
+    );
+    setTxt("role-thread-heading", "Trao đổi ca khó", "Case Thread");
+    setPh("role-reply-input", "Nhập phản hồi cho nhóm trên ca này...", "Post a reply to the team on this case...");
+    setTxt("btn-role-reply-send", "Gửi", "Send");
+    setTxt("role-prec-inline-heading", "Tiền lệ tương tự (/api/precedents)", "Matching Precedents (/api/precedents)");
+    setTxt("btn-role-hermes-draft", "Gợi ý phán quyết (Hermes)", "Draft Ruling (Hermes)");
+    setTxt("role-ruling-answer-label", "Giải thích phán quyết theo guideline", "Guideline ruling rationale");
+    setPh(
+      "role-ruling-answer",
+      "Giải thích phán quyết theo guideline để lưu làm tiền lệ cho nhóm...",
+      "Explain the guideline rationale to record as a team precedent..."
+    );
+    setTxt("btn-role-ann-copy", "Sao chép CVAT Issue Payload", "Copy CVAT Issue Payload");
+    setTxt("btn-role-hermes-coach", "Hướng dẫn sửa CVAT (Hermes)", "CVAT Fix Coach (Hermes)");
+    setTxt("btn-role-ann-open-cvat", "Kiểm tra kết nối CVAT", "Test CVAT Connection");
+    setTxt("btn-hermes-copy-note", "Sao chép ghi chú CVAT do Hermes soạn", "Copy Hermes CVAT Note");
+    setPh("role-rulebook-search", "Tìm tiền lệ theo rule, class hoặc nội dung phán quyết...", "Search precedents by rule, class, or rationale...");
+    const rbAll = document.querySelector('[data-rb-dec="ALL"]');
+    if (rbAll) rbAll.textContent = vi ? "Tất cả" : "All";
+    setTxt("role-metrics-heading", "Chỉ số quy trình xử lý ca khó (/api/process-metrics)", "Escalation Process Metrics (/api/process-metrics)");
+    setTxt("role-guideline-heading", "Quản lý QC Guideline (/api/guideline)", "QC Guideline Manager (/api/guideline)");
+    setTxt(
+      "role-guideline-hint",
+      "Tải mẫu form guideline tiếng Việt chuẩn hoặc tải lên file guideline đã điền để kiểm tra cấu hình ngưỡng YAML.",
+      "Download the standard DOCX guideline form or upload a completed guideline to preview extracted YAML thresholds."
+    );
+    setTxt("btn-role-dl-tpl", "Tải form guideline DOCX", "Download Guideline DOCX");
+    setTxt("role-guideline-trigger-label", "Tải lên & Xem trước Guideline", "Upload & Preview Guideline");
+    if (!state.activeGuidelineName) {
+      setTxt("role-guideline-status", "Chưa chọn tệp guideline.", "No guideline file selected.");
+    }
+    setTxt("role-cvat-heading", "Kết nối máy chủ CVAT (/api/cvat/test)", "CVAT Server Connection (/api/cvat/test)");
+    setTxt("role-cvat-token-label", "API Token (tùy chọn)", "API Token (optional)");
+    setPh("role-cvat-token", "Token nếu CVAT yêu cầu đăng nhập", "Token if CVAT requires authentication");
+    setTxt("btn-role-cvat-test", "Kiểm tra kết nối CVAT", "Test CVAT Connection");
+    setTxt("role-cvat-guide-heading", "Quy trình sửa nhãn Read-Only (Cohort 5A)", "Read-Only Fix Procedure (Cohort 5A)");
+    if (state.cvatConnected === null) {
+      setTxt("role-cvat-badge", "CHƯA KIỂM TRA", "UNTESTED");
+      setTxt("role-cvat-status", "Chưa kiểm tra kết nối.", "Connection not tested yet.");
+    }
   }
 
   /* ---------- Hermes In-App Copilot (Option A) ---------- */
@@ -1001,6 +1090,7 @@
         `<ol class="role-hermes-steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` +
         `<button type="button" class="btn-outline btn-sm" id="btn-hermes-copy-note">${isVi() ? "Sao chép ghi chú CVAT do Hermes soạn" : "Copy Hermes CVAT Note"}</button>`;
       box.classList.remove("is-hidden");
+      box.scrollIntoView({ block: "nearest", behavior: "smooth" });
       $("btn-hermes-copy-note")?.addEventListener("click", () => {
         const text = data.cvat_issue_note || "";
         if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1023,6 +1113,7 @@
   // Boot
   $("view-role-desk")?.classList.add("is-active");
   if ($("workspace-role")) $("workspace-role").textContent = role;
+  syncRoleStaticCopy();
   bindEvents();
   loadHermesStatus();
   refreshAllData();
