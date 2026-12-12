@@ -28,7 +28,20 @@
   </style>
 </head>
 
-<body>
+<body class="mode-landing">
+  <script>
+    (() => {
+      const reqRaw = new URLSearchParams(location.search).get("role");
+      const req = reqRaw === "Annotator" ? "Annotation" : reqRaw;
+      const role = ["QC", "Lead", "Annotation"].includes(req) ? req : "";
+      const isLanding = location.pathname === "/landing" || (req === null && location.hash !== "#app");
+      const mode = isLanding ? "landing" : role ? "app" : "roles";
+      document.body.className = "mode-" + mode;
+      document.body.dataset.role = mode === "app" ? role : "";
+      const css = document.getElementById("css-landing");
+      if (css) css.media = isLanding ? "all" : "print";
+    })();
+  </script>
   <!-- ====================================================================
        PART 1: OUTER SHELL — OBSERVATORY SPLIT STAGE LANDING (#landing-shell)
        ==================================================================== -->
@@ -324,7 +337,7 @@
     <h1 id="role-heading">Chọn vai trò</h1>
     <div class="role-options">
       <a href="/?role=QC"><strong>QC</strong><span>Kiểm tra lô nhãn, soi lỗi, duyệt cảnh báo và xuất báo cáo.</span></a>
-      <a href="/?role=Annotation"><strong>Annotation</strong><span>Kết nối CVAT, xem phản hồi của QC và trao đổi về nhãn cần sửa.</span></a>
+      <a href="/?role=Annotation"><strong>Annotator</strong><span>Kết nối CVAT, xem phản hồi của QC và trao đổi về nhãn cần sửa.</span></a>
       <a href="/?role=Lead"><strong>Lead</strong><span>Xem ca QC chuyển lên, trao đổi với nhóm và ghi phán quyết.</span></a>
     </div>
   </main>
@@ -395,6 +408,14 @@
             <strong id="rail-tele-latency" class="mono">-- ms</strong>
           </div>
         </div>
+      </div>
+
+      <!-- Dedicated Role Navigation & Summary (Lead / Annotation only; hidden on QC) -->
+      <nav class="role-rail-nav" id="role-rail-nav" aria-label="Role pages"></nav>
+      <div class="rail-gate-module role-rail-summary" id="role-rail-summary" aria-label="Role telemetry">
+        <div id="role-rail-word" class="gate-badge gate-hold">Adjudicate</div>
+        <div id="role-rail-sub" class="rail-gate-sub mono">0 OPEN · 0 PRECEDENTS</div>
+        <div class="rail-tele-list" id="role-rail-kv"></div>
       </div>
 
       <div class="survey-nav-right">
@@ -486,6 +507,16 @@
               </div>
 
               <div class="gate-plate-actions">
+                <button type="button" id="btn-open-datasets" class="btn-source-pill" aria-controls="sidebar"
+                  aria-expanded="false" title="Chọn bộ dữ liệu mẫu (Preset) hoặc tải lên file của bạn">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                    aria-hidden="true">
+                    <ellipse cx="12" cy="5" rx="8" ry="3" />
+                    <path d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+                    <path d="M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+                  </svg>
+                  <span id="masthead-source-label" data-i18n="sec_datasets">Bộ dữ liệu &amp; Presets</span>
+                </button>
                 <button type="button" id="btn-ov-primary" class="btn-primary" data-view-jump="workbench"
                   data-i18n="btn_inspect">Open Inspect</button>
                 <div class="export-group" role="group" aria-label="Export reports">
@@ -498,90 +529,118 @@
             </div>
           </section>
 
-          <!-- HAIRLINE-PARTITIONED OBSERVATORY TELEMETRY & DIAGNOSTICS SPLIT -->
-          <!-- Dataset source selection, directly before diagnostics -->
-          <section class="section-block atlas-catalog-section" id="datasets-section" aria-label="Dataset source">
-            <div class="section-header">
-              <h2 class="section-title" data-i18n="grp_dataset_source">Ngu&#x1ED3;n d&#x1EEF; li&#x1EC7;u</h2>
+          <!-- Live Scanning Progress Strip (Visible & Cancelable During Active QC Runs) -->
+          <div id="scan-progress-bar" class="scan-progress-bar is-hidden" role="status" aria-live="polite">
+            <div class="scan-progress-left">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span id="scan-progress-text" class="scan-progress-text">Đang quét QC...</span>
+              <span id="scan-progress-elapsed" class="scan-progress-elapsed mono">0.0s</span>
             </div>
-        <details class="drawer-accordion" id="dataset-source-accordion" open>
-          <summary class="drawer-accordion-summary">
-            <span class="drawer-group-title" data-i18n="sec_datasets">Nguồn dữ liệu &amp; Hồ sơ</span>
-          </summary>
-          <div class="drawer-group drawer-accordion-body dataset-source-layout">
-            <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
-              <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
-              <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
-            </div>
-            <div id="sample-source-panel">
-            <div class="field" id="field-sample-preset">
-              <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
-              <select id="select-preset" class="survey-select">
-                <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
-              </select>
-            </div>
-            <p class="field-hint" data-i18n="preset_controls_hint">Preset tự chọn loại dữ liệu và hồ sơ QC phù hợp.</p>
-            <div class="drawer-row-actions">
-              <button type="button" id="btn-run-preset" class="btn-outline btn-sm" data-i18n="btn_load_preset">Nạp Preset</button>
-            </div>
-            </div>
-            <div id="upload-source-panel" class="is-hidden">
-            <div class="field">
-              <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
-              <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
-            </div>
-            <p class="field-hint" data-i18n="dataset_upload_hint">Chọn file XML, JSON hoặc ZIP có annotation và ảnh đi kèm.</p>
-            <div class="field" id="field-qc-profile">
-              <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
-              <select id="select-profile" class="survey-select">
-                <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
-                <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
-                <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
-              </select>
-            </div>
-            <div class="field" id="field-data-format">
-              <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
-              <select id="select-format" class="survey-select">
-                <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
-                <option value="bdd100k">BDD100K JSON (bdd100k)</option>
-              </select>
-            </div>
-            <div class="field" id="field-task-type">
-              <label for="select-task-type" data-i18n="dataset_task_type">Loại dữ liệu cần QC</label>
-              <select id="select-task-type" class="survey-select">
-                <option value="bbox" data-i18n="dataset_task_bbox">BBox</option>
-                <option value="segmentation" data-i18n="dataset_task_segmentation">Segmentation</option>
-                <option value="combined" selected data-i18n="dataset_task_combined">BBox + Segmentation</option>
-              </select>
-            </div>
-            <details class="drawer-accordion dataset-advanced">
-              <summary class="drawer-accordion-summary">
-                <span class="drawer-group-title" data-i18n="dataset_advanced">Tùy chọn nâng cao</span>
-              </summary>
-              <div class="drawer-group drawer-accordion-body">
-                <div class="field">
-                  <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
-                  <input id="input-images-dir" type="text" class="survey-input mono"
-                    placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
-                  <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
-                </div>
-                <div class="field is-hidden" id="field-ins-seg-dir">
-                  <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
-                  <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
-                    data-i18n-ph="ph_ins_seg_dir" />
+            <button type="button" id="btn-cancel-qc-inline" class="btn-outline btn-sm" data-i18n="btn_cancel">Hủy</button>
+          </div>
+
+          <!-- FULL-WIDTH TOP BAND: OBSERVATORY CHRONOMETER HEALTH DIAGRAM & TELEMETRY STATS -->
+          <section class="atlas-health-band visual-telemetry-row" id="visual-telemetry-row" aria-label="Batch health diagrams and statistics">
+            <div class="viz-cell viz-donut-cell">
+              <div class="viz-donut-wrap">
+                <svg class="health-donut" width="104" height="104" viewBox="0 0 120 120" fill="none" role="img"
+                  aria-labelledby="donut-title">
+                  <title id="donut-title">Batch frame health distribution</title>
+                  <!-- Outer 360-degree engraved brass chronometer ticks -->
+                  <circle class="donut-outer-ticks" cx="60" cy="60" r="56" fill="none" stroke-dasharray="1.8 7.97" />
+                  <g class="donut-cardinals" aria-hidden="true">
+                    <line x1="60" y1="1.5" x2="60" y2="7.5" />
+                    <line x1="118.5" y1="60" x2="112.5" y2="60" />
+                    <line x1="60" y1="118.5" x2="60" y2="112.5" />
+                    <line x1="1.5" y1="60" x2="7.5" y2="60" />
+                  </g>
+                  <circle class="donut-bezel-ring" cx="60" cy="60" r="50.5" fill="none" />
+                  <!-- Recessed optical dial well + ring track (r=40, C=251.33) -->
+                  <circle class="donut-well" cx="60" cy="60" r="40" />
+                  <circle class="donut-track" cx="60" cy="60" r="40" fill="none" />
+                  <g class="donut-arcs-group" transform="rotate(-90 60 60)">
+                    <circle id="donut-arc-pass" class="donut-arc arc-pass" cx="60" cy="60" r="40" fill="none"
+                      stroke-dasharray="0 251.33" stroke-dashoffset="0" />
+                    <circle id="donut-arc-warn" class="donut-arc arc-warn" cx="60" cy="60" r="40" fill="none"
+                      stroke-dasharray="0 251.33" stroke-dashoffset="0" />
+                    <circle id="donut-arc-error" class="donut-arc arc-error" cx="60" cy="60" r="40" fill="none"
+                      stroke-dasharray="0 251.33" stroke-dashoffset="0" />
+                  </g>
+                  <circle class="donut-inner-rim" cx="60" cy="60" r="33.5" fill="none" />
+                </svg>
+                <div class="donut-center">
+                  <span id="donut-pct" class="donut-pct mono">0%</span>
+                  <span class="donut-sub mono" data-i18n="donut_clean">Đạt</span>
                 </div>
               </div>
-            </details>
+              <div class="donut-legend" aria-label="Frame status breakdown">
+                <button type="button" class="legend-stat legend-error-pill" id="btn-legend-error"
+                  title="Lọc frame có lỗi chặn trong Soi lỗi" data-i18n-title="ttl_legend_err">
+                  <span class="legend-dot dot-error" aria-hidden="true"></span>
+                  <span class="legend-name" data-i18n="legend_error_frames">Frame lỗi</span>
+                  <strong id="legend-error-val" class="mono">0</strong>
+                </button>
+                <button type="button" class="legend-stat legend-warn-pill" id="btn-legend-warn"
+                  title="Lọc frame có cảnh báo trong Soi lỗi" data-i18n-title="ttl_legend_warn">
+                  <span class="legend-dot dot-warn" aria-hidden="true"></span>
+                  <span class="legend-name" data-i18n="legend_warn_frames">Frame cảnh báo</span>
+                  <strong id="legend-warn-val" class="mono">0</strong>
+                </button>
+                <div class="legend-stat legend-static legend-pass-pill">
+                  <span class="legend-dot dot-pass" aria-hidden="true"></span>
+                  <span class="legend-name" data-i18n="legend_clean_frames">Frame đạt</span>
+                  <strong id="legend-clean-val" class="mono">0</strong>
+                </div>
+              </div>
             </div>
-            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
 
-            <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
-          </div>
-        </details>
-
+            <!-- Full-Width 4-Column Machined Telemetry Strip (preserves #telemetry-strip & data-tele hooks) -->
+            <div id="telemetry-strip" class="telemetry-band-grid" aria-label="Run telemetry">
+              <div class="mini-stat stat-frames">
+                <div class="mini-stat-head">
+                  <span class="mini-label" data-i18n="stat_frames">Tổng Frame</span>
+                  <span class="mini-delta mono delta-pass" id="tele-meta-frames">--</span>
+                </div>
+                <span class="mini-value mono" data-tele="frames">0</span>
+                <div class="kpi-spark" aria-hidden="true">
+                  <span class="kpi-spark-fill spark-pass" id="tele-spark-frames"></span>
+                </div>
+              </div>
+              <div class="mini-stat stat-annotations">
+                <div class="mini-stat-head">
+                  <span class="mini-label" data-i18n="stat_annotations">Tổng Nhãn</span>
+                  <span class="mini-delta mono delta-neutral" id="tele-meta-annotations">--</span>
+                </div>
+                <span class="mini-value mono" data-tele="annotations">0</span>
+                <div class="kpi-spark" aria-hidden="true">
+                  <span class="kpi-spark-fill spark-neutral" id="tele-spark-annotations"></span>
+                </div>
+              </div>
+              <div class="mini-stat stat-errors">
+                <div class="mini-stat-head">
+                  <span class="mini-label" data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
+                  <span class="mini-delta mono delta-error" id="tele-meta-errors">--</span>
+                </div>
+                <span class="mini-value val-error mono" data-tele="errors">0</span>
+                <div class="kpi-spark" aria-hidden="true">
+                  <span class="kpi-spark-fill spark-error" id="tele-spark-errors"></span>
+                </div>
+              </div>
+              <div class="mini-stat stat-warnings">
+                <div class="mini-stat-head">
+                  <span class="mini-label" data-i18n="stat_warnings">Cảnh báo mở</span>
+                  <span class="mini-delta mono delta-warn" id="tele-meta-warnings">--</span>
+                </div>
+                <span class="mini-value val-warn mono" data-tele="warnings">0</span>
+                <div class="kpi-spark" aria-hidden="true">
+                  <span class="kpi-spark-fill spark-warn" id="tele-spark-warnings"></span>
+                </div>
+              </div>
+            </div>
           </section>
 
-          <section class="atlas-lower-split" aria-label="Frame index and rule diagnostics">
+          <!-- LOWER SPLIT: ANALYSIS & DIAGNOSTICS (LEFT) + EXPANDED FRAME QC SCREEN & THRESHOLD (RIGHT) -->
+          <section class="atlas-lower-split atlas-primary-stage" aria-label="Frame index and rule diagnostics">
             <!-- Left Column: Rule Violations & Class Consistency -->
             <div class="atlas-split-main section-block" aria-label="Analysis and diagnostics">
               <div class="section-header section-header-wrap">
@@ -647,19 +706,23 @@
               </div>
             </div>
 
-            <!-- Right Column: Frame Plate Index + Batch Health Ring + Telemetry Strip -->
-            <div class="atlas-split-side visual-telemetry-row" id="visual-telemetry-row" aria-label="Batch health diagrams">
+            <!-- Right Column: Expanded Scrollable Frame QC Screen + Warning Hold Threshold -->
+            <div class="atlas-split-side atlas-strip-column" aria-label="Frame QC strip and warning hold threshold">
               <div class="viz-cell viz-strip-cell">
-                <div class="viz-block">
-                  <div class="viz-head">
-                    <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
-                    <span class="viz-hint" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
-                  </div>
-                  <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map">
+                <div class="viz-block viz-block-screen">
+                  <div class="frame-strip-screen" aria-label="Scrollable Frame QC screen">
+                    <div class="frame-screen-bar">
+                      <span class="viz-label" data-i18n="viz_frame_strip">Bản đồ trạng thái Frame</span>
+                      <span class="viz-hint mono" id="frame-strip-summary">Bấm vào frame để soi ảnh</span>
+                    </div>
+                    <div class="frame-strip-viewport" tabindex="0" role="region" aria-label="Cuộn danh sách trạng thái frame">
+                      <div id="frame-qc-strip" class="frame-qc-strip" role="group" aria-label="Per-frame QC status map">
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div class="viz-block">
+                <div class="viz-block viz-block-threshold">
                   <div class="viz-head">
                     <span class="viz-label" data-i18n="viz_warn_gauge">Ngưỡng giữ bài (HOLD)</span>
                     <span class="viz-hint mono" id="warn-gauge-readout">0% / 10%</span>
@@ -676,65 +739,6 @@
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
-
-              <div class="viz-cell viz-donut-cell">
-                <div class="viz-donut-wrap">
-                  <svg class="health-donut" width="92" height="92" viewBox="0 0 100 100" fill="none" role="img"
-                    aria-labelledby="donut-title">
-                    <title id="donut-title">Batch frame health distribution</title>
-                    <circle class="donut-track" cx="50" cy="50" r="38" fill="none" />
-                    <circle id="donut-arc-pass" class="donut-arc arc-pass" cx="50" cy="50" r="38" fill="none"
-                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
-                    <circle id="donut-arc-warn" class="donut-arc arc-warn" cx="50" cy="50" r="38" fill="none"
-                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
-                    <circle id="donut-arc-error" class="donut-arc arc-error" cx="50" cy="50" r="38" fill="none"
-                      stroke-dasharray="238.76" stroke-dashoffset="238.76" />
-                  </svg>
-                  <div class="donut-center">
-                    <span id="donut-pct" class="donut-pct mono">0%</span>
-                    <span class="donut-sub" data-i18n="donut_clean">Đạt</span>
-                  </div>
-                </div>
-                <div class="donut-legend" aria-label="Frame status breakdown">
-                  <button type="button" class="legend-stat" id="btn-legend-error"
-                    title="Lọc frame có lỗi chặn trong Soi lỗi" data-i18n-title="ttl_legend_err">
-                    <span class="legend-dot dot-error" aria-hidden="true"></span>
-                    <span class="legend-name" data-i18n="legend_error_frames">Frame lỗi</span>
-                    <strong id="legend-error-val" class="mono">0</strong>
-                  </button>
-                  <button type="button" class="legend-stat" id="btn-legend-warn"
-                    title="Lọc frame có cảnh báo trong Soi lỗi" data-i18n-title="ttl_legend_warn">
-                    <span class="legend-dot dot-warn" aria-hidden="true"></span>
-                    <span class="legend-name" data-i18n="legend_warn_frames">Frame cảnh báo</span>
-                    <strong id="legend-warn-val" class="mono">0</strong>
-                  </button>
-                  <div class="legend-stat legend-static">
-                    <span class="legend-dot dot-pass" aria-hidden="true"></span>
-                    <span class="legend-name" data-i18n="legend_clean_frames">Frame đạt</span>
-                    <strong id="legend-clean-val" class="mono">0</strong>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Compact 2x2 Telemetry Counters (preserves #telemetry-strip & data-tele hooks) -->
-              <div id="telemetry-strip" class="telemetry-mini-grid" aria-label="Run telemetry">
-                <div class="mini-stat">
-                  <span class="mini-label" data-i18n="stat_frames">Tổng Frame</span>
-                  <span class="mini-value mono" data-tele="frames">0</span>
-                </div>
-                <div class="mini-stat">
-                  <span class="mini-label" data-i18n="stat_annotations">Tổng Nhãn</span>
-                  <span class="mini-value mono" data-tele="annotations">0</span>
-                </div>
-                <div class="mini-stat">
-                  <span class="mini-label" data-i18n="stat_errors">Lỗi chặn (ERROR)</span>
-                  <span class="mini-value val-error mono" data-tele="errors">0</span>
-                </div>
-                <div class="mini-stat">
-                  <span class="mini-label" data-i18n="stat_warnings">Cảnh báo mở</span>
-                  <span class="mini-value val-warn mono" data-tele="warnings">0</span>
                 </div>
               </div>
             </div>
@@ -964,6 +968,208 @@
         </div>
       </section>
 
+      <!-- PAGE 4: DEDICATED LEAD & ANNOTATION OBSERVATORY WORKSPACE (Role-Scoped) -->
+      <section id="view-role-desk" class="workspace-view role-desk-view" aria-label="Role workspace">
+        <div class="survey-container role-desk-container">
+          <!-- Flush Role Masthead -->
+          <section class="gate-plate atlas-masthead role-masthead" aria-label="Role workspace header">
+            <div class="gate-plate-top">
+              <div class="gate-plate-identity">
+                <div class="gate-title-line">
+                  <h1 class="page-title" id="role-masthead-title">Lead Adjudication Inbox</h1>
+                  <span id="role-masthead-stamp" class="gate-stamp gate-hold">0 OPEN</span>
+                </div>
+                <p class="gate-rationale" id="role-masthead-sub">Rà soát ca khó chuyển từ QC, đối chiếu tiền lệ và chốt phán quyết theo guideline.</p>
+              </div>
+              <div class="gate-plate-actions">
+                <button type="button" id="btn-role-seed" class="btn-outline">Tải ca mẫu demo</button>
+                <button type="button" id="btn-role-refresh" class="btn-primary">Làm mới</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Full-Width 4-Column Machined KPI Band -->
+          <section class="role-kpi-band" id="role-kpi-band" aria-label="Role telemetry"></section>
+
+          <!-- TAB 1: MASTER-DETAIL ADJUDICATION / FIX INBOX -->
+          <section id="role-tab-inbox" class="role-tab-panel is-active" aria-label="Case inbox">
+            <aside class="role-queue-pane" aria-label="Case queue">
+              <div class="role-queue-controls">
+                <input type="search" id="role-case-search" class="survey-input mono"
+                  placeholder="Tìm case, frame_id, rule..." aria-label="Tìm ca khó" autocomplete="off" />
+                <div class="role-filter-pills" id="role-filter-pills" role="group" aria-label="Lọc danh sách ca"></div>
+              </div>
+              <div id="role-case-queue" class="role-case-queue" role="listbox" aria-label="Danh sách ca"></div>
+            </aside>
+
+            <div class="role-detail-pane" id="role-detail-pane">
+              <div id="role-detail-empty" class="role-empty-stage">
+                <h2 class="section-title" id="role-empty-title">Chưa có ca nào trong hộp thư</h2>
+                <p class="gate-rationale" id="role-empty-sub">Khi QC chuyển ca khó lên, danh sách sẽ xuất hiện tại đây. Bạn có thể nạp 4 ca mẫu để kiểm thử ngay.</p>
+                <button type="button" id="btn-role-seed-empty" class="btn-primary">Tải ca mẫu demo</button>
+              </div>
+
+              <div id="role-detail-active" class="role-detail-active is-hidden">
+                <div class="role-detail-head">
+                  <div class="role-detail-id">
+                    <div class="role-detail-title-row">
+                      <h2 id="role-case-title" class="section-title">--</h2>
+                      <span id="role-case-lane-pill" class="sev-pill mono">--</span>
+                      <span id="role-case-status-pill" class="sev-pill mono">--</span>
+                    </div>
+                    <div id="role-case-coords" class="role-case-coords mono">--</div>
+                  </div>
+                  <button type="button" id="btn-role-copy-cvat" class="btn-outline btn-sm mono">Copy CVAT Issue</button>
+                </div>
+
+                <div class="role-detail-split">
+                  <!-- Left Column: Conversation Thread + Reply Composer -->
+                  <div class="role-thread-col">
+                    <div class="role-subhead">
+                      <span id="role-thread-heading">Trao đổi ca khó</span>
+                      <span id="role-thread-count" class="mono">0</span>
+                    </div>
+                    <div id="role-case-question" class="role-case-question"></div>
+                    <div id="role-thread-list" class="role-thread-list" aria-live="polite"></div>
+                    <form id="role-reply-form" class="role-composer">
+                      <input type="text" id="role-reply-input" class="survey-input"
+                        placeholder="Nhập phản hồi cho nhóm trên ca này..." aria-label="Nhập phản hồi" autocomplete="off" />
+                      <button type="submit" id="btn-role-reply-send" class="btn-outline">Gửi</button>
+                    </form>
+                  </div>
+
+                  <!-- Right Column: Inline Precedents + Role Action (Lead Ruling / Annotation CVAT Card) -->
+                  <div class="role-action-col">
+                    <div class="role-subhead">
+                      <span id="role-prec-inline-heading">Tiền lệ tương tự (/api/precedents)</span>
+                      <span id="role-prec-inline-count" class="mono">0</span>
+                    </div>
+                    <div id="role-prec-inline-list" class="role-prec-inline-list"></div>
+
+                    <div class="role-subhead">
+                      <span id="role-action-heading">Chốt phán quyết Lead</span>
+                      <span id="role-action-tag" class="mono">POST /ruling</span>
+                    </div>
+
+                    <!-- Lead Ruling Controls -->
+                    <div id="role-lead-ruling-panel" class="role-ruling-panel">
+                      <div id="role-ruled-banner" class="role-ruled-banner is-hidden"></div>
+                      <form id="role-ruling-form" class="role-ruling-form">
+                        <div class="role-hermes-bar">
+                          <button type="button" id="btn-role-hermes-draft" class="btn-outline btn-sm">Gợi ý phán quyết (Hermes)</button>
+                          <span id="role-hermes-mode-pill" class="sev-pill pill-warn mono">HERMES</span>
+                        </div>
+                        <div id="role-hermes-draft-note" class="role-hermes-note is-hidden" role="status" aria-live="polite"></div>
+                        <div class="role-decision-row" role="radiogroup" aria-label="Ruling decision">
+                          <button type="button" class="role-dec-btn" data-role-dec="VALID" aria-pressed="false">VALID</button>
+                          <button type="button" class="role-dec-btn" data-role-dec="INVALID" aria-pressed="false">INVALID</button>
+                          <button type="button" class="role-dec-btn is-active" data-role-dec="NEEDS_CHANGE" aria-pressed="true">NEEDS_CHANGE</button>
+                        </div>
+                        <label for="role-ruling-answer" id="role-ruling-answer-label" class="sr-only">Giải thích phán quyết theo guideline</label>
+                        <textarea id="role-ruling-answer" class="survey-input survey-textarea"
+                          placeholder="Giải thích phán quyết theo guideline để lưu làm tiền lệ cho nhóm..."></textarea>
+                        <button type="submit" id="btn-role-submit-ruling" class="btn-primary">Chốt phán quyết (NEEDS_CHANGE)</button>
+                      </form>
+                    </div>
+
+                    <!-- Annotation CVAT Jump Card -->
+                    <div id="role-ann-action-panel" class="role-ruling-panel is-hidden">
+                      <div id="role-ann-coords-card" class="role-coord-card mono"></div>
+                      <button type="button" id="btn-role-ann-copy" class="btn-primary">Sao chép CVAT Issue Payload</button>
+                      <button type="button" id="btn-role-hermes-coach" class="btn-outline">Hướng dẫn sửa CVAT (Hermes)</button>
+                      <button type="button" id="btn-role-ann-open-cvat" class="btn-outline">Kiểm tra kết nối CVAT</button>
+                      <div id="role-hermes-coach-box" class="role-hermes-coach-box is-hidden" aria-live="polite"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 2 (LEAD): PRECEDENTS RULEBOOK -->
+          <section id="role-tab-precedents" class="role-tab-panel" aria-label="Precedents rulebook">
+            <div class="role-subview-bar">
+              <input type="search" id="role-rulebook-search" class="survey-input mono"
+                placeholder="Tìm tiền lệ theo rule, class hoặc nội dung phán quyết..." aria-label="Tìm tiền lệ" />
+              <div class="role-rulebook-filters" id="role-rulebook-filters" role="group" aria-label="Lọc theo phán quyết">
+                <button type="button" class="filter-pill is-active" data-rb-dec="ALL">Tất cả</button>
+                <button type="button" class="filter-pill" data-rb-dec="VALID">VALID</button>
+                <button type="button" class="filter-pill" data-rb-dec="INVALID">INVALID</button>
+                <button type="button" class="filter-pill" data-rb-dec="NEEDS_CHANGE">NEEDS_CHANGE</button>
+              </div>
+            </div>
+            <div id="role-rulebook-list" class="role-rulebook-grid"></div>
+          </section>
+
+          <!-- TAB 3 (LEAD): GUIDELINES & PROCESS METRICS -->
+          <section id="role-tab-guidelines" class="role-tab-panel" aria-label="Guidelines and process metrics">
+            <div class="role-two-col-stage">
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-metrics-heading">Chỉ số quy trình xử lý ca khó (/api/process-metrics)</span>
+                  <span class="mono">LIVE</span>
+                </div>
+                <div id="role-metrics-detail" class="role-metrics-detail"></div>
+              </div>
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-guideline-heading">Quản lý QC Guideline (/api/guideline)</span>
+                  <span class="mono">DOCX / PDF / MD</span>
+                </div>
+                <div class="role-guideline-box">
+                  <p class="field-hint" id="role-guideline-hint">Tải mẫu form guideline tiếng Việt chuẩn hoặc tải lên file guideline đã điền để kiểm tra cấu hình ngưỡng YAML.</p>
+                  <div class="role-guideline-actions">
+                    <a href="/api/guideline/template" download class="btn-outline" id="btn-role-dl-tpl">Tải form guideline DOCX</a>
+                    <label class="btn-primary role-file-trigger" id="role-guideline-trigger-label" for="role-guideline-file">Tải lên &amp; Xem trước Guideline</label>
+                    <input type="file" id="role-guideline-file" accept=".pdf,.docx,.md" class="is-hidden" />
+                  </div>
+                  <div id="role-guideline-status" class="source-caption mono" role="status" aria-live="polite">Chưa chọn tệp guideline.</div>
+                  <div id="role-guideline-preview" class="role-guideline-preview is-hidden"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4 (ANNOTATION): CVAT CONNECTION PANEL -->
+          <section id="role-tab-cvat" class="role-tab-panel" aria-label="CVAT connection">
+            <div class="role-two-col-stage">
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-cvat-heading">Kết nối máy chủ CVAT (/api/cvat/test)</span>
+                  <span id="role-cvat-badge" class="sev-pill pill-warn mono">CHƯA KIỂM TRA</span>
+                </div>
+                <form id="role-cvat-form" class="role-cvat-form">
+                  <div class="field">
+                    <label for="role-cvat-url">CVAT Server URL</label>
+                    <input id="role-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
+                  </div>
+                  <div class="field">
+                    <label for="role-cvat-token" id="role-cvat-token-label">API Token (tùy chọn)</label>
+                    <input id="role-cvat-token" type="password" class="survey-input mono" autocomplete="off" placeholder="Token nếu CVAT yêu cầu đăng nhập" />
+                  </div>
+                  <button type="submit" id="btn-role-cvat-test" class="btn-primary">Kiểm tra kết nối CVAT</button>
+                  <div id="role-cvat-status" class="source-caption mono" role="status" aria-live="polite">Chưa kiểm tra kết nối.</div>
+                </form>
+              </div>
+              <div class="role-stage-plate">
+                <div class="role-subhead">
+                  <span id="role-cvat-guide-heading">Quy trình sửa nhãn Read-Only (Cohort 5A)</span>
+                  <span class="mono">RULE #6</span>
+                </div>
+                <div class="role-guideline-box">
+                  <ul class="dialog-list">
+                    <li>Mở ca được gán trong <strong>Fix &amp; Feedback Inbox</strong> và đọc tọa độ <code>frame_id</code>, <code>annotation_id</code>, <code>error_type</code>.</li>
+                    <li>Bấm <strong>Copy CVAT Issue</strong> để dán ghi chú trực tiếp sang CVAT hoặc đối chiếu tiền lệ đã chốt từ Lead.</li>
+                    <li>Sửa nhãn trực tiếp trên CVAT; Auto-QC không bao giờ ghi đè file nhãn gốc hay đẩy ngược dữ liệu lên CVAT.</li>
+                    <li>Phản hồi xác nhận trên luồng trao đổi để QC quét lại cho đến khi đạt cổng <strong>RELEASE</strong>.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
     </main>
 
     <!-- Slide-Over QC Configuration Drawer -->
@@ -985,6 +1191,83 @@
       </div>
 
       <div class="drawer-scroll">
+        <!-- Group 1 (Expanded by default): Dataset Source & Presets -->
+        <details class="drawer-accordion" id="dataset-source-accordion" open>
+          <summary class="drawer-accordion-summary">
+            <span class="drawer-group-title" data-i18n="sec_datasets">Bộ dữ liệu &amp; Presets</span>
+          </summary>
+          <div class="drawer-group drawer-accordion-body dataset-source-layout" id="datasets-section">
+            <div class="dataset-mode-switch" role="group" aria-label="Cách chọn dữ liệu">
+              <button type="button" class="is-active" data-source-mode="sample" aria-pressed="true" data-i18n="dataset_mode_sample">Dữ liệu mẫu</button>
+              <button type="button" data-source-mode="upload" aria-pressed="false" data-i18n="dataset_mode_upload">Tải dữ liệu của tôi</button>
+            </div>
+            <div id="sample-source-panel">
+              <div class="field" id="field-sample-preset">
+                <label for="select-preset" data-i18n="lbl_preset">Bộ Preset</label>
+                <select id="select-preset" class="survey-select">
+                  <option value="" data-i18n="preset_placeholder">-- Chọn Preset --</option>
+                </select>
+              </div>
+              <p class="field-hint" data-i18n="preset_controls_hint">Preset tự chọn loại dữ liệu và hồ sơ QC phù hợp.</p>
+              <div id="preset-preview-meta" class="preset-preview-meta mono is-hidden" aria-live="polite"></div>
+              <div class="drawer-row-actions">
+                <button type="button" id="btn-run-preset" class="btn-primary" data-i18n="btn_load_preset" disabled>Nạp Preset</button>
+              </div>
+            </div>
+            <div id="upload-source-panel" class="is-hidden">
+              <div class="field">
+                <label for="input-file" data-i18n="lbl_upload_ann">Tải lên Annotation / ZIP (.xml, .json, .zip)</label>
+                <input id="input-file" type="file" accept=".xml,.json,.zip" class="survey-file" />
+              </div>
+              <p class="field-hint" data-i18n="dataset_upload_hint">Chọn file XML, JSON hoặc ZIP có annotation và ảnh đi kèm.</p>
+              <div class="field" id="field-qc-profile">
+                <label for="select-profile" data-i18n="lbl_qc_profile">Hồ sơ QC</label>
+                <select id="select-profile" class="survey-select">
+                  <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
+                  <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
+                  <option value="bdd100k">Profile C · BDD100K + 10K ins_seg</option>
+                </select>
+              </div>
+              <div class="field" id="field-data-format">
+                <label for="select-format" data-i18n="lbl_dataset_format">Định dạng dữ liệu</label>
+                <select id="select-format" class="survey-select">
+                  <option value="cvat_xml">CVAT XML 1.1 (cvat_xml)</option>
+                  <option value="bdd100k">BDD100K JSON (bdd100k)</option>
+                </select>
+              </div>
+              <div class="field" id="field-task-type">
+                <label for="select-task-type" data-i18n="dataset_task_type">Loại dữ liệu cần QC</label>
+                <select id="select-task-type" class="survey-select">
+                  <option value="bbox" data-i18n="dataset_task_bbox">BBox</option>
+                  <option value="segmentation" data-i18n="dataset_task_segmentation">Segmentation</option>
+                  <option value="combined" selected data-i18n="dataset_task_combined">BBox + Segmentation</option>
+                </select>
+              </div>
+              <details class="drawer-accordion dataset-advanced">
+                <summary class="drawer-accordion-summary">
+                  <span class="drawer-group-title" data-i18n="dataset_advanced">Tùy chọn nâng cao</span>
+                </summary>
+                <div class="drawer-group drawer-accordion-body">
+                  <div class="field">
+                    <label for="input-images-dir" data-i18n="lbl_images_dir">Thư mục ảnh (ghi đè tùy chọn)</label>
+                    <input id="input-images-dir" type="text" class="survey-input mono"
+                      placeholder="Đường dẫn tương đối trong tests/fixtures hoặc private/" data-i18n-ph="ph_images_dir" />
+                    <span id="images-dir-hint" class="field-hint" data-i18n="hint_images_dir">Tự động quản lý theo Preset.</span>
+                  </div>
+                  <div class="field is-hidden" id="field-ins-seg-dir">
+                    <label for="input-ins-seg-dir" data-i18n="lbl_ins_seg_dir">Thư mục Mask instance (BDD100K 10K ins_seg)</label>
+                    <input id="input-ins-seg-dir" type="text" class="survey-input mono" placeholder="ins_seg/bitmasks/val"
+                      data-i18n-ph="ph_ins_seg_dir" />
+                  </div>
+                </div>
+              </details>
+            </div>
+            <div id="active-source-label" class="source-caption mono">Nguồn: Demo Sample</div>
+
+            <div id="images-dir-warning" class="warn-banner is-hidden" role="alert"></div>
+          </div>
+        </details>
+
         <!-- Group 2 (Collapsed): Rule Thresholds -->
         <details class="drawer-accordion">
           <summary class="drawer-accordion-summary">
@@ -1103,7 +1386,7 @@
       <div class="drawer-footer">
         <span id="drawer-dirty-note" class="drawer-dirty-note is-hidden" data-i18n="drawer_dirty_note">Ngưỡng đã thay đổi — bấm Chạy QC để cập nhật.</span>
         <div class="drawer-footer-actions">
-          <button type="button" id="btn-drawer-run-qc" class="btn-primary" data-i18n="btn_apply_run">Áp dụng</button>
+          <button type="button" id="btn-drawer-run-qc" class="btn-outline" data-i18n="btn_close_drawer">Đóng</button>
           <button type="button" id="btn-cancel-qc" class="btn-outline is-hidden" data-i18n="btn_cancel">Hủy</button>
         </div>
       </div>
@@ -1171,6 +1454,173 @@
     </div>
   </dialog>
 
+  <!-- Floating Observatory Frame Quick-Peek Modal -->
+  <dialog id="frame-peek-dialog" class="survey-dialog frame-peek-dialog" aria-labelledby="peek-frame-title">
+    <div class="peek-header">
+      <div class="peek-header-id">
+        <span id="peek-status-stamp" class="gate-stamp gate-idle">IDLE</span>
+        <h2 id="peek-frame-title" class="peek-title mono">--</h2>
+        <span id="peek-pos-badge" class="peek-meta-chip mono">0 / 0</span>
+        <span id="peek-res-badge" class="peek-meta-chip mono">--</span>
+      </div>
+      <div class="peek-header-actions">
+        <div class="peek-step-group" role="group" aria-label="Step frames">
+          <button type="button" id="btn-peek-prev" class="icon-btn peek-step-btn" aria-label="Frame trước" title="Frame trước (↑)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+          <button type="button" id="btn-peek-next" class="icon-btn peek-step-btn" aria-label="Frame kế tiếp" title="Frame kế tiếp (↓)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+        <button type="button" id="btn-peek-jump" class="btn-primary">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M10 14L21 3" />
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+          <span id="peek-jump-label">Mở trong Soi lỗi</span>
+        </button>
+        <button type="button" id="btn-peek-close" class="icon-btn" aria-label="Đóng cửa sổ xem nhanh" title="Đóng (Esc)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="peek-body">
+      <!-- Left Rail: Filterable Frame List -->
+      <aside class="peek-list-pane" aria-label="Frame index">
+        <div class="peek-list-controls">
+          <div class="peek-search-wrap">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="peek-frame-search" class="peek-search-input mono"
+              placeholder="Tìm frame..." aria-label="Tìm frame trong danh sách" autocomplete="off" />
+          </div>
+          <div class="peek-filter-pills" id="peek-filter-pills" role="group" aria-label="Lọc trạng thái frame">
+            <button type="button" class="peek-filter-btn is-active" data-peek-filter="all">
+              <span id="peek-f-all-label">Tất cả</span>
+              <strong id="peek-f-all-count" class="mono">0</strong>
+            </button>
+            <button type="button" class="peek-filter-btn" data-peek-filter="error">
+              <span class="legend-dot dot-error" aria-hidden="true"></span>
+              <strong id="peek-f-err-count" class="mono">0</strong>
+            </button>
+            <button type="button" class="peek-filter-btn" data-peek-filter="warn">
+              <span class="legend-dot dot-warn" aria-hidden="true"></span>
+              <strong id="peek-f-warn-count" class="mono">0</strong>
+            </button>
+            <button type="button" class="peek-filter-btn" data-peek-filter="pass">
+              <span class="legend-dot dot-pass" aria-hidden="true"></span>
+              <strong id="peek-f-pass-count" class="mono">0</strong>
+            </button>
+          </div>
+          <div class="peek-sort-row">
+            <label for="peek-frame-sort" id="peek-sort-label" class="peek-sort-label mono">Sắp xếp</label>
+            <select id="peek-frame-sort" class="peek-sort-select mono">
+              <option value="default">Thứ tự gốc</option>
+              <option value="errors_desc">Nhiều lỗi chặn nhất</option>
+              <option value="findings_desc">Nhiều phát hiện nhất</option>
+              <option value="warnings_desc">Nhiều cảnh báo mở nhất</option>
+              <option value="name_asc">Tên frame (A → Z)</option>
+            </select>
+          </div>
+        </div>
+        <div id="peek-frame-list" class="peek-frame-list" role="listbox" aria-label="Danh sách frame"></div>
+      </aside>
+
+      <!-- Right Panel: Live Optical Preview + Complete Frame Statistics -->
+      <div class="peek-detail-pane">
+        <div class="peek-stage">
+          <div id="peek-stage-loading" class="peek-stage-loading is-hidden" aria-hidden="true">
+            <span class="btn-spinner"></span>
+          </div>
+          <img id="peek-preview-img" class="peek-preview-img is-hidden" alt="Xem nhanh khung hình QC" draggable="false" decoding="async" />
+          <div id="peek-stage-empty" class="peek-stage-empty is-hidden">
+            <span id="peek-empty-title" class="peek-empty-title">Không thể tải ảnh xem trước</span>
+            <span id="peek-empty-sub" class="peek-empty-sub">Kiểm tra thư mục ảnh hoặc mở trong chế độ Soi lỗi.</span>
+          </div>
+          <div class="peek-stage-hud">
+            <div class="peek-hud-toggles">
+              <label class="peek-toggle-chip">
+                <input type="checkbox" id="peek-toggle-all" checked />
+                <span id="peek-toggle-all-label">Tất cả nhãn</span>
+              </label>
+              <label class="peek-toggle-chip">
+                <input type="checkbox" id="peek-toggle-crop" />
+                <span id="peek-toggle-crop-label">Phóng vùng lỗi</span>
+              </label>
+            </div>
+            <div class="peek-hud-focus">
+              <span id="peek-focus-caption" class="peek-focus-caption mono">Toàn cảnh frame</span>
+              <button type="button" id="btn-peek-reset-focus" class="btn-micro is-hidden">Toàn cảnh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="peek-stats-dock">
+          <!-- 4-Column Machined Per-Frame KPIs -->
+          <div class="peek-kpi-strip" aria-label="Thống kê frame">
+            <div class="peek-kpi peek-kpi-neutral">
+              <div class="peek-kpi-head">
+                <span class="mini-label" id="peek-k-ann-label">Nhãn (Annotations)</span>
+                <span class="mini-delta mono delta-neutral" id="peek-k-ann-meta">--</span>
+              </div>
+              <span class="peek-kpi-val mono" id="peek-k-ann-val">0</span>
+            </div>
+            <div class="peek-kpi peek-kpi-error">
+              <div class="peek-kpi-head">
+                <span class="mini-label" id="peek-k-err-label">Lỗi chặn (ERROR)</span>
+                <span class="mini-delta mono delta-error" id="peek-k-err-meta">--</span>
+              </div>
+              <span class="peek-kpi-val val-error mono" id="peek-k-err-val">0</span>
+            </div>
+            <div class="peek-kpi peek-kpi-warn">
+              <div class="peek-kpi-head">
+                <span class="mini-label" id="peek-k-warn-label">Cảnh báo mở</span>
+                <span class="mini-delta mono delta-warn" id="peek-k-warn-meta">--</span>
+              </div>
+              <span class="peek-kpi-val val-warn mono" id="peek-k-warn-val">0</span>
+            </div>
+            <div class="peek-kpi peek-kpi-pass">
+              <div class="peek-kpi-head">
+                <span class="mini-label" id="peek-k-total-label">Tổng phát hiện</span>
+                <span class="mini-delta mono delta-pass" id="peek-k-total-meta">--</span>
+              </div>
+              <span class="peek-kpi-val mono" id="peek-k-total-val">0</span>
+            </div>
+          </div>
+
+          <!-- 2-Column Frame Breakdown: Rules/Classes + Interactive Findings -->
+          <div class="peek-breakdown">
+            <div class="peek-breakdown-col">
+              <div class="peek-subhead">
+                <h3 id="peek-rules-heading">Quy tắc &amp; Nhóm nhãn</h3>
+                <span id="peek-rules-count" class="mono">0</span>
+              </div>
+              <div id="peek-rules-body" class="peek-rules-body"></div>
+            </div>
+            <div class="peek-breakdown-col">
+              <div class="peek-subhead">
+                <h3 id="peek-findings-heading">Phát hiện trong frame</h3>
+                <span id="peek-findings-hint" class="mono">Bấm để soi trên ảnh</span>
+              </div>
+              <div id="peek-findings-list" class="peek-findings-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Overdrive 1: Floating Optical Film-Loupe Portal (escapes all overflow containers) -->
   <div id="frame-loupe" class="frame-loupe is-hidden" role="tooltip" aria-hidden="true">
     <div class="loupe-stage">
@@ -1221,10 +1671,29 @@
     </div>
   </section>
 
-  <script type="module" src="/static/landing.js?v=od3"></script>
-  <script type="module" src="/static/landing-overdrive.js?v=od2"></script>
+  <script type="module">
+    const reqRaw = new URLSearchParams(location.search).get("role");
+    const req = reqRaw === "Annotator" ? "Annotation" : reqRaw;
+    const role = ["QC", "Lead", "Annotation"].includes(req) ? req : "";
+    const isLanding = location.pathname === "/landing" || (req === null && location.hash !== "#app");
+    const mode = isLanding ? "landing" : role ? "app" : "roles";
+    const guideOpen = document.body.classList.contains("qc-guide-open");
+    document.body.className = "mode-" + mode + (guideOpen ? " qc-guide-open" : "");
+    document.body.dataset.role = mode === "app" ? role : "";
+    const landingCss = document.getElementById("css-landing");
+    if (landingCss) landingCss.media = isLanding ? "all" : "print";
+    document.getElementById("btn-back-landing")?.addEventListener("click", () => {
+      window.location.href = "/landing";
+    });
+    if (isLanding) {
+      import("/static/landing.js?v=od3");
+      import("/static/landing-overdrive.js?v=od2");
+    } else if (role === "Lead" || role === "Annotation") {
+      import("/static/role-workspaces.js?v=1");
+    }
+  </script>
   <script type="module" src="/static/onboarding.js?v=1"></script>
-  <script type="module" src="/static/app.js?v=20261211-lean-qc-overview-v2"></script>
+  <script type="module" src="/static/app.js?v=20261211-lean-qc-overview-v3"></script>
 </body>
 
 </html>
