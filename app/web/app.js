@@ -35,6 +35,7 @@ const state = {
   consistencyStats: [],
   reviewedWarnings: {},
   warningFilter: "all",
+  findingsScope: "frame",
   filterExactRule: "",
   filterExactClass: "",
   lastRunWarnHoldPct: 10,
@@ -1977,6 +1978,7 @@ function refreshCurrentOverlay() {
 function selectCleanFrame(frameId) {
   state.selectedErrorIndex = null;
   state.activeFrameId = frameId;
+  state.filteredIndices = computeFilteredIndices();
   renderViewportTabs();
   renderProblemsList();
   renderInspector();
@@ -1989,6 +1991,7 @@ function selectError(origIndex, { scrollIntoView = true } = {}) {
   if (!err) return;
   state.selectedErrorIndex = origIndex;
   state.activeFrameId = err.frame_id;
+  state.filteredIndices = computeFilteredIndices();
   renderViewportTabs();
   renderProblemsList();
   renderInspector();
@@ -2020,6 +2023,39 @@ function populateCategoryFilter() {
   }
 }
 
+function computeFilteredIndices({ ignoreFrameScope = false } = {}) {
+  const sev = $("filter-severity")?.value || "ALL";
+  const cat = $("filter-category")?.value || "ALL";
+  const query = ($("input-search")?.value || "").trim().toLowerCase();
+  const scopeFrame = !ignoreFrameScope && state.findingsScope === "frame" && state.activeFrameId
+    ? state.activeFrameId
+    : null;
+
+  const indices = [];
+  for (let i = 0; i < state.errors.length; i += 1) {
+    const err = state.errors[i];
+    if (scopeFrame && err.frame_id !== scopeFrame) continue;
+    if (sev !== "ALL" && err.severity !== sev) continue;
+    if (cat !== "ALL" && err.qc_category !== cat) continue;
+    if (state.filterExactRule && err.error_type !== state.filterExactRule) continue;
+    if (state.filterExactClass && err.class_name !== state.filterExactClass) continue;
+    if (query) {
+      const hay = `${err.frame_id} ${err.annotation_id} ${err.error_type} ${err.class_name} ${err.message}`.toLowerCase();
+      if (!hay.includes(query)) continue;
+    }
+    indices.push(i);
+  }
+  return indices;
+}
+
+function syncFindingsScopeButtons() {
+  document.querySelectorAll("[data-findings-scope]").forEach((btn) => {
+    const active = btn.getAttribute("data-findings-scope") === state.findingsScope;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+}
+
 function applyFiltersAndRender() {
   const sev = $("filter-severity")?.value || "ALL";
   const cat = $("filter-category")?.value || "ALL";
@@ -2033,19 +2069,15 @@ function applyFiltersAndRender() {
     );
   }
 
-  const indices = [];
-  for (let i = 0; i < state.errors.length; i += 1) {
-    const err = state.errors[i];
-    if (sev !== "ALL" && err.severity !== sev) continue;
-    if (cat !== "ALL" && err.qc_category !== cat) continue;
-    if (state.filterExactRule && err.error_type !== state.filterExactRule) continue;
-    if (state.filterExactClass && err.class_name !== state.filterExactClass) continue;
-    if (query) {
-      const hay = `${err.frame_id} ${err.annotation_id} ${err.error_type} ${err.class_name} ${err.message}`.toLowerCase();
-      if (!hay.includes(query)) continue;
+  if (state.findingsScope === "frame" && !state.activeFrameId) {
+    if (state.errors.length > 0) {
+      state.activeFrameId = state.errors[0].frame_id;
+    } else if (state.frameList.length > 0) {
+      state.activeFrameId = state.frameList[0].frame_id;
     }
-    indices.push(i);
   }
+
+  const indices = computeFilteredIndices();
   state.filteredIndices = indices;
 
   const prevSelected = state.selectedErrorIndex;
@@ -2055,7 +2087,7 @@ function applyFiltersAndRender() {
       return;
     }
     state.selectedErrorIndex = null;
-    if (state.frameList.length > 0) {
+    if (!state.activeFrameId && state.frameList.length > 0) {
       selectCleanFrame(state.frameList[0].frame_id);
       return;
     }
@@ -2081,9 +2113,13 @@ function jumpToInspectWithFilter({ severity = "ALL", search = "", exactRule = ""
   if (searchEl) searchEl.value = search;
 
   switchView("workbench");
-  applyFiltersAndRender();
-  if (state.filteredIndices.length > 0) {
-    selectError(state.filteredIndices[0], { scrollIntoView: true });
+  const allMatches = computeFilteredIndices({ ignoreFrameScope: true });
+  if (allMatches.length > 0) {
+    state.activeFrameId = state.errors[allMatches[0]].frame_id;
+    applyFiltersAndRender();
+    selectError(allMatches[0], { scrollIntoView: true });
+  } else {
+    applyFiltersAndRender();
   }
 }
 
@@ -3540,6 +3576,14 @@ function bindNavigationAndActions() {
     state.filterExactClass = "";
     applyFiltersAndRender();
   });
+  document.querySelectorAll("[data-findings-scope]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.findingsScope = btn.getAttribute("data-findings-scope") || "frame";
+      syncFindingsScopeButtons();
+      applyFiltersAndRender();
+    });
+  });
+
   $("btn-clear-filters")?.addEventListener("click", () => {
     state.filterExactRule = "";
     state.filterExactClass = "";

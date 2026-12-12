@@ -284,6 +284,54 @@ class CVATLocalClient:
             "version": str(payload.get("version", "")),
         }
 
+    def list_jobs(self, page_size: int = 50) -> list[dict[str, Any]]:
+        """List accessible CVAT jobs (read-only) via GET /api/jobs."""
+        resp = self._get("/api/jobs", params={"page_size": max(1, min(100, int(page_size)))})
+        if resp.status_code != 200:
+            raise CVATClientError(f"Unexpected status {resp.status_code} from /api/jobs.")
+        try:
+            payload = resp.json()
+        except ValueError as exc:
+            raise CVATClientError("Invalid JSON from /api/jobs.") from exc
+
+        results = payload.get("results") if isinstance(payload, dict) else payload
+        if not isinstance(results, list):
+            return []
+
+        jobs: list[dict[str, Any]] = []
+        for item in results:
+            if not isinstance(item, dict) or item.get("id") is None:
+                continue
+            job_id = int(item["id"])
+            task_id = int(item.get("task_id") or 0)
+            start_frame = int(item.get("start_frame") or 0)
+            stop_frame = int(item.get("stop_frame") or start_frame)
+            assignee_obj = item.get("assignee")
+            assignee = (
+                str(assignee_obj.get("username") or assignee_obj.get("email") or "")
+                if isinstance(assignee_obj, dict)
+                else str(assignee_obj or "")
+            )
+            jobs.append(
+                {
+                    "job_id": job_id,
+                    "task_id": task_id,
+                    "task_name": str(item.get("task_name") or f"Task #{task_id}"),
+                    "stage": str(item.get("stage") or "annotation"),
+                    "state": str(item.get("state") or "new"),
+                    "start_frame": start_frame,
+                    "stop_frame": stop_frame,
+                    "frame_count": max(0, stop_frame - start_frame + 1),
+                    "assignee": assignee,
+                    "cvat_url": (
+                        f"{self.base_url}/tasks/{task_id}/jobs/{job_id}"
+                        if task_id
+                        else f"{self.base_url}/jobs/{job_id}"
+                    ),
+                }
+            )
+        return jobs
+
     def fetch_job_meta(self, job_id: int) -> CVATJobMeta:
         """Fetch job metadata and build a filename-to-global-frame-index map."""
         job_resp = self._get(f"/api/jobs/{job_id}")

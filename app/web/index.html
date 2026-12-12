@@ -875,6 +875,13 @@
                 <div class="triage-title-row">
                   <h2 class="triage-title" data-i18n="triage_findings">Findings</h2>
                   <span id="problems-count" class="count-pill mono">0</span>
+                  <div id="findings-scope-toggle" class="filter-pills findings-scope-pills" role="group"
+                    aria-label="Phạm vi danh sách lỗi">
+                    <button type="button" class="filter-pill is-active" data-findings-scope="frame" aria-pressed="true"
+                      data-i18n="scope_this_frame">Frame này</button>
+                    <button type="button" class="filter-pill" data-findings-scope="all" aria-pressed="false"
+                      data-i18n="scope_all_frames">Tất cả</button>
+                  </div>
                   <button type="button" id="btn-clear-filters" class="btn-micro is-hidden"
                     data-i18n="btn_reset_filters">Reset filters</button>
                 </div>
@@ -950,7 +957,7 @@
                     <div id="precedent-banner" class="precedent-banner is-hidden"></div>
                     <div class="field">
                       <label for="input-actor-name" data-i18n="esc_actor_label">Tên người thực hiện</label>
-                      <input id="input-actor-name" type="text" class="survey-input" placeholder="Tên hiển thị" />
+                      <input id="input-actor-name" type="text" class="survey-input" placeholder="Tên hiển thị" data-i18n-ph="ph_actor_name" />
                     </div>
                     <textarea id="input-case-question" class="survey-input survey-textarea" rows="3"
                       placeholder="Nhập câu hỏi hoặc ghi chú thảo luận cho ca này..." data-i18n-ph="ph_case_question"
@@ -1130,9 +1137,9 @@
             </div>
           </section>
 
-          <!-- TAB 4 (ANNOTATION): CVAT CONNECTION PANEL -->
-          <section id="role-tab-cvat" class="role-tab-panel" aria-label="CVAT connection">
-            <div class="role-two-col-stage">
+          <!-- TAB 4 (ANNOTATOR): CVAT CONNECTION & READ-ONLY JOBS HUB -->
+          <section id="role-tab-cvat" class="role-tab-panel" aria-label="CVAT connection and jobs">
+            <div class="role-two-col-stage role-cvat-top-stage">
               <div class="role-stage-plate">
                 <div class="role-subhead">
                   <span id="role-cvat-heading">Kết nối máy chủ CVAT (/api/cvat/test)</span>
@@ -1141,13 +1148,21 @@
                 <form id="role-cvat-form" class="role-cvat-form">
                   <div class="field">
                     <label for="role-cvat-url">CVAT Server URL</label>
-                    <input id="role-cvat-url" type="url" class="survey-input mono" value="http://localhost:8080" placeholder="http://localhost:8080" />
+                    <input id="role-cvat-url" type="url" class="survey-input mono" value="http://127.0.0.1:8080" placeholder="http://127.0.0.1:8080" />
                   </div>
                   <div class="field">
                     <label for="role-cvat-token" id="role-cvat-token-label">API Token (tùy chọn)</label>
                     <input id="role-cvat-token" type="password" class="survey-input mono" autocomplete="off" placeholder="Token nếu CVAT yêu cầu đăng nhập" />
                   </div>
-                  <button type="submit" id="btn-role-cvat-test" class="btn-primary">Kiểm tra kết nối CVAT</button>
+                  <div class="field">
+                    <label for="role-cvat-profile" id="role-cvat-profile-label">Profile quét thử Auto-QC</label>
+                    <select id="role-cvat-profile" class="survey-input">
+                      <option value="cvat_bbox_polygon_polyline">Profile A · CVAT BBox / Polygon / Polyline</option>
+                      <option value="cvat_semantic_seg">Profile B · CVAT Semantic Segmentation</option>
+                      <option value="bdd100k">Profile C · BDD100K</option>
+                    </select>
+                  </div>
+                  <button type="submit" id="btn-role-cvat-test" class="btn-primary">Kết nối &amp; Tải danh sách Jobs CVAT</button>
                   <div id="role-cvat-status" class="source-caption mono" role="status" aria-live="polite">Chưa kiểm tra kết nối.</div>
                 </form>
               </div>
@@ -1157,13 +1172,35 @@
                   <span class="mono">RULE #6</span>
                 </div>
                 <div class="role-guideline-box">
-                  <ul class="dialog-list">
-                    <li>Mở ca được gán trong <strong>Fix &amp; Feedback Inbox</strong> và đọc tọa độ <code>frame_id</code>, <code>annotation_id</code>, <code>error_type</code>.</li>
-                    <li>Bấm <strong>Copy CVAT Issue</strong> để dán ghi chú trực tiếp sang CVAT hoặc đối chiếu tiền lệ đã chốt từ Lead.</li>
-                    <li>Sửa nhãn trực tiếp trên CVAT; Auto-QC không bao giờ ghi đè file nhãn gốc hay đẩy ngược dữ liệu lên CVAT.</li>
-                    <li>Phản hồi xác nhận trên luồng trao đổi để QC quét lại cho đến khi đạt cổng <strong>RELEASE</strong>.</li>
+                  <ul class="dialog-list" id="role-cvat-guide-list">
+                    <li>Kết nối CVAT cục bộ (<code>http://127.0.0.1:8080</code>) để tải danh sách <strong>Jobs</strong> đang phụ trách.</li>
+                    <li>Bấm <strong>Quét thử Auto-QC</strong> ngay trên dòng Job để kiểm tra cổng <strong>RELEASE / HOLD / REWORK</strong> trước khi bấm <em>Finish the job</em>.</li>
+                    <li>Bấm <strong>Mở trên CVAT</strong> hoặc <strong>Mở frame</strong> để nhảy thẳng tới đúng frame lỗi và sửa tay trực tiếp trên CVAT.</li>
+                    <li>Auto-QC hoạt động <strong>Read-Only tuyệt đối</strong> — không bao giờ ghi đè nhãn gốc hay đẩy ngược dữ liệu lên CVAT.</li>
                   </ul>
                 </div>
+              </div>
+            </div>
+
+            <!-- Live Local CVAT Jobs Hub (Read-Only) -->
+            <div id="role-cvat-jobs-panel" class="role-cvat-jobs-panel">
+              <div class="role-subview-bar">
+                <div class="role-cvat-jobs-title-group">
+                  <span id="role-cvat-jobs-heading" class="mono">DANH SÁCH CVAT JOBS (/API/CVAT/JOBS)</span>
+                  <span id="role-cvat-jobs-count" class="count-pill mono">0</span>
+                </div>
+                <input type="search" id="role-cvat-jobs-search" class="survey-input mono"
+                  placeholder="Tìm theo Job ID, Task, Assignee..." aria-label="Tìm CVAT Job" autocomplete="off" />
+                <div class="role-rulebook-filters" id="role-cvat-state-filters" role="group" aria-label="Lọc trạng thái Job">
+                  <button type="button" class="filter-pill is-active" data-cvat-state="ALL" aria-pressed="true">Tất cả</button>
+                  <button type="button" class="filter-pill" data-cvat-state="in progress" aria-pressed="false">In progress</button>
+                  <button type="button" class="filter-pill" data-cvat-state="new" aria-pressed="false">New</button>
+                  <button type="button" class="filter-pill" data-cvat-state="completed" aria-pressed="false">Completed</button>
+                </div>
+                <button type="button" id="btn-role-cvat-reload-jobs" class="btn-outline btn-sm">Tải lại Jobs</button>
+              </div>
+              <div id="role-cvat-jobs-list" class="role-cvat-jobs-list" aria-live="polite">
+                <div class="peek-list-empty" id="role-cvat-jobs-empty">Bấm "Kết nối &amp; Tải danh sách Jobs CVAT" ở trên để liệt kê các Job từ CVAT cục bộ.</div>
               </div>
             </div>
           </section>
