@@ -5,10 +5,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import math
+import shutil
 import tempfile
 import zlib
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Iterable, Optional
 
 import numpy as np
 from psycopg.types.json import Jsonb
@@ -335,6 +336,55 @@ def save_session(
             )
 
 
+def _materialize_frames(
+    frame_rows: Iterable[tuple[Any, ...]], session_id: str
+) -> tuple[list[FrameRecord], Optional[Path]]:
+    assets_dir: Optional[Path] = None
+    frames: list[FrameRecord] = []
+    try:
+        for (
+            frame_idx,
+            frame_id,
+            width,
+            height,
+            frame_attributes,
+            image_load_error,
+            actual_size_wh,
+            raw_annotations,
+            blob_payload,
+        ) in frame_rows:
+            image_path_str: Optional[str] = None
+            if blob_payload is not None:
+                if assets_dir is None:
+                    assets_dir = Path(tempfile.mkdtemp(prefix=f"orca_session_{session_id[:12]}_"))
+                safe_name = Path(frame_id).name or f"frame_{frame_idx}.bin"
+                target_path = assets_dir / f"{frame_idx:06d}_{safe_name}"
+                target_path.write_bytes(blob_payload)
+                image_path_str = str(target_path)
+
+            actual_wh_tuple: Optional[tuple[int, int]] = None
+            if actual_size_wh is not None and len(actual_size_wh) == 2:
+                actual_wh_tuple = (int(actual_size_wh[0]), int(actual_size_wh[1]))
+
+            frames.append(
+                FrameRecord(
+                    frame_id=frame_id,
+                    image_path=image_path_str,
+                    width=int(width),
+                    height=int(height),
+                    frame_attributes=dict(_json_restore(frame_attributes) or {}),
+                    annotations=[deserialize_annotation(_json_restore(ann)) for ann in (raw_annotations or [])],
+                    image_load_error=image_load_error,
+                    actual_size_wh=actual_wh_tuple,
+                )
+            )
+    except Exception:
+        if assets_dir is not None:
+            shutil.rmtree(assets_dir, ignore_errors=True)
+        raise
+    return frames, assets_dir
+
+
 def load_session(
     pool: ConnectionPool,
     session_id: str,
@@ -372,16 +422,6 @@ def load_session(
             cvat_context,
         ) = run_row
 
-        frame_rows = conn.execute(
-            "SELECT f.frame_idx, f.frame_id, f.width, f.height, f.frame_attributes, "
-            "       f.image_load_error, f.actual_size_wh, f.annotations, b.payload "
-            "FROM qc_frames f "
-            "LEFT JOIN asset_blobs b ON b.sha256 = f.asset_sha256 "
-            "WHERE f.project_id = %s AND f.session_id = %s "
-            "ORDER BY f.frame_idx ASC",
-            (project_id, session_id),
-        ).fetchall()
-
         finding_rows = conn.execute(
             "SELECT frame_id, annotation_id, related_annotation_id, class_name, "
             "       error_type, severity, qc_category, cvat_issue_type, "
@@ -399,47 +439,18 @@ def load_session(
             (project_id, dataset_id),
         ).fetchall()
 
-    assets_dir: Optional[Path] = None
-    frames: list[FrameRecord] = []
-    for (
-        frame_idx,
-        frame_id,
-        width,
-        height,
-        frame_attributes,
-        image_load_error,
-        actual_size_wh,
-        raw_annotations,
-        blob_payload,
-    ) in frame_rows:
-        image_path_str: Optional[str] = None
-        if blob_payload is not None:
-            if assets_dir is None:
-                assets_dir = Path(tempfile.mkdtemp(prefix=f"orca_session_{session_id[:12]}_"))
-            safe_name = Path(frame_id).name or f"frame_{frame_idx}.bin"
-            target_path = assets_dir / f"{frame_idx:06d}_{safe_name}"
-            target_path.write_bytes(bytes(blob_payload))
-            image_path_str = str(target_path)
-
-        actual_wh_tuple: Optional[tuple[int, int]] = None
-        if actual_size_wh is not None and len(actual_size_wh) == 2:
-            actual_wh_tuple = (int(actual_size_wh[0]), int(actual_size_wh[1]))
-
-        annotations = [
-            deserialize_annotation(_json_restore(ann)) for ann in (raw_annotations or [])
-        ]
-        frames.append(
-            FrameRecord(
-                frame_id=frame_id,
-                image_path=image_path_str,
-                width=int(width),
-                height=int(height),
-                frame_attributes=dict(_json_restore(frame_attributes) or {}),
-                annotations=annotations,
-                image_load_error=image_load_error,
-                actual_size_wh=actual_wh_tuple,
+        with conn.cursor(name="qc_session_frames") as frame_rows:
+            frame_rows.itersize = 8
+            frame_rows.execute(
+                "SELECT f.frame_idx, f.frame_id, f.width, f.height, f.frame_attributes, "
+                "       f.image_load_error, f.actual_size_wh, f.annotations, b.payload "
+                "FROM qc_frames f "
+                "LEFT JOIN asset_blobs b ON b.sha256 = f.asset_sha256 "
+                "WHERE f.project_id = %s AND f.session_id = %s "
+                "ORDER BY f.frame_idx ASC",
+                (project_id, session_id),
             )
-        )
+            frames, assets_dir = _materialize_frames(frame_rows, session_id)
 
     errors = [
         ErrorRecord(
