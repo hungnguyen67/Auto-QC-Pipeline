@@ -1,4 +1,4 @@
-"""Unpack the bundled BDD100K pilot into the preset directory during Render builds."""
+"""Unpack the two internal demo pilots during Render builds."""
 from __future__ import annotations
 
 import tarfile
@@ -6,17 +6,22 @@ from pathlib import Path, PurePosixPath
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "deploy_assets" / "bdd100k_pilot_300.tar.gz"
-DESTINATION = ROOT / "private" / "mentor_test"
-PILOT_DIR = DESTINATION / "08_bdd100k_pilot_300"
+ARCHIVE = ROOT / "deploy_assets" / "pilot_31_frames.tar.gz"
+DESTINATION = ROOT / "data" / "work"
+REQUIRED_FILES = {
+    "pilot_cvat_real/annotations.xml",
+    "pilot_cvat_real/GUIDELINE_TEST1.docx",
+    "pilot_segment/annotations.xml",
+    "pilot_segment/GUIDELINE_PILOT_SEGMENT.docx",
+}
 
 
 def main() -> int:
-    if (PILOT_DIR / "annotations.json").is_file():
-        print(f"BDD100K pilot already prepared: {PILOT_DIR}")
+    if all((DESTINATION / relative).is_file() for relative in REQUIRED_FILES):
+        print(f"Internal demo pilots already prepared: {DESTINATION}")
         return 0
     if not ARCHIVE.is_file():
-        raise FileNotFoundError(f"Render BDD100K pilot bundle missing: {ARCHIVE}")
+        raise FileNotFoundError(f"Render demo pilot bundle missing: {ARCHIVE}")
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     destination_root = DESTINATION.resolve()
@@ -40,9 +45,10 @@ def main() -> int:
             with source, target.open("wb") as output:
                 output.write(source.read())
 
-    if not (PILOT_DIR / "annotations.json").is_file():
-        raise RuntimeError("BDD100K pilot bundle did not contain annotations.json")
-    print(f"Prepared BDD100K pilot: {PILOT_DIR}")
+    missing = [relative for relative in REQUIRED_FILES if not (DESTINATION / relative).is_file()]
+    if missing:
+        raise RuntimeError(f"Demo pilot bundle is incomplete: {', '.join(sorted(missing))}")
+    print(f"Prepared internal demo pilots: {DESTINATION}")
     return 0
 
 

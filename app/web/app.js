@@ -2386,8 +2386,14 @@ function syncPresetControls() {
       const profileName = humanProfile(preset.profile || "");
       const fmt = preset.dataset_format || "cvat_xml";
       const task = preset.task_type || "combined";
+      const guide = preset.guideline_name
+        ? `<br><span class="mono">Guideline đi kèm: ${escapeHtml(preset.guideline_name)}</span>`
+        : "";
+      const pilotSummary = preset.pilot_summary
+        ? `<br><span>${escapeHtml(preset.pilot_summary)}</span><br><span class="mono">${escapeHtml(preset.pilot_overall_summary || "")}</span>`
+        : "";
       previewEl.innerHTML =
-        `<span><strong>${escapeHtml(profileName)}</strong> · ${escapeHtml(fmt)} · ${escapeHtml(task)}</span>`;
+        `<span><strong>${escapeHtml(profileName)}</strong> · ${escapeHtml(fmt)} · ${escapeHtml(task)}</span>${guide}${pilotSummary}`;
       previewEl.classList.remove("is-hidden");
     }
   }
@@ -2624,6 +2630,11 @@ async function restoreLastRun() {
       "demo_a_sample",
       "mentor_profile_a",
       "mentor_profile_b",
+      "mentor_profile_c",
+      "bdd100k_pilot_300",
+      "demo_profile_a_200",
+      "demo_profile_b_200",
+      "demo_profile_c_200",
       "extra_smoke_a",
       "drive_smoke",
       "drive_smoke_b",
@@ -2906,8 +2917,25 @@ function setCvatStatus(message, kind = "") {
   if (kind === "error") el.classList.add("cvat-status-error");
 }
 
+function resetCvatConnection() {
+  const link = $("btn-open-cvat-server");
+  link.removeAttribute("href");
+  link.classList.add("is-hidden");
+  setCvatStatus(t("cvat_not_connected"));
+}
+
 async function testCvatConnection() {
-  const baseUrl = ($("input-cvat-url")?.value || "http://localhost:8080").trim();
+  const urlInput = $("input-cvat-url");
+  const tokenInput = $("input-cvat-token");
+  const baseUrl = urlInput.value.trim();
+  const token = tokenInput.value.trim();
+  resetCvatConnection();
+  if (!baseUrl || !token) {
+    setCvatStatus(t("cvat_credentials_required"), "error");
+    (baseUrl ? tokenInput : urlInput).focus();
+    return;
+  }
+  const credentialsUnchanged = () => urlInput.value.trim() === baseUrl && tokenInput.value.trim() === token;
   const btn = $("btn-cvat-test");
   if (btn) btn.disabled = true;
   setCvatStatus("Testing CVAT connection...");

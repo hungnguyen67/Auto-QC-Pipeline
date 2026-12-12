@@ -232,11 +232,6 @@ app = FastAPI(title="T022 ORCA Web IDE", version="1.0.0")
 
 @app.on_event("startup")
 def _on_startup() -> None:
-    pilot_bundle = ROOT / "deploy_assets" / "bdd100k_pilot_300.tar.gz"
-    if pilot_bundle.is_file():
-        from scripts.prepare_render_pilot import main as prepare_render_pilot
-
-        prepare_render_pilot()
     _ensure_postgres_schema()
 if WEB_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
@@ -279,7 +274,7 @@ def _validate_allowed_dir(path_str: str) -> Optional[Path]:
 
 
 def _discover_presets() -> dict[str, dict[str, Any]]:
-    """Return the three supported mentor presets whose annotation files exist on disk."""
+    """Return available local demo/UAT presets whose required assets exist."""
     mentor_root = ROOT / "private" / "mentor_test"
     candidates = [
         {
@@ -310,29 +305,28 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "ins_seg_dir": None,
         },
         {
-            "id": "mentor_profile_c",
-            "label": "Profile C · Mentor Test (BDD100K + ins_seg)",
-            "profile": "bdd100k",
-            "dataset_format": "bdd100k",
-            "task_type": "combined",
-            "ann_path": mentor_root / "03_profile_c_bdd100k" / "annotations.json",
-            "images_dir": mentor_root / "03_profile_c_bdd100k" / "images",
-            "ins_seg_dir": mentor_root / "03_profile_c_bdd100k" / "ins_seg",
+            "id": "pilot_cvat_16",
+            "label": "Pilot nội bộ · CVAT (16 ảnh)",
+            "profile": "cvat_bbox_polygon_polyline",
+            "dataset_format": "cvat_xml",
+            "ann_path": ROOT / "data" / "work" / "pilot_cvat_real" / "annotations.xml",
+            "images_dir": ROOT / "data" / "work" / "pilot_cvat_real" / "images",
+            "ins_seg_dir": None,
+            "guideline_path": ROOT / "data" / "work" / "pilot_cvat_real" / "GUIDELINE_TEST1.docx",
+            "pilot_summary": "Manual 14/17 → Auto-QC + reviewer 16/17; 32 → 8 phút (4,00×).",
+            "pilot_overall_summary": "Gộp pilot 31 ảnh: 19/25 → 24/25 lỗi bắt trước cross-review; 52 → 15,5 phút (3,35×).",
         },
         {
-            "id": "bdd100k_pilot_300",
-            "label": "BDD100K · Pilot val 300 (seg; bbox proxy)",
-            "profile": "bdd100k_ins_seg_pilot",
-            "dataset_format": "bdd100k",
-            "task_type": "combined",
-            "ann_path": mentor_root / "08_bdd100k_pilot_300" / "annotations.json",
-            "images_dir": mentor_root / "08_bdd100k_pilot_300" / "images",
-            "ins_seg_dir": mentor_root / "08_bdd100k_pilot_300" / "ins_seg",
-            # The pilot's annotations.json already contains poly2d for every
-            # labeled object; those polygons drive segmentation QC and bbox
-            # alignment checks. Skip decoding duplicate PNG masks to keep the
-            # 300-frame run within the hosted request timeout.
-            "decode_ins_seg_masks": False,
+            "id": "pilot_segment_15",
+            "label": "Pilot nội bộ · Semantic Segmentation (15 ảnh)",
+            "profile": "cvat_semantic_seg",
+            "dataset_format": "cvat_xml",
+            "ann_path": ROOT / "data" / "work" / "pilot_segment" / "annotations.xml",
+            "images_dir": ROOT / "data" / "work" / "pilot_segment" / "images",
+            "ins_seg_dir": None,
+            "guideline_path": ROOT / "data" / "work" / "pilot_segment" / "GUIDELINE_PILOT_SEGMENT.docx",
+            "pilot_summary": "Manual 5/8 → Auto-QC + reviewer 8/8; 20 → 7,5 phút (2,67×).",
+            "pilot_overall_summary": "Gộp pilot 31 ảnh: 19/25 → 24/25 lỗi bắt trước cross-review; 52 → 15,5 phút (3,35×).",
         },
         {
             "id": "extra_smoke_a",
@@ -372,7 +366,13 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "ins_seg_dir": mentor_root / "07_profile_c_bdd100k" / "ins_seg",
         },
     ]
-    return {c["id"]: c for c in candidates if c["ann_path"].is_file()}
+    return {
+        c["id"]: c
+        for c in candidates
+        if c["ann_path"].is_file()
+        and c["images_dir"].is_dir()
+        and (c.get("guideline_path") is None or c["guideline_path"].is_file())
+    }
 
 
 def _cache_session_in_memory(session: CachedSession) -> None:
@@ -893,6 +893,9 @@ def get_presets() -> dict[str, Any]:
             "dataset_format": p["dataset_format"],
             "task_type": p.get("task_type", "combined"),
             "has_ins_seg": bool(p["ins_seg_dir"] is not None and p["ins_seg_dir"].is_dir()),
+            **({"guideline_name": p["guideline_path"].name} if p.get("guideline_path") else {}),
+            **({"pilot_summary": p["pilot_summary"]} if p.get("pilot_summary") else {}),
+            **({"pilot_overall_summary": p["pilot_overall_summary"]} if p.get("pilot_overall_summary") else {}),
         }
         for pid, p in _discover_presets().items()
     ]
@@ -945,63 +948,6 @@ async def post_run(
     _background_job_id: str = "",
 ) -> dict[str, Any]:
     """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
-    if preset_id.strip() == "bdd100k_pilot_300" and not _background_job_id:
-        import asyncio
-
-        job_id = uuid.uuid4().hex
-        with _RUN_JOB_LOCK:
-            pending_runs = sum(job["status"] == "running" for job in _RUN_JOB_CACHE.values())
-            if pending_runs >= MAX_PENDING_PILOT_RUNS:
-                raise HTTPException(
-                    status_code=429,
-                    detail="The BDD100K pilot queue is full. Try again after a run finishes.",
-                )
-            _RUN_JOB_CACHE[job_id] = {"status": "running"}
-            while len(_RUN_JOB_CACHE) > 16:
-                completed_id = next(
-                    (
-                        cached_id
-                        for cached_id, cached_job in _RUN_JOB_CACHE.items()
-                        if cached_job.get("status") != "running"
-                    ),
-                    None,
-                )
-                if completed_id is None:
-                    break
-                _RUN_JOB_CACHE.pop(completed_id)
-
-        def run_pilot_job() -> None:
-            try:
-                result_payload = asyncio.run(
-                    post_run(
-                        profile=profile,
-                        dataset_format=dataset_format,
-                        task_type=task_type,
-                        use_demo=use_demo,
-                        preset_id=preset_id,
-                        images_dir=images_dir,
-                        ins_seg_dir=ins_seg_dir,
-                        tolerance_px=tolerance_px,
-                        min_width_px=min_width_px,
-                        iou_error_threshold=iou_error_threshold,
-                        warn_ratio_hold_pct=warn_ratio_hold_pct,
-                        guideline_config=guideline_config,
-                        guideline_id=guideline_id,
-                        guideline_version=guideline_version,
-                        file=None,
-                        _background_job_id=job_id,
-                    )
-                )
-                job_state = {"status": "complete", "result": result_payload}
-            except Exception as exc:
-                job_state = {"status": "failed", "detail": str(exc)}
-            with _RUN_JOB_LOCK:
-                _RUN_JOB_CACHE[job_id] = job_state
-                _RUN_JOB_CACHE.move_to_end(job_id)
-
-        _RUN_JOB_EXECUTOR.submit(run_pilot_job)
-        return {"job_id": job_id, "status": "running"}
-
     base_cfg = load_config(CONFIG_PATH)
     guideline_config_json = guideline_config.strip()
     guideline_id = guideline_id.strip()
@@ -1044,6 +990,20 @@ async def post_run(
         profile = preset["profile"]
         dataset_format = preset["dataset_format"]
         task_type = preset.get("task_type", "combined")
+        if not guideline_config_json and preset.get("guideline_path") is not None:
+            try:
+                preset_guideline = parse_guideline_document(
+                    preset["guideline_path"].name,
+                    preset["guideline_path"].read_bytes(),
+                )
+                preset_cfg = _merge_guideline_config(base_cfg, preset_guideline["qc_config"])
+            except (GuidelineImportError, ValueError) as exc:
+                raise HTTPException(status_code=500, detail=f"Bundled preset guideline is invalid: {exc}") from exc
+            if preset_cfg.dataset["profile"] != profile or preset_cfg.dataset["format"] != dataset_format:
+                raise HTTPException(status_code=500, detail="Bundled preset guideline does not match its dataset.")
+            base_cfg = preset_cfg
+            guideline_id = preset_guideline["id"]
+            guideline_version = preset_guideline["version"]
         if guideline_config_json and (
             profile != base_cfg.dataset["profile"] or dataset_format != base_cfg.dataset["format"]
         ):
@@ -1440,11 +1400,14 @@ def post_cvat_test(
     body: CVATConnectionRequest,
     x_cvat_token: Optional[str] = Header(default=None, alias="X-CVAT-Token"),
 ) -> dict[str, Any]:
-    """Verify read-only connectivity to a local CVAT server."""
+    """Verify read-only connectivity and authenticate the supplied CVAT token."""
     _ensure_cvat_enabled()
-    token = _resolve_cvat_token(x_cvat_token)
+    token = (x_cvat_token or "").strip()
+    if not token:
+        raise HTTPException(status_code=400, detail="CVAT API Token is required.")
     try:
         with CVATLocalClient(base_url=body.base_url, token=token) as cvat_client:
+            cvat_client.verify_authentication()
             info = cvat_client.check_connection()
             normalized_url = cvat_client.base_url
     except CVATForbiddenHostError as exc:
