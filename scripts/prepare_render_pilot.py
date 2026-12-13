@@ -1,27 +1,36 @@
-"""Unpack the two internal demo pilots during Render builds."""
+"""Unpack the three 200-image benchmark v2 UAT profiles during Render builds."""
 from __future__ import annotations
 
+import shutil
 import tarfile
 from pathlib import Path, PurePosixPath
 
-
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "deploy_assets" / "pilot_31_frames.tar.gz"
+ARCHIVE = ROOT / "deploy_assets" / "benchmark_v2_profiles_200.tar.gz"
 DESTINATION = ROOT / "data" / "work"
-REQUIRED_FILES = {
-    "pilot_cvat_real/annotations.xml",
-    "pilot_cvat_real/GUIDELINE_TEST1.docx",
-    "pilot_segment/annotations.xml",
-    "pilot_segment/GUIDELINE_PILOT_SEGMENT.docx",
+DATASETS = {
+    "profile a/det_200_cvat": ("annotations.xml", "GUIDELINE_PROFILE_A_200.docx"),
+    "profile b/seg_200": ("annotations.xml", "GUIDELINE_SEG_200.docx"),
+    "profile c/det_200": ("annotations.json", "GUIDELINE_DET_200.docx"),
 }
 
 
+def _ready() -> bool:
+    for relative, required in DATASETS.items():
+        base = DESTINATION / "benchmark v2" / relative
+        if not all((base / name).is_file() for name in required):
+            return False
+        if sum(1 for p in (base / "images").glob("*") if p.is_file()) != 200:
+            return False
+    return True
+
+
 def main() -> int:
-    if all((DESTINATION / relative).is_file() for relative in REQUIRED_FILES):
-        print(f"Internal demo pilots already prepared: {DESTINATION}")
+    if _ready():
+        print("Benchmark v2 200-image profiles already prepared.")
         return 0
     if not ARCHIVE.is_file():
-        raise FileNotFoundError(f"Render demo pilot bundle missing: {ARCHIVE}")
+        raise FileNotFoundError(f"Benchmark v2 demo bundle missing: {ARCHIVE}")
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     destination_root = DESTINATION.resolve()
@@ -29,7 +38,7 @@ def main() -> int:
         for member in bundle.getmembers():
             relative = PurePosixPath(member.name)
             if relative.is_absolute() or ".." in relative.parts or not relative.parts:
-                raise ValueError(f"Unsafe path in BDD100K bundle: {member.name}")
+                raise ValueError(f"Unsafe path in benchmark bundle: {member.name}")
             target = (DESTINATION / Path(*relative.parts)).resolve()
             if not target.is_relative_to(destination_root):
                 raise ValueError(f"Bundle path escapes destination: {member.name}")
@@ -37,18 +46,23 @@ def main() -> int:
                 target.mkdir(parents=True, exist_ok=True)
                 continue
             if not member.isfile():
-                raise ValueError(f"Unsupported entry in BDD100K bundle: {member.name}")
+                raise ValueError(f"Unsupported entry in benchmark bundle: {member.name}")
             target.parent.mkdir(parents=True, exist_ok=True)
             source = bundle.extractfile(member)
             if source is None:
-                raise ValueError(f"Cannot read BDD100K bundle entry: {member.name}")
+                raise ValueError(f"Cannot read benchmark bundle entry: {member.name}")
             with source, target.open("wb") as output:
-                output.write(source.read())
+                shutil.copyfileobj(source, output)
 
-    missing = [relative for relative in REQUIRED_FILES if not (DESTINATION / relative).is_file()]
-    if missing:
-        raise RuntimeError(f"Demo pilot bundle is incomplete: {', '.join(sorted(missing))}")
-    print(f"Prepared internal demo pilots: {DESTINATION}")
+    # Profile A and C use the same 200 image files in benchmark v2.
+    image_a = DESTINATION / "benchmark v2" / "profile a" / "det_200_cvat" / "images"
+    image_c = DESTINATION / "benchmark v2" / "profile c" / "det_200" / "images"
+    if not image_c.exists():
+        shutil.copytree(image_a, image_c)
+
+    if not _ready():
+        raise RuntimeError("Benchmark v2 bundle must contain all three annotations, guidelines, and 200 images per profile.")
+    print("Prepared benchmark v2 UAT profiles A/B/C (200 images each).")
     return 0
 
 

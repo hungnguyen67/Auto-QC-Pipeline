@@ -2389,11 +2389,11 @@ function syncPresetControls() {
       const guide = preset.guideline_name
         ? `<br><span class="mono">Guideline đi kèm: ${escapeHtml(preset.guideline_name)}</span>`
         : "";
-      const pilotSummary = preset.pilot_summary
-        ? `<br><span>${escapeHtml(preset.pilot_summary)}</span><br><span class="mono">${escapeHtml(preset.pilot_overall_summary || "")}</span>`
+      const presetSummary = preset.preset_summary
+        ? `<br><span>${escapeHtml(preset.preset_summary)}</span>`
         : "";
       previewEl.innerHTML =
-        `<span><strong>${escapeHtml(profileName)}</strong> · ${escapeHtml(fmt)} · ${escapeHtml(task)}</span>${guide}${pilotSummary}`;
+        `<span><strong>${escapeHtml(profileName)}</strong> · ${escapeHtml(fmt)} · ${escapeHtml(task)}</span>${guide}${presetSummary}`;
       previewEl.classList.remove("is-hidden");
     }
   }
@@ -2632,6 +2632,8 @@ async function restoreLastRun() {
       "mentor_profile_b",
       "mentor_profile_c",
       "bdd100k_pilot_300",
+      "pilot_cvat_16",
+      "pilot_segment_15",
       "demo_profile_a_200",
       "demo_profile_b_200",
       "demo_profile_c_200",
@@ -3740,7 +3742,11 @@ async function loadPresets() {
     const resp = await fetch("/api/presets");
     if (!resp.ok) return;
     const data = await resp.json();
-    const presetOrder = ["pilot_cvat_16", "pilot_segment_15"];
+    const presetOrder = [
+      "benchmark_v2_profile_a_200",
+      "benchmark_v2_profile_b_200",
+      "benchmark_v2_profile_c_200",
+    ];
     const presets = (Array.isArray(data.presets) ? data.presets : [])
       .filter((preset) => presetOrder.includes(preset.id));
     presets.sort((a, b) => presetOrder.indexOf(a.id) - presetOrder.indexOf(b.id));
