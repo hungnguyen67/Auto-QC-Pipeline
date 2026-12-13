@@ -1,0 +1,26 @@
+[Unit]
+Description=T022 ORCA FastAPI service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=t022
+Group=t022
+WorkingDirectory=/opt/t022/app
+EnvironmentFile=/etc/t022/t022.env
+ExecStartPre=/opt/t022/app/.venv/bin/python -m alembic upgrade head
+ExecStart=/opt/t022/app/.venv/bin/uvicorn app.orca_server:app --host 127.0.0.1 --port 8000 --workers 1
+Restart=on-failure
+RestartSec=5
+UMask=0027
+
+# Keep the app below 80% of the VPS's 2 GiB RAM, leaving headroom for Ubuntu.
+MemoryAccounting=yes
+MemoryHigh=1400M
+MemoryMax=1600M
+MemorySwapMax=0
+OOMPolicy=kill
+
+[Install]
+WantedBy=multi-user.target
