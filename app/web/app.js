@@ -2719,13 +2719,24 @@ async function runQC({ silent = false } = {}) {
     });
     if (!resp.ok) {
       let detail = `HTTP ${resp.status}`;
+      let errBody = null;
       try {
-        const errBody = await resp.json();
+        errBody = await resp.json();
         detail = errBody.detail || detail;
       } catch (_) {
         // ignore JSON parse errors
       }
-      showToast(`Run QC failed: ${detail}`, "error");
+      if (resp.status === 429 && detail?.code === "QC_RUN_LIMIT") {
+        const retryAfter = Math.max(1, Number(detail.retry_after_seconds) || 1);
+        showToast(
+          state.lang === "vi"
+            ? `Đã chạy tối đa ${detail.limit} lượt QC trong ${detail.window_seconds} giây. Bạn có thể chạy tiếp sau ${retryAfter} giây.`
+            : `QC limit reached: ${detail.limit} runs per ${detail.window_seconds} seconds. Try again in ${retryAfter} seconds.`,
+          "error",
+        );
+      } else {
+        showToast(`Run QC failed: ${typeof detail === "string" ? detail : JSON.stringify(detail)}`, "error");
+      }
       return;
     }
 

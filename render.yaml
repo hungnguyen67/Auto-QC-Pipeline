@@ -18,6 +18,10 @@ services:
         value: "3"
       - key: T022_MAX_PENDING_PILOT_RUNS
         value: "2"
+      - key: T022_MAX_QC_RUNS_PER_WINDOW
+        value: "3"
+      - key: T022_QC_RUN_WINDOW_SECONDS
+        value: "60"
       - key: ORCA_ALLOW_CVAT
         value: "1"
       - key: CVAT_ALLOW_PUBLIC_HTTPS
