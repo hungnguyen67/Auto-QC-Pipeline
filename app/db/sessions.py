@@ -205,6 +205,14 @@ def _gate_exit_code(gate_decision: str) -> int:
     return 0
 
 
+def _execute_many(conn: Any, query: str, rows: list[tuple[Any, ...]]) -> None:
+    """Send repeated row inserts through one cursor so psycopg can pipeline them."""
+    if not rows:
+        return
+    with conn.cursor() as cursor:
+        cursor.executemany(query, rows)
+
+
 def save_session(
     pool: ConnectionPool,
     session: CachedSession,
@@ -260,6 +268,8 @@ def save_session(
                 ),
             )
 
+            asset_blob_rows: list[tuple[str, int, bytes]] = []
+            frame_rows: list[tuple[Any, ...]] = []
             seen_shas: set[str] = set()
             for frame_idx, frame in enumerate(session.frames):
                 asset_sha256: Optional[str] = None
@@ -269,11 +279,7 @@ def save_session(
                         payload = img_path.read_bytes()
                         asset_sha256 = hashlib.sha256(payload).hexdigest()
                         if asset_sha256 not in seen_shas:
-                            conn.execute(
-                                "INSERT INTO asset_blobs (sha256, size_bytes, payload) "
-                                "VALUES (%s, %s, %s) ON CONFLICT (sha256) DO NOTHING",
-                                (asset_sha256, len(payload), payload),
-                            )
+                            asset_blob_rows.append((asset_sha256, len(payload), payload))
                             seen_shas.add(asset_sha256)
 
                 actual_wh = (
@@ -282,11 +288,7 @@ def save_session(
                     else None
                 )
                 serialized_anns = [serialize_annotation(ann) for ann in frame.annotations]
-                conn.execute(
-                    "INSERT INTO qc_frames ("
-                    "  project_id, session_id, frame_idx, frame_id, width, height, "
-                    "  frame_attributes, image_load_error, actual_size_wh, asset_sha256, annotations"
-                    ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                frame_rows.append(
                     (
                         project_id,
                         session.session_id,
@@ -302,14 +304,25 @@ def save_session(
                     ),
                 )
 
+            _execute_many(
+                conn,
+                "INSERT INTO asset_blobs (sha256, size_bytes, payload) "
+                "VALUES (%s, %s, %s) ON CONFLICT (sha256) DO NOTHING",
+                asset_blob_rows,
+            )
+            _execute_many(
+                conn,
+                "INSERT INTO qc_frames ("
+                "  project_id, session_id, frame_idx, frame_id, width, height, "
+                "  frame_attributes, image_load_error, actual_size_wh, asset_sha256, annotations"
+                ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                frame_rows,
+            )
+
+            finding_rows: list[tuple[Any, ...]] = []
             for finding_idx, err in enumerate(session.result.errors):
                 lane = classify_lane(err, triage_rules)
-                conn.execute(
-                    "INSERT INTO qc_findings ("
-                    "  project_id, session_id, finding_idx, frame_id, annotation_id, "
-                    "  related_annotation_id, class_name, error_type, severity, qc_category, "
-                    "  cvat_issue_type, lane, guideline_ref, message, location, metrics"
-                    ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                finding_rows.append(
                     (
                         project_id,
                         session.session_id,
@@ -329,6 +342,16 @@ def save_session(
                         Jsonb(_json_safe(err.metrics)),
                     ),
                 )
+
+            _execute_many(
+                conn,
+                "INSERT INTO qc_findings ("
+                "  project_id, session_id, finding_idx, frame_id, annotation_id, "
+                "  related_annotation_id, class_name, error_type, severity, qc_category, "
+                "  cvat_issue_type, lane, guideline_ref, message, location, metrics"
+                ") VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                finding_rows,
+            )
 
             conn.execute(
                 "UPDATE qc_runs SET published = true WHERE project_id = %s AND session_id = %s",
