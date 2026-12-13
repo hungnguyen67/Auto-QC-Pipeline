@@ -26,7 +26,7 @@ import httpx
 import numpy as np
 import pandas as pd
 import uvicorn
-from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -92,26 +92,19 @@ MAX_PENDING_PILOT_RUNS = max(1, int(os.environ.get("T022_MAX_PENDING_PILOT_RUNS"
 MAX_QC_RUNS_PER_WINDOW = max(1, int(os.environ.get("T022_MAX_QC_RUNS_PER_WINDOW", "3" if ON_RENDER else "128")))
 QC_RUN_WINDOW_SECONDS = max(1, int(os.environ.get("T022_QC_RUN_WINDOW_SECONDS", "60")))
 DEPLOY_COMMIT = os.environ.get("RENDER_GIT_COMMIT")
-_QC_RUN_TIMES: dict[str, deque[float]] = {}
+_QC_RUN_TIMES: deque[float] = deque()
 _QC_RUN_LIMIT_LOCK = threading.Lock()
 
 
-def _enforce_qc_run_limit(request: Request) -> None:
-    """Limit accepted QC runs per client over a rolling time window."""
-    forwarded_for = request.headers.get("x-forwarded-for", "")
-    client_ip = (
-        request.headers.get("cf-connecting-ip", "").strip()
-        or (forwarded_for.split(",", 1)[0].strip() if forwarded_for else "")
-        or (request.client.host if request.client else "unknown")
-    )
+def _enforce_qc_run_limit() -> None:
+    """Limit accepted QC runs across the whole server over a rolling time window."""
     now = time.monotonic()
     with _QC_RUN_LIMIT_LOCK:
-        attempts = _QC_RUN_TIMES.setdefault(client_ip, deque())
         cutoff = now - QC_RUN_WINDOW_SECONDS
-        while attempts and attempts[0] <= cutoff:
-            attempts.popleft()
-        if len(attempts) >= MAX_QC_RUNS_PER_WINDOW:
-            retry_after = max(1, math.ceil(QC_RUN_WINDOW_SECONDS - (now - attempts[0])))
+        while _QC_RUN_TIMES and _QC_RUN_TIMES[0] <= cutoff:
+            _QC_RUN_TIMES.popleft()
+        if len(_QC_RUN_TIMES) >= MAX_QC_RUNS_PER_WINDOW:
+            retry_after = max(1, math.ceil(QC_RUN_WINDOW_SECONDS - (now - _QC_RUN_TIMES[0])))
             raise HTTPException(
                 status_code=429,
                 detail={
@@ -122,17 +115,7 @@ def _enforce_qc_run_limit(request: Request) -> None:
                 },
                 headers={"Retry-After": str(retry_after)},
             )
-        attempts.append(now)
-
-    # Remove idle client buckets so the limiter does not grow without bound.
-    if len(_QC_RUN_TIMES) > 4096:
-        with _QC_RUN_LIMIT_LOCK:
-            expired_before = time.monotonic() - QC_RUN_WINDOW_SECONDS
-            for key, values in list(_QC_RUN_TIMES.items()):
-                while values and values[0] <= expired_before:
-                    values.popleft()
-                if not values:
-                    _QC_RUN_TIMES.pop(key, None)
+        _QC_RUN_TIMES.append(now)
 
 
 @dataclass
@@ -960,7 +943,6 @@ def download_guideline_template() -> FileResponse:
 
 @app.post("/api/run")
 async def post_run(
-    request: Request,
     profile: str = Form("cvat_bbox_polygon_polyline"),
     dataset_format: str = Form("cvat_xml"),
     task_type: str = Form("combined"),
@@ -979,7 +961,7 @@ async def post_run(
     _background_job_id: str = "",
 ) -> dict[str, Any]:
     """Execute Auto-QC on a preset, demo data, or an uploaded annotation file and cache the session."""
-    _enforce_qc_run_limit(request)
+    _enforce_qc_run_limit()
     base_cfg = load_config(CONFIG_PATH)
     guideline_config_json = guideline_config.strip()
     guideline_id = guideline_id.strip()

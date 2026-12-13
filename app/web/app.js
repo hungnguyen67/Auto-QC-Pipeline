@@ -2730,8 +2730,8 @@ async function runQC({ silent = false } = {}) {
         const retryAfter = Math.max(1, Number(detail.retry_after_seconds) || 1);
         showToast(
           state.lang === "vi"
-            ? `Đã chạy tối đa ${detail.limit} lượt QC trong ${detail.window_seconds} giây. Bạn có thể chạy tiếp sau ${retryAfter} giây.`
-            : `QC limit reached: ${detail.limit} runs per ${detail.window_seconds} seconds. Try again in ${retryAfter} seconds.`,
+            ? `Toàn hệ thống đã chạy tối đa ${detail.limit} lượt QC trong ${detail.window_seconds} giây. Vui lòng chờ ${retryAfter} giây rồi thử lại.`
+            : `The server has reached its limit of ${detail.limit} QC runs per ${detail.window_seconds} seconds. Try again in ${retryAfter} seconds.`,
           "error",
         );
       } else {
