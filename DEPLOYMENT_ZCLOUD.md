@@ -22,7 +22,7 @@ install -d -o t022 -g t022 -m 0750 /opt/t022 /etc/t022
 Deploy the `codex/zcloud-vps-deploy` branch into `/opt/t022`, then install its Python dependencies:
 
 ```bash
-sudo -u t022 git clone --branch codex/zcloud-vps-deploy --single-branch <REPOSITORY_URL> /opt/t022/app
+sudo -u t022 git clone --branch codex/zcloud-vps-deploy-render --single-branch <REPOSITORY_URL> /opt/t022/app
 sudo -u t022 python3 -m venv /opt/t022/app/.venv
 sudo -u t022 /opt/t022/app/.venv/bin/pip install --no-cache-dir -r /opt/t022/app/requirements.txt
 ```
