@@ -313,7 +313,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "images_dir": ROOT / "data" / "work" / "benchmark v2" / "profile a" / "det_200_cvat" / "images",
             "ins_seg_dir": None,
             "guideline_path": ROOT / "data" / "work" / "benchmark v2" / "profile a" / "det_200_cvat" / "GUIDELINE_PROFILE_A_200.docx",
-            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 200 \u1ea3nh \u00b7 benchmark v2; kh\u00f4ng ph\u1ea3i pilot 31 frame.",
+            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 benchmark v2 \u00b7 200 \u1ea3nh/profile.",
         },
         {
             "id": "benchmark_v2_profile_b_200",
@@ -324,7 +324,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "images_dir": ROOT / "data" / "work" / "benchmark v2" / "profile b" / "seg_200" / "images",
             "ins_seg_dir": None,
             "guideline_path": ROOT / "data" / "work" / "benchmark v2" / "profile b" / "seg_200" / "GUIDELINE_SEG_200.docx",
-            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 200 \u1ea3nh \u00b7 benchmark v2; kh\u00f4ng ph\u1ea3i pilot 31 frame.",
+            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 benchmark v2 \u00b7 200 \u1ea3nh/profile.",
         },
         {
             "id": "benchmark_v2_profile_c_200",
@@ -336,7 +336,7 @@ def _discover_presets() -> dict[str, dict[str, Any]]:
             "images_dir": ROOT / "data" / "work" / "benchmark v2" / "profile c" / "det_200" / "images",
             "ins_seg_dir": None,
             "guideline_path": ROOT / "data" / "work" / "benchmark v2" / "profile c" / "det_200" / "GUIDELINE_DET_200.docx",
-            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 200 \u1ea3nh \u00b7 benchmark v2; kh\u00f4ng ph\u1ea3i pilot 31 frame.",
+            "preset_summary": "UAT m\u00f4 ph\u1ecfng \u00b7 benchmark v2 \u00b7 200 \u1ea3nh/profile.",
         },
         {
             "id": "extra_smoke_a",
