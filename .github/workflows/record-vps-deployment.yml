@@ -19,9 +19,11 @@ jobs:
     steps:
       - name: Create successful deployment record
         uses: actions/github-script@v7
+        env:
+          VPS_SHA: ${{ inputs.deployed_sha }}
         with:
           script: |
-            const ref = core.getInput('deployed_sha').trim();
+            const ref = process.env.VPS_SHA?.trim() || '';
             if (!/^[0-9a-f]{40}$/i.test(ref)) {
               throw new Error('Enter the full 40-character commit SHA running on the VPS.');
             }
