@@ -1,0 +1,39 @@
+name: Record VPS deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  deployments: write
+  contents: read
+
+jobs:
+  record:
+    name: Record VPS production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create successful deployment record
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const deployment = await github.rest.repos.createDeployment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              ref: context.sha,
+              task: 'deploy',
+              auto_merge: false,
+              required_contexts: [],
+              environment: 'VPS production',
+              description: 'Production site deployed on ZCloud VPS',
+              transient_environment: false,
+              production_environment: true
+            });
+
+            await github.rest.repos.createDeploymentStatus({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              deployment_id: deployment.data.id,
+              state: 'success',
+              environment_url: 'https://t022-demo.duckdns.org',
+              description: 'Running on ZCloud VPS'
+            });
