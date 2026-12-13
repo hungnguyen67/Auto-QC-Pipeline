@@ -2631,8 +2631,6 @@ async function restoreLastRun() {
       "mentor_profile_a",
       "mentor_profile_b",
       "mentor_profile_c",
-      "benchmark_v2_profile_b_200",
-      "benchmark_v2_profile_c_200",
       "bdd100k_pilot_300",
       "pilot_cvat_16",
       "pilot_segment_15",
@@ -3755,7 +3753,11 @@ async function loadPresets() {
     const resp = await fetch("/api/presets");
     if (!resp.ok) return;
     const data = await resp.json();
-    const presetOrder = ["benchmark_v2_profile_a_200"];
+    const presetOrder = [
+      "benchmark_v2_profile_a_200",
+      "benchmark_v2_profile_b_200",
+      "benchmark_v2_profile_c_200",
+    ];
     const presets = (Array.isArray(data.presets) ? data.presets : [])
       .filter((preset) => presetOrder.includes(preset.id));
     presets.sort((a, b) => presetOrder.indexOf(a.id) - presetOrder.indexOf(b.id));

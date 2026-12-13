@@ -1,4 +1,4 @@
-"""Unpack the benchmark v2 Profile A 200-image UAT during Render builds."""
+"""Unpack the three benchmark v2 200-image UAT datasets during deployment."""
 from __future__ import annotations
 
 import shutil
@@ -6,10 +6,12 @@ import tarfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "deploy_assets" / "benchmark_v2_profile_a_200.tar.gz"
+ARCHIVE = ROOT / "deploy_assets" / "benchmark_v2_3x200.tar.gz"
 DESTINATION = ROOT / "data" / "work"
 DATASETS = {
     "profile a/det_200_cvat": ("annotations.xml", "GUIDELINE_PROFILE_A_200.docx"),
+    "profile b/seg_200": ("annotations.xml", "GUIDELINE_SEG_200.docx"),
+    "profile c/det_200": ("annotations.json", "GUIDELINE_DET_200.docx"),
 }
 
 
@@ -23,48 +25,9 @@ def _ready() -> bool:
     return True
 
 
-def _remove_path(path: Path) -> None:
-    if path.is_symlink():
-        path.unlink()
-    elif path.is_dir():
-        shutil.rmtree(path)
-    elif path.exists():
-        path.unlink()
-
-
-def _cleanup_legacy_data() -> None:
-    for path in (ROOT / "private", ROOT / "data" / "raw", ROOT / "data" / "reports"):
-        _remove_path(path)
-
-    if DESTINATION.is_dir():
-        for child in DESTINATION.iterdir():
-            if child.name != "benchmark v2":
-                _remove_path(child)
-
-    benchmark_root = DESTINATION / "benchmark v2"
-    if benchmark_root.is_dir():
-        for child in benchmark_root.iterdir():
-            if child.name != "profile a":
-                _remove_path(child)
-
-    profile_root = benchmark_root / "profile a"
-    if profile_root.is_dir():
-        for child in profile_root.iterdir():
-            if child.name != "det_200_cvat":
-                _remove_path(child)
-
-    profile_a = profile_root / "det_200_cvat"
-    if profile_a.is_dir():
-        keep = {"annotations.xml", "GUIDELINE_PROFILE_A_200.docx", "images"}
-        for child in profile_a.iterdir():
-            if child.name not in keep:
-                _remove_path(child)
-
-
 def main() -> int:
-    _cleanup_legacy_data()
     if _ready():
-        print("Benchmark v2 Profile A (200 images) already prepared.")
+        print("All three benchmark v2 datasets (200 images each) are already prepared.")
         return 0
     if not ARCHIVE.is_file():
         raise FileNotFoundError(f"Benchmark v2 Profile A bundle missing: {ARCHIVE}")
@@ -92,8 +55,8 @@ def main() -> int:
                 shutil.copyfileobj(source, output)
 
     if not _ready():
-        raise RuntimeError("Benchmark v2 Profile A bundle must contain its annotation, guideline, and 200 images.")
-    print("Prepared benchmark v2 Profile A UAT (200 images).")
+        raise RuntimeError("Each benchmark v2 bundle must contain its annotation, guideline, and 200 images.")
+    print("Prepared benchmark v2 UAT datasets: Profile A, Profile B, and Profile C (200 images each).")
     return 0
 
 

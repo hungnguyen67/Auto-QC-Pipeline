@@ -9,6 +9,7 @@ User=t022
 Group=t022
 WorkingDirectory=/opt/t022/app
 EnvironmentFile=/etc/t022/t022.env
+ExecStartPre=/opt/t022/app/.venv/bin/python /opt/t022/app/scripts/prepare_render_benchmark.py
 ExecStartPre=/opt/t022/app/.venv/bin/python -m alembic upgrade head
 ExecStart=/opt/t022/app/.venv/bin/uvicorn app.orca_server:app --host 127.0.0.1 --port 8000 --workers 1
 Restart=on-failure
