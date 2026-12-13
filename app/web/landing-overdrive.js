@@ -1374,8 +1374,12 @@
 
   window.addEventListener("landing:ready", bootOverdrive);
   if (document.body?.classList.contains("mode-landing")) {
-    window.addEventListener("DOMContentLoaded", () => {
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", () => {
+        window.setTimeout(bootOverdrive, 40);
+      });
+    } else {
       window.setTimeout(bootOverdrive, 40);
-    });
+    }
   }
 })();
