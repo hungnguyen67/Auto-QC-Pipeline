@@ -1,78 +1,94 @@
-# Kịch bản Thuyết trình Demo Day — 4 Phút (`ORCA Web IDE`)
+# Kịch bản Thuyết trình Demo Day — 4 Phút (`T022 Auto-QC`)
 
-> **Mục tiêu:** Trình bày ngắn gọn, trực quan, đúng 4 phút giá trị của **T022 — AutoQC (ORCA Web IDE)**: kiểm tra chất lượng nhãn tự động trước khi giao nộp, giúp giảm vòng trả `rejected` trên CVAT mà vẫn giữ nguyên 100% tính toàn vẹn dữ liệu gốc (**Read-Only**).
+> **Mục tiêu:** Trình bày trực quan, đúng 4 phút giá trị cốt lõi của **T022 Auto-QC** (*Observatory Coordinate Atlas*): kiểm định chất lượng nhãn tiền nộp **Rule-Based** cho **CVAT (`cohort-5a`)** và **BDD100K**, kết hợp quy trình **3 vai trò (QC — Lead — Annotator)**, **Hermes Copilot (Read-Only)** và kết nối **CVAT Jobs Hub**, giúp loại bỏ vòng trả `rejected` mà vẫn giữ **100% Read-Only** dữ liệu gốc.
 
 ---
 
 ## Chuẩn bị trước khi lên sân khấu (30 giây)
 
-1. Mở terminal tại thư mục gốc dự án và chạy lệnh duy nhất:
-   ```powershell
-   python scripts/run_demo.py
-   ```
-   Lệnh này tự khởi động FastAPI + `uvicorn` tại `http://127.0.0.1:8000` và tự mở trình duyệt.
-2. Kiểm tra dropdown **Demo Preset** đã sẵn sàng các gói:
-   - `Profile A · Mentor Test (Urban)` (hoặc `Profile A · Built-in Demo Sample`)
-   - `Profile B · Mentor Test (SemSeg)`
-   - `Profile C · Mentor Test (BDD100K + ins_seg)`
+1. **Chọn môi trường demo:**
+   - **Bản Deploy Public (khuyến nghị khi trình chiếu):** Mở **`https://t022-demo.duckdns.org/`** *(nếu chưa redeploy bản vá Landing ở PR #10, mở thẳng **`https://t022-demo.duckdns.org/?role`**)*.
+   - **Hoặc chạy cục bộ:** Mở terminal tại thư mục gốc dự án và chạy:
+     ```bash
+     .venv/bin/python scripts/run_demo.py --no-browser --port 8000
+     ```
+2. Mở sẵn tab trình duyệt ở chế độ **Incognito / Ctrl+Shift+R** tại `https://t022-demo.duckdns.org/` (hoặc `http://127.0.0.1:8000/`).
+3. Kiểm tra nhanh các yếu tố demo đã sẵn sàng:
+   - **3 UAT Presets** trong ngăn kéo **Bộ dữ liệu & Presets**:
+     - `Profile A · Mentor Test (Urban)` (hoặc `Profile A · Built-in Demo Sample`)
+     - `Profile B · Mentor Test (SemSeg)`
+     - `Profile C · Mentor Test (BDD100K + ins_seg)`
+   - Trên `/?role=Lead`, nếu hộp thư ca khó đang trống, dùng nút 1 chạm **`Tải ca mẫu demo`** trước hoặc ngay trên sân khấu.
+   - *(Tùy chọn)* Nếu demo **Hermes Live LLM** (`HERMES · qwen/qwen3.8-27b`), đảm bảo `~/.hermes/config.yaml` hoặc `HERMES_API_KEY` đã nạp; nếu không, hệ thống tự chạy fallback tất định (`HERMES · LOCAL`) không lỗi.
 
 ---
 
 ## Kịch bản chi tiết từng mốc thời gian
 
-### 1. `0:00 – 0:30` (30 giây) — Bối cảnh & Nỗi đau thực tế
+### 1. `0:00 – 0:30` (30 giây) — Bối cảnh, Nỗi đau & Landing Page tương tác
+- **Thao tác màn hình:**
+  1. Đứng tại **Landing Page (`https://t022-demo.duckdns.org/` hoặc `http://127.0.0.1:8000/`)** — kéo nhẹ hộp nhãn trên khung ảnh mẫu `hero-frame.jpg` (`G01_B001.jpg`) để thấy tem trạng thái `Rework` phản hồi trực tiếp.
+  2. Bấm nút **`Vào ứng dụng` (`Enter App`)** để chuyển sang màn hình **Chọn vai trò (`/?role`)** gồm 3 bàn làm việc: **QC**, **Annotator**, **Lead** → chọn **QC (`/?role=QC`)**.
 - **Lời nói gợi ý:**
-  > *"Trong dự án gán nhãn dữ liệu giao thông trên CVAT (`cohort-5a`), nhóm tụi em nhận thấy rất nhiều batch bị reviewer trả `rejected` không phải vì sai ngữ nghĩa, mà vì những lỗi kỹ thuật rất nhỏ: BBox tràn mép ảnh, polygon tự cắt dạng hình nơ (bowtie), thiếu thuộc tính `occluded`, hay mask và box không khớp nhau. Kiểm tra thủ công từng frame tốn hàng giờ và rất dễ sót. Vì vậy tụi em xây dựng **ORCA** — cổng kiểm tra chất lượng tự động (AutoQC) chạy cục bộ trước khi nộp bài."*
-- **Điểm nhấn:** Nêu rõ vấn đề vòng trả `rejected` trên CVAT `cohort-5a` do lỗi hình học/schema.
+  > *"Trong dự án gán nhãn giao thông trên CVAT (`cohort-5a`), rất nhiều batch bị trả `rejected` không phải vì sai ngữ nghĩa, mà vì những lỗi kỹ thuật nhỏ dễ sót bằng mắt: BBox tràn biên, polygon tự cắt dạng hình nơ (bowtie), thiếu `occluded`, hay mask–box lệch nhau. Nhóm tụi em xây dựng **T022 Auto-QC** — hệ thống pre-flight kiểm tra 100% tất định, Read-Only tuyệt đối trước khi Annotator bấm Finish the job."*
 
 ---
 
-### 2. `0:30 – 2:30` (2 phút) — Demo trực tiếp trên ORCA Web IDE
+### 2. `0:30 – 2:15` (1 phút 45 giây) — Luồng QC (`/?role=QC`): Quét Preset, Quick-Peek & Soi lỗi
 
-#### Bước 2.1: Profile A — CVAT Urban (`0:30 – 1:45`)
-1. Trên **ORCA Web IDE** (`http://127.0.0.1:8000`), chọn **Demo Preset** → `Profile A · Mentor Test (Urban)` (hoặc `Profile A · Built-in Demo Sample`) rồi bấm **Load & Run Preset**.
-2. Chỉ vào thanh **Gate Decision**: hệ thống trả về **`REWORK`** (ví dụ gói Mentor Profile A: `6 ERROR`, `2 WARNING`).
-3. Chọn frame lỗi polygon tự cắt (`POLYGON_SELF_INTERSECTION`, ảnh `A03`):
-   - Chỉ trực tiếp vào **dấu `+` đỏ** tại tọa độ tự cắt `(420, 510)` trên ảnh overlay.
-   - Bật/chỉ vào **viền xanh lá (bản sửa xem trước)** tách polygon hình nơ thành 2 tam giác hợp lệ — giúp annotator thấy ngay cách sửa mà **file gốc vẫn Read-only 100%**.
-4. Bấm nút **Copy** ở mục **Issue Payload** (`JSON` / `Markdown`) để cho thấy nội dung lỗi có sẵn `frame_id`, `annotation_id`, tọa độ để dán thẳng lên CVAT Issue.
-5. Chuyển sang cơ chế duyệt cảnh báo: tick xác nhận các `WARNING` hợp lệ (ví dụ xe `car` có `occluded="1"` ở `A01`, hoặc `truncated` tại biên), giải thích khi không còn `ERROR` và `WARNING` đã được duyệt dưới ngưỡng `warn_ratio_hold`, Gate tự chuyển từ `HOLD`/`REWORK` sang **`RELEASE`**.
+#### Bước 2.1: Nạp Preset & Tổng quan Chronometer (`0:30 – 1:15`)
+1. Trên **QC Desk (`/?role=QC`)**, bấm **`Bộ dữ liệu & Presets`** trên Masthead để mở ngăn kéo cấu hình (`#sidebar`).
+2. Chọn **`Profile A · Mentor Test (Urban)`** (hoặc `Profile C · BDD100K + ins_seg`) — chỉ vào phần **xem trước metadata inline** bên dưới select → bấm **`Tải Preset`**.
+3. Chỉ vào **Observatory Chronometer Health Band** (vòng tròn tỷ lệ đạt 360° + 4 chỉ số KPI), **Release Gate (`REWORK` · EXIT 20)** ở thanh Rail trái và bảng **Phân tích theo Rule / Class**.
 
-#### Bước 2.2: Profile B & Profile C — Chứng minh đa định dạng (`1:45 – 2:30`)
-1. Chọn **Demo Preset** → **`Profile B · Mentor Test (SemSeg)`** (`cvat_semantic_seg`) → bấm **Load & Run Preset**:
-   - Chỉ ra hệ thống phát hiện `SEMSEG_CLASS_OVERLAP` (chồng lấn `road` & `sidewalk` cùng `z_order`), `COLOR_MAP_MISMATCH`, và `SEMSEG_UNLABELED_GAPS` — đồng thời vẫn bỏ qua đúng ca âm khó `<mask>` RLE của `car` ở `z_order="1"` đè lên `road` ở `z_order="0"`.
-2. Chọn **Demo Preset** → **`Profile C · Mentor Test (BDD100K + ins_seg)`** (`bdd100k` + `10K ins_seg`) → bấm **Load & Run Preset**:
-   - Chỉ ra khả năng đối chiếu chéo file JSON BDD100K với ảnh mask PNG `10K ins_seg`: bắt lỗi `MASK_BBOX_MISALIGNED` (vẽ cả `bbox` đỏ và `mask_bbox` cyan) và áp dụng tiêu chí kép `FR-06` (bỏ qua nhiễu 1 px ở vật nhỏ `person` `20×20`, nhưng bắt lỗi lệch cạnh `> 12 px` ở vật lớn `truck`).
+#### Bước 2.2: Frame Quick-Peek Modal & Inspect Workbench (`1:15 – 1:50`)
+1. Bấm vào một frame lỗi trong **Frame QC Strip** → mở cửa sổ nổi **Frame Quick-Peek** (lọc trạng thái, sắp xếp 5 chế độ, xem ảnh overlay trực tiếp) → bấm **`Mở trong Soi lỗi`**.
+2. Trong **Inspect Workbench (`1280×720`)**:
+   - Chỉ vào bộ lọc mặc định **`Frame này`** (chỉ hiển thị đúng lỗi của frame đang soi; có thể bấm **`Tất cả frame`** bất cứ lúc nào).
+   - Chọn lỗi `POLYGON_SELF_INTERSECTION`, bật **`Repair`** để xem trước đường tách polygon xanh lá trong khi **file gốc vẫn Read-Only 100%**.
+   - Bấm **`Copy Issue (C)`** (`CVAT Text` / `JSON` / `Markdown`) để lấy ngay payload có `frame_id`, `annotation_id`, tọa độ dán lên CVAT.
+
+#### Bước 2.3: Chứng minh đa định dạng Profile B & C (`1:50 – 2:15`)
+- Mở lại **`Bộ dữ liệu & Presets`** chọn nhanh **`Profile B · Mentor Test (SemSeg)`** (bắt chồng lấn class `SEMSEG_CLASS_OVERLAP`, `COLOR_MAP_MISMATCH`, `SEMSEG_UNLABELED_GAPS` nhưng bỏ qua đúng ca `<mask>` RLE khác `z_order`) và/hoặc nhắc lại **`Profile C (BDD100K + 10K ins_seg)`** (bắt `MASK_BBOX_MISALIGNED` theo tiêu chí kép vật nhỏ vs vật lớn).
 
 ---
 
-### 3. `2:30 – 3:30` (1 phút) — Số liệu đánh giá & Độ phủ lỗi thật
+### 3. `2:15 – 3:30` (1 phút 15 giây) — Phối hợp Lead & Annotator + Hermes Copilot & CVAT Hub
+
+#### Bước 3.1: Lead Adjudication Desk (`/?role=Lead`) (`2:15 – 2:55`)
+1. Chuyển vai trò sang **Lead (`/?role=Lead`)** *(nếu hộp thư trống, bấm **`Tải ca mẫu demo`**)*.
+2. Chọn một ca đang mở (ví dụ `C-bc8993ca · BBOX_TOO_SMALL`) — chỉ vào 3 cột: **Hàng đợi ca**, **Luồng trao đổi**, và **Tiền lệ tương tự** (`/api/precedents`).
+3. Bấm **`Gợi ý phán quyết (Hermes)`** (huy hiệu `HERMES · qwen/qwen3.8-27b` hoặc `HERMES · LOCAL`) → Hermes tự đối chiếu câu hỏi + tiền lệ để đề xuất quyết định (`INVALID` / `NEEDS_CHANGE` / `VALID`) và điền sẵn giải thích theo guideline.
+4. Lead rà soát, bấm **`Chốt phán quyết`** → ca chuyển sang **`RULED`**, tự lưu vào **Tab 2: Sổ tiền lệ (Precedents)** và cập nhật số liệu ở **Tab 3: Guideline & Chỉ số**.
+
+#### Bước 3.2: Annotator Workbench & CVAT Jobs Hub (`/?role=Annotator`) (`2:55 – 3:30`)
+1. Chuyển vai trò sang **Annotator (`/?role=Annotator`)**:
+   - Ở **Tab 1 (`Ca cần sửa & Phản hồi`)**, chỉ vào **Thẻ Tọa độ sửa nhanh trên CVAT**, nút **`Sao chép CVAT Issue Payload`** và bấm **`Hướng dẫn sửa CVAT (Hermes)`** để nhận từng bước sửa thủ công chuẩn Read-Only Cohort 5A.
+   - Chuyển sang **Tab 2 (`Kết nối CVAT`)**: nhập URL CVAT (`http://127.0.0.1:8080` hoặc `https://cvat.edufun.ai` + API Token), bấm **`Kết nối & Tải danh sách Jobs CVAT`** → hiển thị danh sách Jobs cuộn gọn với nút **`Quét thử Auto-QC`** (chạy pre-flight kiểm tra cổng `RELEASE/HOLD/REWORK`) và **`Mở trên CVAT ↗` / `Mở frame ↗`** để sửa trực tiếp trên CVAT.
+
+---
+
+### 4. `3:30 – 4:00` (30 giây) — Kết quả đánh giá, Read-Only & Tổng kết
 - **Lời nói gợi ý:**
-  > *"Về hiệu quả kiểm thử: trên bộ dữ liệu đối chiếu độc lập gồm 3 Profile và các ca âm khó, ORCA đạt độ phủ (Recall) 100% các nhóm lỗi hình học/schema đã định nghĩa, kiểm soát cảnh báo giả (Precision cao) nhờ ngưỡng riêng theo class (ví dụ đèn giao thông nhỏ `6×10 px` vẫn hợp lệ) và kiểm tra `occluded`/`z_order`. Thời gian QC mỗi batch chỉ tính bằng **dưới 1 giây** thay vì rà soát thủ công hàng chục phút. Quan trọng nhất: kiến trúc **Read-only 100%** — hệ thống chỉ đọc, phân tích và xuất báo cáo `CSV`/`JSON` kèm overlay, tuyệt đối không tự ý ghi đè file nhãn gốc của annotator."*
-- **4 ý cần chốt:**
-  1. **Recall:** Bắt đủ các lỗi hình học, taxonomy, thuộc tính, SemSeg, và Mask–BBox.
-  2. **Precision:** Giảm False Positive trên ca âm khó (`traffic light` nhỏ, `occluded="1"`, `z_order`, vật nhỏ `<= 1024 px²`).
-  3. **Thời gian QC:** Dưới 1 giây / batch nhỏ, tích hợp Gate tự động (`RELEASE` / `HOLD` / `REWORK` + exit code `0/10/20`).
-  4. **Read-only 100%:** Không sửa đổi dữ liệu gốc; mọi thao tác duyệt `WARNING` lưu tách biệt.
+  > *"Tóm lại, **T022 Auto-QC** đạt độ phủ 100% các nhóm lỗi hình học, schema, SemSeg và Mask–BBox trên bộ UAT 3 Profile, kiểm soát False Positive bằng ngưỡng theo class và `occluded`/`z_order`, thời gian quét dưới 1 giây/batch. Quan trọng nhất là triết lý **'Máy kiểm quy tắc, người kiểm ý nghĩa'** và **Read-Only 100%** theo Rule #6 của Cohort 5A: Auto-QC phát hiện, **Hermes Copilot** hỗ trợ Lead chốt tiền lệ & hướng dẫn Annotator sửa đúng trên CVAT, rồi QC quét lại cho tới khi đạt cổng **`RELEASE` (exit 0)**."*
+- **4 điểm nhấn chốt hạ:**
+  1. **Deterministic & Fast:** Rule Engine tái lập 100%, dưới 1 giây, Gate 3 trạng thái (`REWORK` / `HOLD` / `RELEASE`).
+  2. **End-to-End 3 Vai trò:** Tách bạch rõ **QC** (`/?role=QC`), **Lead** (`/?role=Lead`), và **Annotator** (`/?role=Annotator`).
+  3. **Hermes In-App Copilot (Read-Only):** Hỗ trợ soạn phán quyết Lead & hướng dẫn sửa CVAT (Groq LLM + fallback tất định).
+  4. **Strict Read-Only & CVAT Hub:** Liệt kê Job + Pre-Flight Check + Deep-link frame trên CVAT, không bao giờ ghi đè file gốc hay đẩy ngược dữ liệu lên CVAT.
 
 ---
 
-### 4. `3:30 – 4:00` (30 giây) — Giới hạn Rule-Based & Hướng phát triển sau MVP
-- **Lời nói gợi ý:**
-  > *"ORCA đi theo triết lý **'máy kiểm quy tắc, người kiểm ý nghĩa'** — tức là các lỗi hình học, cấu trúc, thuộc tính và độ khớp mask–box được máy chặn triệt để, còn việc gán nhãn đúng ngữ nghĩa (ví dụ nhận nhầm xe tải thành xe buýt) vẫn cần reviewer con người. Sau MVP, hướng phát triển tiếp theo của nhóm là: (1) tích hợp gọi API CVAT tự động đẩy Issue một chạm, (2) bổ sung kiểm tra tính nhất quán theo chuỗi video (temporal consistency), và (3) hỗ trợ thêm bộ rule cảnh báo ngữ nghĩa nhẹ bằng mô hình pre-check."*
+## Chia sẻ & Triển khai An toàn (DuckDNS / Render / Local / Tailscale)
 
----
-
-## Chia sẻ an toàn cho Mentor đánh giá (Local / Tailscale)
-
-Để Mentor trực tiếp trải nghiệm **ORCA Web IDE** mà vẫn đảm bảo an toàn hệ thống:
-
-1. **Chạy cục bộ (khuyến nghị):** Mentor clone repo / nhận thư mục dự án và chạy:
-   ```powershell
-   python scripts/run_demo.py
+1. **Bản Demo Public (`https://t022-demo.duckdns.org/`):**
+   - Đã bật sẵn **Hermes Live LLM** (`qwen/qwen3.8-27b` qua Groq), đầy đủ **3 bàn làm việc (QC / Lead / Annotator)** và **CVAT Jobs Hub**.
+2. **Chạy cục bộ (khi muốn demo offline/riêng tư):**
+   ```bash
+   .venv/bin/python scripts/run_demo.py --no-browser --port 8000
    ```
-   Server mặc định chỉ bind trên `127.0.0.1:8000` (chỉ truy cập nội bộ máy).
-2. **Chia sẻ từ xa qua Tailscale (nếu Demo Online):**
-   - Dùng `tailscale serve` trỏ tới `http://127.0.0.1:8000` để cấp link HTTPS riêng tư chỉ trong tailnet của Mentor & nhóm (không mở port public ra Internet).
-   - **Cơ chế Sandbox đường dẫn (`403 Forbidden`):** API `/api/run` chỉ cho phép đọc thư mục nằm trong `ALLOWED_DATA_ROOTS` (`tests/fixtures/` và `private/`). Mọi đường dẫn ngoài vùng cho phép đều bị chặn với mã `403`.
-   - Khi chia sẻ cho người ngoài upload file tự do, có thể bật biến môi trường `ORCA_UPLOAD_ONLY=1` để khóa hoàn toàn việc nhập đường dẫn thư mục phía server (chỉ nhận file upload + preset tích hợp).
+   Mặc định bind `127.0.0.1:8000`; CVAT cho phép cục bộ (`127.0.0.1`, `localhost`) và `https://cvat.edufun.ai`.
+3. **Triển khai Cloud trên Render (`render.yaml`):**
+   - Bật sẵn `ORCA_UPLOAD_ONLY=1` (khóa đọc đường dẫn server), `ORCA_ALLOW_CVAT=1`, `CVAT_ALLOW_PUBLIC_HTTPS=1` (cho phép kết nối tới CVAT HTTPS công khai như `https://cvat.edufun.ai`), và `HERMES_LLM_BASE_URL` / `HERMES_MODEL=qwen/qwen3.8-27b` (chỉ cần nhập `HERMES_API_KEY` trong Render Dashboard → Environment).
+4. **Chia sẻ nội bộ qua Tailscale (tùy chọn):**
+   - Dùng `tailscale serve` trỏ tới `http://127.0.0.1:8000` để cấp HTTPS riêng tư cho Mentor. API `/api/run` luôn sandbox đường dẫn trong `ALLOWED_DATA_ROOTS` (`tests/fixtures/` và `private/`), chặn ngoài vùng với mã `403`.
