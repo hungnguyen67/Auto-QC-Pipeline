@@ -2,6 +2,11 @@ name: Record VPS deployment
 
 on:
   workflow_dispatch:
+    inputs:
+      deployed_sha:
+        description: Full commit SHA currently running on ZCloud VPS
+        required: true
+        type: string
 
 permissions:
   deployments: write
@@ -16,10 +21,15 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
+            const ref = core.getInput('deployed_sha').trim();
+            if (!/^[0-9a-f]{40}$/i.test(ref)) {
+              throw new Error('Enter the full 40-character commit SHA running on the VPS.');
+            }
+
             const deployment = await github.rest.repos.createDeployment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              ref: context.sha,
+              ref,
               task: 'deploy',
               auto_merge: false,
               required_contexts: [],
@@ -35,5 +45,5 @@ jobs:
               deployment_id: deployment.data.id,
               state: 'success',
               environment_url: 'https://t022-demo.duckdns.org',
-              description: 'Running on ZCloud VPS'
+              description: 'VPS running commit ' + ref.slice(0, 7)
             });
