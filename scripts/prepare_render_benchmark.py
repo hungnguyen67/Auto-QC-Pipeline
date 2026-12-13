@@ -1,4 +1,4 @@
-"""Unpack the three 200-image benchmark v2 UAT profiles during Render builds."""
+"""Unpack the benchmark v2 Profile A 200-image UAT during Render builds."""
 from __future__ import annotations
 
 import shutil
@@ -6,12 +6,10 @@ import tarfile
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "deploy_assets" / "benchmark_v2_profiles_200.tar.gz"
+ARCHIVE = ROOT / "deploy_assets" / "benchmark_v2_profile_a_200.tar.gz"
 DESTINATION = ROOT / "data" / "work"
 DATASETS = {
     "profile a/det_200_cvat": ("annotations.xml", "GUIDELINE_PROFILE_A_200.docx"),
-    "profile b/seg_200": ("annotations.xml", "GUIDELINE_SEG_200.docx"),
-    "profile c/det_200": ("annotations.json", "GUIDELINE_DET_200.docx"),
 }
 
 
@@ -43,14 +41,33 @@ def _cleanup_legacy_data() -> None:
             if child.name != "benchmark v2":
                 _remove_path(child)
 
+    benchmark_root = DESTINATION / "benchmark v2"
+    if benchmark_root.is_dir():
+        for child in benchmark_root.iterdir():
+            if child.name != "profile a":
+                _remove_path(child)
+
+    profile_root = benchmark_root / "profile a"
+    if profile_root.is_dir():
+        for child in profile_root.iterdir():
+            if child.name != "det_200_cvat":
+                _remove_path(child)
+
+    profile_a = profile_root / "det_200_cvat"
+    if profile_a.is_dir():
+        keep = {"annotations.xml", "GUIDELINE_PROFILE_A_200.docx", "images"}
+        for child in profile_a.iterdir():
+            if child.name not in keep:
+                _remove_path(child)
+
 
 def main() -> int:
     _cleanup_legacy_data()
     if _ready():
-        print("Benchmark v2 200-image profiles already prepared.")
+        print("Benchmark v2 Profile A (200 images) already prepared.")
         return 0
     if not ARCHIVE.is_file():
-        raise FileNotFoundError(f"Benchmark v2 demo bundle missing: {ARCHIVE}")
+        raise FileNotFoundError(f"Benchmark v2 Profile A bundle missing: {ARCHIVE}")
 
     DESTINATION.mkdir(parents=True, exist_ok=True)
     destination_root = DESTINATION.resolve()
@@ -74,15 +91,9 @@ def main() -> int:
             with source, target.open("wb") as output:
                 shutil.copyfileobj(source, output)
 
-    # Profile A and C use the same 200 image files in benchmark v2.
-    image_a = DESTINATION / "benchmark v2" / "profile a" / "det_200_cvat" / "images"
-    image_c = DESTINATION / "benchmark v2" / "profile c" / "det_200" / "images"
-    if not image_c.exists():
-        shutil.copytree(image_a, image_c)
-
     if not _ready():
-        raise RuntimeError("Benchmark v2 bundle must contain all three annotations, guidelines, and 200 images per profile.")
-    print("Prepared benchmark v2 UAT profiles A/B/C (200 images each).")
+        raise RuntimeError("Benchmark v2 Profile A bundle must contain its annotation, guideline, and 200 images.")
+    print("Prepared benchmark v2 Profile A UAT (200 images).")
     return 0
 
 
