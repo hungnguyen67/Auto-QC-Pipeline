@@ -1,8 +1,0 @@
-﻿anh,doi_tuong,loai_ca,ma_loi_ky_vong,muc_do,mo_ta_tieng_viet
-C01.jpg,car,Ca âm khó,KHONG_BAO_LOI,PASS,"Mask khớp box, thuộc tính hợp lệ, không bị báo giả"
-C02.jpg,FRAME,Ca dương,INVALID_ATTRIBUTE_VALUE,ERROR,weather=stormy không thuộc schema BDD100K
-C03.jpg,traffic light,Ca dương,MISSING_REQUIRED_ATTRIBUTE,ERROR,Đèn giao thông thiếu thuộc tính trafficLightColor
-C04.jpg,car,Ca dương,MASK_BBOX_MISALIGNED,ERROR,"Mask lệch phải 30 px so với box2d, vật lớn lệch cạnh > 12 px"
-C05.jpg,person,Ca âm khó,KHONG_BAO_LOI,PASS,Vật nhỏ ≤ 1024 px² lệch 1 px (≤ 3 px) được bỏ qua nhiễu raster
-C06.jpg,truck,Ca dương,MASK_BBOX_MISALIGNED,ERROR,Vật lớn IoU cao nhưng lệch cạnh phải 16 px (> 12 px)
-C07.jpg,drivable area,Ca dương,MISSING_REQUIRED_ATTRIBUTE,ERROR,Drivable area thiếu thuộc tính areaType

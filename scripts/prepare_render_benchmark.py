@@ -25,7 +25,27 @@ def _ready() -> bool:
     return True
 
 
+def _remove_path(path: Path) -> None:
+    if path.is_symlink():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
+        path.unlink()
+
+
+def _cleanup_legacy_data() -> None:
+    for path in (ROOT / "private", ROOT / "data" / "raw", ROOT / "data" / "reports"):
+        _remove_path(path)
+
+    if DESTINATION.is_dir():
+        for child in DESTINATION.iterdir():
+            if child.name != "benchmark v2":
+                _remove_path(child)
+
+
 def main() -> int:
+    _cleanup_legacy_data()
     if _ready():
         print("Benchmark v2 200-image profiles already prepared.")
         return 0
