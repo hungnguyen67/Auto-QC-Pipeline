@@ -6,7 +6,7 @@
   <img src="docs/banner-dark.svg" alt="T022 Auto-QC — pre-submission quality control for 2D labels" width="100%">
 </picture>
 
-<h3>Bắt lỗi nhãn trước khi nộp — không huấn luyện model, không sửa dữ liệu gốc.</h3>
+<h3>Catch label errors before submission — no model training, no writes to source data.</h3>
 
 <p>
   <img alt="Python" src="https://img.shields.io/badge/python-3.10%2B-0B0E14?style=flat-square&logo=python&logoColor=white">
@@ -16,42 +16,42 @@
   <img alt="Read-only" src="https://img.shields.io/badge/read--only-100%25-1A7F37?style=flat-square">
 </p>
 
-<p><code>N2-04A</code> · nhóm <code>T022</code> · <b>Rule-Based · Read-Only · Deterministic</b></p>
+<p><code>N2-04A</code> · team <code>T022</code> · <b>Rule-Based · Read-Only · Deterministic</b></p>
 
 </div>
 
 ---
 
-## Nó làm gì
+## What it does
 
-Quét **CVAT XML 1.1** và **BDD100K** (`det_20`, `poly2d`, `10K ins_seg`) bằng bộ quy tắc tất định, rồi trả về **một** quyết định Gate duy nhất kèm bằng chứng từng lỗi.
+Scans **CVAT XML 1.1** and **BDD100K** (`det_20`, `poly2d`, `10K ins_seg`) with a deterministic rule set, then returns **one** gate decision with per-issue evidence.
 
-- **Bắt lỗi mắt thường bỏ qua:** box tràn biên vài pixel, click nhầm 1–2 px, box trùng cùng class, thiếu `occluded`/`truncated`, polygon tự cắt, mask lệch box, chồng lấn class.
-- **Trả bằng chứng, không trả lời chung chung:** `errors.csv` / `errors.json` ghi `frame_id`, `annotation_id`, `metrics`, `guideline_ref`; overlay 1280×720 khoanh đúng vùng sai.
-- **Ba mặt tiền, một engine:** Web App 3 vai (QC · Annotation · Lead), CLI cho CI, MCP server cho Hermes Agent.
-- **Read-Only tuyệt đối:** không sửa ảnh/nhãn, không đẩy annotation ngược lên CVAT; duyệt cảnh báo ghi riêng ở `reports/reviewed_warnings.json`.
+- **Catches what eyes miss:** boxes a few pixels out of bounds, 1–2 px click noise, duplicate boxes in the same class, missing `occluded`/`truncated`, self-intersecting polygons, masks misaligned with boxes, cross-class overlap.
+- **Ships evidence, not opinions:** `errors.csv` / `errors.json` carry `frame_id`, `annotation_id`, `metrics`, `guideline_ref`; a 1280×720 overlay circles the exact region at fault.
+- **Three front doors, one engine:** Web App with 3 roles (QC · Annotation · Lead), CLI for CI, MCP server for Hermes Agent.
+- **Strictly read-only:** never edits images or labels, never pushes annotations back to CVAT; warning sign-offs live in `reports/reviewed_warnings.json`.
 
-## Cổng ra
+## Gate
 
-| Mã thoát | Gate | Điều kiện |
+| Exit code | Gate | Condition |
 | :---: | :--- | :--- |
-| `0` | `RELEASE` | Không `ERROR`, `WARNING` chưa duyệt `< 10%` frame |
-| `10` | `HOLD` | Không `ERROR` nhưng `WARNING` chưa duyệt `>= 10%` |
-| `20` | `REWORK` | Còn ít nhất 1 `ERROR` |
-| `1` | `RUNTIME_ERROR` | Sai tham số hoặc không đọc được đầu vào |
+| `0` | `RELEASE` | No `ERROR`, unapproved `WARNING` `< 10%` of frames |
+| `10` | `HOLD` | No `ERROR`, but unapproved `WARNING` `>= 10%` |
+| `20` | `REWORK` | At least one `ERROR` remains |
+| `1` | `RUNTIME_ERROR` | Bad arguments or unreadable input |
 
-Ngưỡng nằm trong [`configs/qc_config.yaml`](./configs/qc_config.yaml) — BBox nhỏ nhất `8×8` px, IoU trùng `0,90`, mask–box lệch cạnh `> 12` px; luật route ca khó ở [`configs/triage.yaml`](./configs/triage.yaml).
+Thresholds live in [`configs/qc_config.yaml`](./configs/qc_config.yaml) — minimum BBox `8×8` px, duplicate IoU `0.90`, mask–box edge drift `> 12` px; hard-case routing in [`configs/triage.yaml`](./configs/triage.yaml).
 
-## Profile dữ liệu
+## Data profiles
 
-| Profile | Nội dung |
+| Profile | Coverage |
 | :--- | :--- |
-| `cvat_bbox_polygon_polyline` | 10 class BBox + 2 polygon + 8 polyline `lane/*`. **Luồng chủ lực.** |
-| `cvat_semantic_seg` | 19 class kèm `color_map_hex`; chồng lấn theo `z_order`, pixel bỏ sót, trùng instance. |
-| `bdd100k` | `det_20`, `poly2d` (Bezier `C`), bitmask RGBA; đối chiếu `MASK_BBOX_MISALIGNED`. |
-| `bdd100k_ins_seg_pilot` | Biến thể pilot: bỏ kiểm thuộc tính vì `ins_seg` không cung cấp. |
+| `cvat_bbox_polygon_polyline` | 10 BBox classes + 2 polygons + 8 `lane/*` polylines. **Primary flow.** |
+| `cvat_semantic_seg` | 19 classes with `color_map_hex`; `z_order` overlap, unlabelled pixels, duplicate instances. |
+| `bdd100k` | `det_20`, `poly2d` (Bezier `C`), RGBA bitmasks; reports `MASK_BBOX_MISALIGNED`. |
+| `bdd100k_ins_seg_pilot` | Pilot variant: skips attribute checks because `ins_seg` does not provide them. |
 
-## Chạy thử
+## Quickstart
 
 ```powershell
 python -m venv .venv; .venv\Scripts\Activate.ps1   # Linux/macOS: python3 -m venv .venv && source .venv/bin/activate
@@ -59,25 +59,25 @@ pip install -r requirements.txt
 python scripts/run_demo.py                          # http://127.0.0.1:8000
 ```
 
-Trong app: chọn vai **QC** → **Bộ dữ liệu & Presets** → **Tải dữ liệu của tôi** → thả ZIP/XML (bộ mẫu có sẵn ở `tests/fixtures/demo_sample/`) → **CHẠY QC**. PostgreSQL là tùy chọn: không đặt `DATABASE_URL` thì dữ liệu lưu bằng JSON cục bộ.
+In the app: pick role **QC** → **Datasets & Presets** → **Upload my data** → drop a ZIP/XML (a sample set ships in `tests/fixtures/demo_sample/`) → **RUN QC**. PostgreSQL is optional: without `DATABASE_URL` everything is stored as local JSON.
 
-## Giao diện
+## Interface
 
-Tổng quan sau một lượt quét: Gate, mật độ lỗi và phân bố theo quy tắc.
+Overview after a scan: gate, error density, and the distribution across rules.
 
-![Tổng quan QC](./docs/images/qc-overview.png)
+![QC overview](./docs/images/qc-overview.png)
 
-Soi lỗi: overlay khoanh vùng sai, metrics, và payload Issue dán thẳng vào CVAT.
+Issue inspection: an overlay around the faulty region, the metrics behind it, and an Issue payload you can paste straight into CVAT.
 
-![Soi lỗi](./docs/images/qc-inspector.png)
+![Issue inspector](./docs/images/qc-inspector.png)
 
-- `/?role=QC` — quét batch/frame, đọc Gate, soi overlay, duyệt `WARNING`, chuyển ca khó.
-- `/?role=Annotation` — nhận `SELF_FIX`, lấy tọa độ + payload CVAT Issue, quét thử job CVAT.
-- `/?role=Lead` — Adjudication Inbox, tra tiền lệ, chốt `VALID` / `INVALID` / `NEEDS_CHANGE`.
+- `/?role=QC` — scan batches/frames, read the gate, inspect overlays, approve `WARNING`, escalate hard cases.
+- `/?role=Annotation` — receive `SELF_FIX`, copy coordinates + CVAT Issue payload, dry-run a CVAT job.
+- `/?role=Lead` — adjudication inbox, precedent lookup, `VALID` / `INVALID` / `NEEDS_CHANGE` verdicts.
 
-Song ngữ VN/EN, Light/OLED Dark. Copilot dùng `HERMES_LLM_*` và tự fallback tất định khi không có LLM.
+Bilingual EN/VI, Light/OLED Dark. The in-app Copilot uses `HERMES_LLM_*` and falls back to deterministic answers when no LLM is configured.
 
-## CLI cho CI
+## CLI for CI
 
 ```bash
 export PYTHONPATH=src        # PowerShell: $env:PYTHONPATH = "src"
@@ -85,49 +85,49 @@ python -m qc_engine.cli --input annotations.xml --images images/ \
   --format cvat_xml --profile cvat_bbox_polygon_polyline --out reports/
 ```
 
-Cờ khác: `--ins-seg-dir` (mask BDD100K), `--config`, `--reviewed` (tính lại Gate sau khi duyệt cảnh báo).
+Other flags: `--ins-seg-dir` (BDD100K masks), `--config`, `--reviewed` (recompute the gate after sign-offs).
 
-## Độ chính xác
+## Accuracy
 
-Đối chiếu với kiểm thủ công trên 31 frame thật ([báo cáo](./docs/BASELINE_VS_T022_REPORT.md)):
+Measured against manual review on 31 real frames ([report](./docs/BASELINE_VS_T022_REPORT.md)):
 
-| Precision | Recall | F1 | Tốc độ | So với kiểm tay |
+| Precision | Recall | F1 | Throughput | vs. manual review |
 | :---: | :---: | :---: | :---: | :---: |
-| `95,65%` | `88,00%` | `91,67%` | `2,87 ms/frame` | nhanh `3,35×` |
+| `95.65%` | `88.00%` | `91.67%` | `2.87 ms/frame` | `3.35×` faster |
 
 ```bash
-pytest      # 34 tệp: rule, parser, API, UI assets, E2E, DB, MCP
+pytest      # 34 files: rules, parser, API, UI assets, E2E, DB, MCP
 ```
 
-## Cấu trúc
+## Structure
 
 ```text
 app/            FastAPI (orca_server.py), db/, web/ (index, app.js, role-workspaces, landing)
 src/qc_engine/  engine, parsers/, rules/, reporter, cli, mcp_server, hermes_copilot
 configs/        qc_config.yaml, triage.yaml, baseline_protocol.yaml
-migrations/     schema PostgreSQL (alembic)
+migrations/     PostgreSQL schema (alembic)
 scripts/        run_demo, create_demo_sample, compare_baselines, select_bdd100k_subset
 deploy/zcloud/  t022.service, nginx-t022.conf
-tests/          34 tệp test + perf (Locust)
+tests/          34 test files + perf (Locust)
 docs/           demo, pilot runbook, baseline report, UI changelog
 ```
 
-## Tài liệu
+## Documentation
 
-- [`PROJECT_REQUIREMENTS.md`](./PROJECT_REQUIREMENTS.md) — đặc tả `FR-00`…`FR-11`, NFR, pilot.
-- [`PRODUCT.md`](./PRODUCT.md) · [`DESIGN.md`](./DESIGN.md) — hồ sơ sản phẩm và hệ thống thiết kế UI.
-- [`docs/DEMO_SCRIPT_4MIN.md`](./docs/DEMO_SCRIPT_4MIN.md) — kịch bản demo 4 phút.
-- [`docs/BDD100K_PILOT_RUNBOOK.md`](./docs/BDD100K_PILOT_RUNBOOK.md) — pilot 300 ảnh và sinh báo cáo.
-- [`docs/HERMES_AGENT_GUIDE.md`](./docs/HERMES_AGENT_GUIDE.md) — cài MCP + Skill `t022-autoqc`.
+- [`PROJECT_REQUIREMENTS.md`](./PROJECT_REQUIREMENTS.md) — `FR-00`…`FR-11` spec, NFRs, pilot plan.
+- [`PRODUCT.md`](./PRODUCT.md) · [`DESIGN.md`](./DESIGN.md) — product brief and UI design system.
+- [`docs/DEMO_SCRIPT_4MIN.md`](./docs/DEMO_SCRIPT_4MIN.md) — four-minute demo script.
+- [`docs/BDD100K_PILOT_RUNBOOK.md`](./docs/BDD100K_PILOT_RUNBOOK.md) — 300-image pilot and report generation.
+- [`docs/HERMES_AGENT_GUIDE.md`](./docs/HERMES_AGENT_GUIDE.md) — MCP server + `t022-autoqc` skill setup.
 
-## Triển khai
+## Deployment
 
-- **PostgreSQL:** đặt `DATABASE_URL` rồi `python -m alembic upgrade head` (10 bảng).
+- **PostgreSQL:** set `DATABASE_URL`, then `python -m alembic upgrade head` (10 tables).
 - **Render:** [`render.yaml`](./render.yaml) — health check `/api/config`, `ORCA_UPLOAD_ONLY=1`.
-- **ZCloud VPS:** [`DEPLOYMENT_ZCLOUD.md`](./DEPLOYMENT_ZCLOUD.md) — systemd, nginx, secret ở `/etc/t022/t022.env`; cutover/rollback ở [`DEPLOYMENT.md`](./DEPLOYMENT.md).
+- **ZCloud VPS:** [`DEPLOYMENT_ZCLOUD.md`](./DEPLOYMENT_ZCLOUD.md) — systemd, nginx, secrets in `/etc/t022/t022.env`; cutover/rollback in [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
-## Giới hạn
+## Limits
 
-- Không huấn luyện model AI; "repair preview" chỉ để xem, sửa thật diễn ra trên CVAT.
-- `COCO` và `FR-11` ở `P2`; tab `Consistency` chưa nối backend.
-- Pilot BDD100K dùng BBox suy từ polygon (proxy) — không dùng để kết luận recall BBox.
+- No AI model training; "repair preview" is view-only — the real fix happens in CVAT.
+- `COCO` and `FR-11` are `P2`; the `Consistency` tab is not wired to the backend yet.
+- The BDD100K pilot derives BBox from polygons (proxy), so it cannot conclude BBox recall or box–mask drift.
