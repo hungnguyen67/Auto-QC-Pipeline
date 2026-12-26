@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" role="img" aria-label="T022 Auto-QC — pre-submission quality control for 2D labels">
+  <rect width="1600" height="420" fill="#0B0E14"/>
+  <rect x="0.5" y="0.5" width="1599" height="419" fill="none" stroke="#1F2532"/>
+
+  <text x="72" y="104" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="3.2" fill="#6C7789">T022 · N2-04A · PRE-SUBMISSION QC</text>
+  <text x="70" y="184" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="-1.2" fill="#F5F7FB">Auto-QC</text>
+  <text x="72" y="224" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="19" fill="#9AA5B8">Quality control for 2D labels — BBox, polygon, semantic seg</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" letter-spacing="1">
+    <rect x="72" y="256" width="128" height="32" rx="16" fill="#0F1620" stroke="#24402E"/>
+    <circle cx="94" cy="272" r="4" fill="#3FB950"/>
+    <text x="110" y="277" fill="#C9D1D9">RELEASE</text>
+
+    <rect x="216" y="256" width="106" height="32" rx="16" fill="#0F1620" stroke="#42351A"/>
+    <circle cx="238" cy="272" r="4" fill="#E3B341"/>
+    <text x="254" y="277" fill="#C9D1D9">HOLD</text>
+
+    <rect x="338" y="256" width="118" height="32" rx="16" fill="#0F1620" stroke="#4A2320"/>
+    <circle cx="360" cy="272" r="4" fill="#F85149"/>
+    <text x="376" y="277" fill="#C9D1D9">REWORK</text>
+  </g>
+
+  <text x="72" y="338" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#5E6B80">rule-based · read-only · deterministic · no model training</text>
+
+  <g>
+    <rect x="940" y="88" width="588" height="246" rx="14" fill="#11151E" stroke="#232B3A"/>
+    <text x="968" y="122" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.4" fill="#6E7A8E">ERRORS.CSV</text>
+    <text x="1500" y="122" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#4E5A6E">4 findings / 4 frames</text>
+    <line x1="968" y1="140" x2="1500" y2="140" stroke="#1E2532"/>
+
+    <text x="968" y="172" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#DDE3EE">FR-01  BBOX_OUT_OF_BOUNDS</text>
+    <rect x="1404" y="158" width="72" height="20" rx="10" fill="#2A1214" stroke="#5A2320"/>
+    <text x="1440" y="172" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="1" fill="#FF7B72">ERROR</text>
+
+    <text x="968" y="208" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#DDE3EE">FR-05  POLYGON_SELF_INTERSECTION</text>
+    <rect x="1404" y="194" width="72" height="20" rx="10" fill="#2A1214" stroke="#5A2320"/>
+    <text x="1440" y="208" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="1" fill="#FF7B72">ERROR</text>
+
+    <text x="968" y="244" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#DDE3EE">FR-00  INVALID_CLASS_NAME</text>
+    <rect x="1404" y="230" width="72" height="20" rx="10" fill="#2A1214" stroke="#5A2320"/>
+    <text x="1440" y="244" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="1" fill="#FF7B72">ERROR</text>
+
+    <text x="968" y="280" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#DDE3EE">FR-04  TRUNCATED_BOUNDARY</text>
+    <rect x="1404" y="266" width="72" height="20" rx="10" fill="#2A2210" stroke="#5C4A1C"/>
+    <text x="1440" y="280" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" letter-spacing="1" fill="#E3B341">WARN</text>
+
+    <line x1="968" y1="300" x2="1500" y2="300" stroke="#1E2532"/>
+    <text x="968" y="320" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#6E7A8E">Gate</text>
+    <text x="1500" y="320" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" letter-spacing="1.2" fill="#FF7B72">REWORK · EXIT 20</text>
+  </g>
+</svg>
