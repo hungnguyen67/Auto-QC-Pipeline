@@ -9,7 +9,7 @@
 | **Giao diện chính** | **Auto-QC Web App** (FastAPI `app/orca_server.py` + `app/web/`, thiết kế *Cartographic Survey Plate* trong [DESIGN.md](./DESIGN.md)) & CLI `qc_engine.cli` *(kèm Streamlit dự phòng)* |
 | **Thời lượng phát triển** | **03 Tuần** (Hoàn thành MVP chạy End-to-End theo hướng Rule-Based) |
 | **Quy mô nhóm** | 4 vai trò kỹ thuật (Data & Parser, BBox QC, Segmentation QC, UI & Integration) + Testing chung *(tương thích đội 5 thành viên của Cohort 5A)* |
-| **Tài liệu liên quan trong repo** | 1. [PRODUCT.md](./PRODUCT.md) — Hồ sơ sản phẩm & Pain Point<br>2. [DESIGN.md](./DESIGN.md) & [docs/UI_CHANGELOG.md](./docs/UI_CHANGELOG.md) — Hệ thống thiết kế UI<br>3. [huong-di-t022-auto-qc.html](./huong-di-t022-auto-qc.html) — Định hướng Mentor cho nhóm `T022`<br>4. [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT_4MIN.md) — Kịch bản Demo 4 phút<br>5. [private/mentor_test/HUONG_DAN_MENTOR_TEST.md](./private/mentor_test/HUONG_DAN_MENTOR_TEST.md) — Đặc tả kiểm thử UAT độc lập |
+| **Tài liệu liên quan trong repo** | 1. [PRODUCT.md](./PRODUCT.md) — Hồ sơ sản phẩm & Pain Point<br>2. [DESIGN.md](./DESIGN.md) & [docs/UI_CHANGELOG.md](./docs/UI_CHANGELOG.md) — Hệ thống thiết kế UI<br>3. [huong-di-t022-auto-qc.html](./huong-di-t022-auto-qc.html) — Định hướng Mentor cho nhóm `T022`<br>4. [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT_4MIN.md) — Kịch bản Demo 4 phút<br>5. `private/mentor_test/HUONG_DAN_MENTOR_TEST.md` — Đặc tả kiểm thử UAT độc lập |
 | **Tài liệu gốc & NotebookLM** | [N2-04A: CVAT & BDD100K 2D BBox & Segmentation AutoQC](https://notebook.google.com/notebook/f9965d39-14dd-4328-ab26-7e9fc7f28fcd) *(lưu 4 tài liệu gốc: `Ke_hoach_3_tuan_N2-04A`, 2 bộ Guideline V1, `huong-dan-annotate-cvat-v2.pdf`)* |
 
 ---
@@ -411,7 +411,6 @@ Giao diện chính thức là **Auto-QC Web App** (`app/orca_server.py` + `app/w
 T022/
 ├── PROJECT_CONTEXT.md              # Ngữ cảnh nhanh & quy tắc kỹ thuật cốt lõi
 ├── PROJECT_REQUIREMENTS.md         # Tài liệu đặc tả nguồn (File này)
-├── PROJECT_REQUIREMENTS.html       # Bản HTML trực quan của đặc tả
 ├── PRODUCT.md                      # Hồ sơ sản phẩm (Users, Purpose, Operating Context)
 ├── DESIGN.md                       # Hệ thống thiết kế UI (Cartographic Survey Plate)
 ├── README.md                       # Hướng dẫn cài đặt, chạy Web App, CLI & Kiểm thử
@@ -486,7 +485,7 @@ T022/
 | **Mask ↔ BBox & SemSeg** | Mask lệch BBox `30 px`; vật lớn `200×200` `IoU ~ 0.92` lệch cạnh `16 px`; `road` & `sidewalk` đè nhau cùng `z=0` (`>25 px²`); hở pixel `>5%` | Mask khít BBox; vật nhỏ `20×20` lệch `1 px` (bỏ qua); `<mask>` `car` ở `z=1` đè lên `road` ở `z=0` (`respect_z_order=true`) |
 
 ### 8.2 Chỉ số đánh giá Pilot & Quy trình đo chống thiên lệch
-- **Tách tập bắt buộc:** Tách riêng **Tập hiệu chỉnh (Calibration Set)** dùng để tinh chỉnh ngưỡng và **Tập đo mù (Blind Test Set)** (`MANIFEST.csv` do thành viên không tham gia chỉnh ngưỡng giữ). Kết hợp bộ UAT độc lập 3 Profile tại [private/mentor_test/HUONG_DAN_MENTOR_TEST.md](./private/mentor_test/HUONG_DAN_MENTOR_TEST.md).
+- **Tách tập bắt buộc:** Tách riêng **Tập hiệu chỉnh (Calibration Set)** dùng để tinh chỉnh ngưỡng và **Tập đo mù (Blind Test Set)** (`MANIFEST.csv` do thành viên không tham gia chỉnh ngưỡng giữ). Kết hợp bộ UAT độc lập 3 Profile tại `private/mentor_test/HUONG_DAN_MENTOR_TEST.md`.
 
 | # | Chỉ số Pilot | Cách đo chống thiên lệch | Mục tiêu MVP |
 | :---: | :--- | :--- | :--- |

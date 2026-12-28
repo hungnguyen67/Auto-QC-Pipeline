@@ -4,12 +4,12 @@
 - **Đề tài & Nhóm:** Hệ thống kiểm soát chất lượng tiền nộp (**Pre-submission Auto-QC**) dạng Rule-Based cho Bounding Box & Segmentation 2D — **Nhóm `T022`**, **Mã đề `N2-04A`**.
 - **Người dùng chính & Pain Point:** **Annotator** trên CVAT (`cohort-5a`) ngay trước khi bấm *Finish the job* — cần quét nhanh tại máy để tự chặn lỗi kỹ thuật/hình học vô hình bằng mắt thường, cắt vòng `rejected` tốn công qua Reviewer & Lead (xem chi tiết tại [PRODUCT.md](./PRODUCT.md)).
 - **Tài liệu chuẩn trong repository:**
-  - [PROJECT_REQUIREMENTS.md](./PROJECT_REQUIREMENTS.md) & [PROJECT_REQUIREMENTS.html](./PROJECT_REQUIREMENTS.html) — Đặc tả yêu cầu nguồn chuẩn (`FR-00`…`FR-11`, NFR, kiến trúc, Pilot, rủi ro).
+  - [PROJECT_REQUIREMENTS.md](./PROJECT_REQUIREMENTS.md) — Đặc tả yêu cầu nguồn chuẩn (`FR-00`…`FR-11`, NFR, kiến trúc, Pilot, rủi ro).
   - [PRODUCT.md](./PRODUCT.md) — Tóm tắt sự thật sản phẩm, vai người dùng và ràng buộc vận hành.
   - [DESIGN.md](./DESIGN.md) & [docs/UI_CHANGELOG.md](./docs/UI_CHANGELOG.md) — Hệ thống thiết kế *Cartographic Survey Plate* và lịch sử cập nhật UI.
   - [huong-di-t022-auto-qc.html](./huong-di-t022-auto-qc.html) — Định hướng & góp ý của Mentor cho nhóm `T022`.
   - [docs/DEMO_SCRIPT_4MIN.md](./docs/DEMO_SCRIPT_4MIN.md) — Kịch bản thuyết trình Demo Day 4 phút.
-  - [private/mentor_test/HUONG_DAN_MENTOR_TEST.md](./private/mentor_test/HUONG_DAN_MENTOR_TEST.md) — Tài liệu kiểm thử độc lập (UAT `T022-UAT-001`) gồm 3 gói dữ liệu thật (`A01`–`A09`).
+  - `private/mentor_test/HUONG_DAN_MENTOR_TEST.md` — Tài liệu kiểm thử độc lập (UAT `T022-UAT-001`) gồm 3 gói dữ liệu thật (`A01`–`A09`).
 - **Tài liệu gốc (lưu trong NotebookLM nghiên cứu):** `N2-04A: CVAT & BDD100K 2D BBox & Segmentation AutoQC - Research & Requirements` (`f9965d39-14dd-4328-ab26-7e9fc7f28fcd`), bao gồm `Ke_hoach_3_tuan_N2-04A_QC_BBox_Segmentation.docx`, `BBox_Polygon_Polyline_Annotation_Guideline_V1.docx`, `Semantic_Segmentation_Annotation_Guideline_V1.docx`, `huong-dan-annotate-cvat-v2.pdf`.
 
 ## Kiến trúc, Giao diện & 3 Profile dữ liệu cốt lõi

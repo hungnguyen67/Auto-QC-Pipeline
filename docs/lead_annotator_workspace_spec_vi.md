@@ -15,15 +15,15 @@ Tài liệu này tổng hợp chi tiết toàn bộ thay đổi giao diện, đ�
 | :--- | :--- | :--- |
 | **Màn hình Lead (`/?role=Lead`)** | Dùng chung khung QC nhưng bị ẩn hàng loạt panel, để lại vùng trống rời rạc, thiếu định hướng thao tác. | Không gian **3 tab chuyên biệt** trên Left Rail: **Hộp thư phán quyết (Master–Detail)**, **Sổ tiền lệ (Precedents Rulebook)** và **Guideline & Chỉ số**. |
 | **Màn hình Annotation (`/?role=Annotation`)** | Dùng chung khung QC bị rút gọn, lẫn lộn giữa xem ca khó và kết nối CVAT. | Không gian **2 tab tinh gọn**: **Ca cần sửa & Phản hồi** (kèm thẻ tọa độ sửa nhanh + 1-click Copy CVAT Issue) và **Kết nối CVAT** (kèm hướng dẫn Read-Only Cohort 5A). |
-| **Hiệu năng tải trang** | Nạp chung mã JS. | Tách module riêng [role-workspaces.js](file:///mnt/samsung/Project/aithucchien/T022/app/web/role-workspaces.js), **chỉ lazy-import** khi `role === "Lead"` hoặc `role === "Annotation"` (`0 KB` tải thêm trên `/?role=QC`). |
+| **Hiệu năng tải trang** | Nạp chung mã JS. | Tách module riêng [role-workspaces.js](../app/web/role-workspaces.js), **chỉ lazy-import** khi `role === "Lead"` hoặc `role === "Annotation"` (`0 KB` tải thêm trên `/?role=QC`). |
 | **Trạng thái rỗng khi demo** | Hộp thư trống trơn nếu chưa có ca nào trong DB. | Tích hợp nút 1-click **`Tải ca mẫu demo`** tạo 3 ca mẫu thực tế (`ASK_LEAD`, `ASK_MODELING`, `SELF_FIX`) + 1 tiền lệ đã chốt qua API thật. |
 | **Thẩm mỹ & Hỗ trợ sử dụng** | Chưa đồng bộ hoàn toàn giữa Dark/Light. | Đồng bộ 100% hệ **Observatory Coordinate Atlas** (Night Sky Dark & Daylight Observatory Vellum Light), song ngữ **VI / EN**, `0px` tràn ngang trên `1440×900`, `1024×768`, `390×844`, phím tắt mũi tên `↑`/`↓`, vùng chạm tối thiểu `44px`. |
 
 ### 1.2 Tệp mã nguồn liên quan
-- Khung HTML phân tách vai trò: [index.html](file:///mnt/samsung/Project/aithucchien/T022/app/web/index.html#L412-L418) và [index.html](file:///mnt/samsung/Project/aithucchien/T022/app/web/index.html#L970-L1163)
-- Logic tương tác & kết nối API cho Lead / Annotation: [role-workspaces.js](file:///mnt/samsung/Project/aithucchien/T022/app/web/role-workspaces.js)
-- Hệ thống giao diện & responsive 100% token hóa: [styles.css](file:///mnt/samsung/Project/aithucchien/T022/app/web/styles.css#L197-L209) và [styles.css](file:///mnt/samsung/Project/aithucchien/T022/app/web/styles.css#L4804-L5511)
-- API Backend hiện có (không đổi schema DB): [orca_server.py](file:///mnt/samsung/Project/aithucchien/T022/app/orca_server.py#L1415-L1752)
+- Khung HTML phân tách vai trò: [index.html](../app/web/index.html#L412-L418) và [index.html](../app/web/index.html#L970-L1163)
+- Logic tương tác & kết nối API cho Lead / Annotation: [role-workspaces.js](../app/web/role-workspaces.js)
+- Hệ thống giao diện & responsive 100% token hóa: [styles.css](../app/web/styles.css#L197-L209) và [styles.css](../app/web/styles.css#L4804-L5511)
+- API Backend hiện có (không đổi schema DB): [orca_server.py](../app/orca_server.py#L1415-L1752)
 
 ---
 

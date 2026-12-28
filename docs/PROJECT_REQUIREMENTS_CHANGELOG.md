@@ -1,7 +1,7 @@
 # Tóm tắt Thay đổi Đặc tả Yêu cầu (`PROJECT_REQUIREMENTS`)
 
 > **Phạm vi đối chiếu:** `bb21e70` (bản đặc tả khởi tạo) → `4b4b72d` (bản đồng bộ với mã nguồn thực tế, [PRODUCT.md](../PRODUCT.md), [DESIGN.md](../DESIGN.md) và góp ý Mentor)  
-> **File áp dụng:** [PROJECT_REQUIREMENTS.md](../PROJECT_REQUIREMENTS.md) và [PROJECT_REQUIREMENTS.html](../PROJECT_REQUIREMENTS.html)
+> **File áp dụng:** [PROJECT_REQUIREMENTS.md](../PROJECT_REQUIREMENTS.md) (bản HTML đã bỏ khỏi repo)
 
 ---
 
