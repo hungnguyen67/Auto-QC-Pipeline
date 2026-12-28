@@ -35,7 +35,7 @@
 
 - [BASELINE_VS_T022_REPORT.md](BASELINE_VS_T022_REPORT.md) — 31-frame manual comparison
 - [lead_annotator_workspace_spec_vi.md](lead_annotator_workspace_spec_vi.md) — Lead workspace spec (VI)
-- [UI_CHANGELOG.md](UI_CHANGELOG.md) · [PROJECT_REQUIREMENTS_CHANGELOG.md](PROJECT_REQUIREMENTS_CHANGELOG.md)
+- [UI_CHANGELOG.md](UI_CHANGELOG.md) — the UI change history
 
 ## Guideline templates
 

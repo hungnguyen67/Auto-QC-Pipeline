@@ -454,8 +454,7 @@ T022/
 └── docs/
     ├── DEMO_SCRIPT_4MIN.md         # Kịch bản thuyết trình Demo Day 4 phút
     ├── DEMO_GUIDE.md               # Hướng dẫn demo chi tiết
-    ├── UI_CHANGELOG.md             # Ghi chép thay đổi giao diện UI
-    └── plans/                      # Kế hoạch triển khai theo từng giai đoạn
+    └── UI_CHANGELOG.md             # Ghi chép thay đổi giao diện UI
 ```
 
 ### 7.2 Phân chia công việc & Hợp đồng giao diện giữa các Vai trò
